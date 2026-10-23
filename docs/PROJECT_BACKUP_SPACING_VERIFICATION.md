@@ -26,4 +26,9 @@
 
 ## 운영 검증
 
-운영 배포 완료 후 실제 작업 ID·릴리스·실행 파일 검증 결과를 기록한다.
+- **IMPLEMENTED / VERIFIED PASS.** 커밋 `558cae8d932eb996019b8b49a33a9d2c39204c25`, 작업 `1c93922c-4531-4d4f-8d3a-0e800ecc1a7e`, 릴리스 `20261024-013934`. 요청 주체 `ai`, 상태 `deployed`, 완료 시각 2026-10-24 01:40:23 KST.
+- 실행기의 타입/린트/회귀 테스트 37개 PASS, 빌드 성공. 배포 전 소스 백업 `verified`, 운영 D 드라이브 검증 `localVerified: true`.
+- 배포한 동일 실행 파일을 별도 4632에서 실행하고 `verify-two-fixes.mjs`를 재실행: exit 0, `passed:true`, `viewports:5`, `projectCards:10`, `backupGap:[16,16,16,16,16]`. PC 프로젝트/휴대폰 백업 스크린샷 직접 확인.
+- `verify-production.ps1`: exit 0. 공개 도메인·내부 주소 접근 보호와 로고, 기존 운영 웹 7개, 공개 로그인 5개 화면 크기 PASS. 웹/실행기/터널 예약 작업 `Running`.
+- 검증용 4632 프로세스는 종료했다. 원시 결과는 `C:/ForestDeploy/staging/project-backup-spacing/production/`의 `results.json`, `production-results.json`, `deploy-job.json`, `build.log`, `scheduled-tasks.json`, CLI 로그와 PNG.
+- 이번 두 UI 수정의 남은 작업 없음. 물리 기기·실제 관리자 자격증명 검증은 위 범위대로 NOT_VERIFIED이며, 화면 검증은 Chrome 화면 크기/터치 재현과 격리 시험 세션으로 수행했다.
