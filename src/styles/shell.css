@@ -1,13 +1,3 @@
-/* Dong common template adapters: deployment content and profile only. */
+/* Deployment breadcrumb only. Sidebar appearance comes from the Dong template. */
 .deploy-location { font-size: var(--text-small); overflow-wrap: anywhere; }
 .deploy-location > span { margin-inline: .5rem; color: var(--color-text-muted); }
-.deploy-profile-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--sidebar-identity-image-width); height: var(--sidebar-identity-image-height); border-radius: var(--radius-field); background: var(--color-accent-soft); color: var(--color-accent-readable); }
-.deploy-profile-details { overflow-y: auto; font-size: var(--text-small); }
-.deploy-profile-details h2 { font-size: var(--text-section); }
-.deploy-profile-details dl { display: grid; gap: 1rem; margin: 0; }
-.deploy-profile-details dt { color: var(--color-text-muted); font-size: var(--text-caption); }
-.deploy-profile-details dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
-.deploy-profile-actions { display: flex; justify-content: flex-end; margin-top: auto; padding-block: 1rem; }
-.admin-workspace[data-tasks-collapsed="true"] .deploy-profile-details { display: none; }
-.admin-brand { text-decoration: none; color: var(--color-text); }
-.admin-brand strong { overflow-wrap: anywhere; }

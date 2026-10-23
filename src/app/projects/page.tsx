@@ -29,14 +29,14 @@ export default async function ProjectsPage() {
       <div><h1><span className="page-title-icon"><FolderKanban size={22} aria-hidden="true" /></span><span>{LABEL.title}</span></h1><p>{LABEL.description}</p></div>
       <a className="button secondary deploy-projects__refresh" href="/projects"><RefreshCw size={16} aria-hidden="true" /><span>{LABEL.refresh}</span></a>
     </header>
-    <section className="deploy-projects__summary" aria-label={LABEL.summary}>
-      <div><strong>{projects.length}</strong><span>{LABEL.discovered}</span></div>
-      <div><strong>{ready}</strong><span>{LABEL.ready}</span></div>
-      <div><strong>{projects.length - ready}</strong><span>{LABEL.setup}</span></div>
+    <section className="dong-card-grid deploy-projects__summary" aria-label={LABEL.summary}>
+      <div className="erp-card"><strong>{projects.length}</strong><span>{LABEL.discovered}</span></div>
+      <div className="erp-card"><strong>{ready}</strong><span>{LABEL.ready}</span></div>
+      <div className="erp-card"><strong>{projects.length - ready}</strong><span>{LABEL.setup}</span></div>
     </section>
-    <section className="deploy-projects__list" aria-label={LABEL.list}>
-      {projects.length === 0 ? <p className="deploy-projects__empty">{LABEL.empty}</p> :
-        projects.map((project) => <article className="deploy-projects__card" key={project.id}>
+    <section className="dong-card-grid deploy-projects__list" aria-label={LABEL.list}>
+      {projects.length === 0 ? <p className="erp-card dong-query-card deploy-projects__empty">{LABEL.empty}</p> :
+        projects.map((project) => <article className="erp-card dong-query-card deploy-projects__card" key={project.id}>
           <div className="deploy-projects__identity"><h2>{project.name}</h2><p>{project.source}</p></div>
           <dl><div><dt>{LABEL.kind}</dt><dd>{project.stack}</dd></div>
             <div><dt>{LABEL.status}</dt><dd><span className={project.configured ? "deploy-projects__badge deploy-projects__badge--ready" : "deploy-projects__badge"}>{project.status}</span></dd></div>

@@ -27,7 +27,13 @@ test('profile uses the existing session and returns only display fields after hi
     assert.equal(options.cache, 'no-store');
     return Response.json({ administrator, otherPrivateData: 'must-not-leak' });
   });
-  assert.deepEqual(await readAdministratorProfile(session), { name: 'Test administrator', email: 'fixture@example.invalid' });
+  assert.deepEqual(await readAdministratorProfile(session), { name: 'Test administrator', email: 'fixture@example.invalid', imageUrl: null });
+  administrator = { ...administrator, avatar_url: 'https://example.invalid/photo.png' };
+  assert.equal((await readAdministratorProfile(session)).imageUrl, administrator.avatar_url);
+  for (const avatar_url of ['javascript:alert(1)', 'data:text/html,private', 'https://secret@example.invalid/photo.png', '/old-photo']) {
+    administrator = { ...administrator, avatar_url };
+    assert.equal((await readAdministratorProfile(session)).imageUrl, null);
+  }
   administrator = { ...administrator, is_super_admin: false };
   assert.equal(await readAdministratorProfile(session), null);
   administrator = { ...administrator, is_super_admin: true, must_change_password: true };

@@ -1,0 +1,89 @@
+/* ERP 운영현황 지표의 상단 강조선과 요약 카드의 옅은 색 표면을 Dong 카드에 공통 적용한다. */
+:is(
+  .erp-card,
+  .ui-card,
+  .dong-notice-card,
+  .dong-notification-settings-card,
+  .list-action-card,
+  .detail-section
+) {
+  --dong-card-tone: var(--color-accent-readable);
+  border-top: 3px solid var(--dong-card-tone);
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--dong-card-tone) 7%, transparent),
+    transparent 58%
+  );
+}
+
+.dong-notice-card { background-image: none; }
+
+/* 조회 카드의 제목 띠와 본문은 관리비 카드와 같은 표면을 사용한다. */
+.dong-query-card {
+  padding: 0;
+  overflow: hidden;
+  background-image: none;
+}
+
+.dong-query-card > :first-child {
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--color-accent-soft);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dong-query-card > :not(:first-child) {
+  margin-inline: 16px;
+  max-width: calc(100% - 32px);
+}
+
+.dong-query-card > :last-child:not(:first-child) { margin-bottom: 16px; }
+button.dong-query-card:is(:hover, :focus-visible) { background: var(--color-card-background); }
+
+.dong-faq-list > .dong-faq-card { padding: 0; overflow: hidden; background-image: none; }
+.dong-faq-list > .dong-faq-card > .dong-faq-question { background: var(--color-accent-soft); border-bottom: 1px solid var(--color-border); }
+.dong-faq-list > .dong-faq-card > .dong-faq-question:is(:hover, :focus-visible) { background: var(--color-accent-soft); }
+
+:where(
+  .dong-card-grid,
+  .dong-dashboard-stats,
+  .dong-dashboard-charts,
+  .dong-notice-list,
+  .dong-member-bills-grid,
+  .dong-bill-grid,
+  .dong-readings-grid,
+  .dong-ledger-grid,
+  .dong-members-grid,
+  .dong-building-grid,
+  .dong-categories-grid,
+  .dong-notification-settings-grid,
+  .dong-faq-list
+) > :nth-child(3n + 2) {
+  --dong-card-tone: var(--dashboard-teal);
+}
+
+:where(
+  .dong-card-grid,
+  .dong-dashboard-stats,
+  .dong-dashboard-charts,
+  .dong-notice-list,
+  .dong-member-bills-grid,
+  .dong-bill-grid,
+  .dong-readings-grid,
+  .dong-ledger-grid,
+  .dong-members-grid,
+  .dong-building-grid,
+  .dong-categories-grid,
+  .dong-notification-settings-grid,
+  .dong-faq-list
+) > :nth-child(3n) {
+  --dong-card-tone: var(--dashboard-violet);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(button.dong-notice-card, .dong-post-card, button.dong-ledger-card):hover {
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--dong-card-tone) 13%, transparent);
+    transform: translateY(-2px);
+  }
+}

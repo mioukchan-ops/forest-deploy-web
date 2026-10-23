@@ -1,0 +1,173 @@
+{
+  "source": "Operating Dong public demo; latest development source compared separately; no business data mutation",
+  "results": [
+    {
+      "screen": "reference shell",
+      "name": "desktop",
+      "metrics": {
+        "brand": {
+          "text": "Dong MNG",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "0px",
+          "borderColor": "rgb(84, 92, 107)",
+          "padding": "0px 9px",
+          "radius": "0px",
+          "font": "15px",
+          "width": 251,
+          "animation": "none",
+          "transition": "all"
+        },
+        "brandText": {
+          "text": "Dong MNG",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "0px",
+          "borderColor": "rgb(84, 92, 107)",
+          "padding": "0px",
+          "radius": "0px",
+          "font": "18.6px",
+          "width": 89.203125,
+          "animation": "none",
+          "transition": "all"
+        },
+        "profile": {
+          "text": "체험 동장동장",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "0px",
+          "borderColor": "rgb(84, 92, 107)",
+          "padding": "8px 0px 18px",
+          "radius": "12px",
+          "font": "15px",
+          "width": 231,
+          "animation": "none",
+          "transition": "all"
+        },
+        "card": {
+          "text": "샘플 아파트 A동 · 체험 중실제 회원·건물 데이터와 연결되지 않습니다.동장 체험세대원 체험체험 동장 · A동 101호 · 변경한 체험 자료는 이 브라우저의 스토리지에 저장됩니다.",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgb(255, 255, 255)",
+          "border": "3px",
+          "borderColor": "rgb(64, 98, 187)",
+          "padding": "22px",
+          "radius": "22px",
+          "font": "15px",
+          "width": 748,
+          "animation": "none",
+          "transition": "all"
+        },
+        "button": {
+          "text": "검색",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(64, 98, 187)",
+          "border": "1px",
+          "borderColor": "rgb(64, 98, 187)",
+          "padding": "10px 16px",
+          "radius": "12px",
+          "font": "13.84px",
+          "width": 83.9375,
+          "animation": "none",
+          "transition": "all"
+        },
+        "menu": {
+          "text": "Dong MNG대시보드사용자 메뉴나의 관리비 조회나의 검침관리도시가스 검침표나의 입금 내역 조회우리동 지출 내역 조회할 일·스케줄알림공지사항자유게시판불편사항 접수세대원 초대자주 묻는 질문동네 시스템 가이드동장 메뉴우",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgb(255, 255, 255)",
+          "border": "0px",
+          "borderColor": "rgb(84, 92, 107)",
+          "padding": "20px 14px 18px",
+          "radius": "0px",
+          "font": "15px",
+          "width": 280,
+          "animation": "none",
+          "transition": "all"
+        }
+      }
+    },
+    {
+      "screen": "reference shell",
+      "name": "phone",
+      "metrics": {
+        "brand": {
+          "text": "Dong MNG",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "0px",
+          "borderColor": "rgb(84, 92, 107)",
+          "padding": "0px",
+          "radius": "0px",
+          "font": "14px",
+          "width": 306,
+          "animation": "none",
+          "transition": "all"
+        },
+        "brandText": {
+          "text": "Dong MNG",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "0px",
+          "borderColor": "rgb(84, 92, 107)",
+          "padding": "0px",
+          "radius": "0px",
+          "font": "17px",
+          "width": 81.109375,
+          "animation": "none",
+          "transition": "all"
+        },
+        "profile": {
+          "text": "체험 동장동장",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "0px",
+          "borderColor": "rgb(84, 92, 107)",
+          "padding": "0px",
+          "radius": "12px",
+          "font": "14px",
+          "width": 0,
+          "animation": "none",
+          "transition": "all"
+        },
+        "card": {
+          "text": "샘플 아파트 A동 · 체험 중실제 회원·건물 데이터와 연결되지 않습니다.동장 체험세대원 체험체험 동장 · A동 101호 · 변경한 체험 자료는 이 브라우저의 스토리지에 저장됩니다.",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgb(255, 255, 255)",
+          "border": "3px",
+          "borderColor": "rgb(64, 98, 187)",
+          "padding": "18px",
+          "radius": "22px",
+          "font": "14px",
+          "width": 362,
+          "animation": "none",
+          "transition": "all"
+        },
+        "button": {
+          "text": "검색",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(64, 98, 187)",
+          "border": "1px",
+          "borderColor": "rgb(64, 98, 187)",
+          "padding": "10px 0px",
+          "radius": "12px",
+          "font": "13px",
+          "width": 44,
+          "animation": "none",
+          "transition": "all"
+        },
+        "menu": {
+          "text": "Dong MNG대시보드사용자 메뉴나의 관리비 조회나의 검침관리도시가스 검침표나의 입금 내역 조회우리동 지출 내역 조회할 일·스케줄알림공지사항자유게시판불편사항 접수세대원 초대자주 묻는 질문동네 시스템 가이드동장 메뉴우",
+          "color": "rgb(84, 92, 107)",
+          "background": "rgb(255, 255, 255)",
+          "border": "0px",
+          "borderColor": "rgb(84, 92, 107)",
+          "padding": "0px",
+          "radius": "0px",
+          "font": "14px",
+          "width": 390,
+          "animation": "none",
+          "transition": "all"
+        }
+      }
+    }
+  ]
+}

@@ -4,3 +4,6 @@
 !.env.example
 *.tsbuildinfo
 .local/
+replica/screens/
+replica/clone-screens/
+replica/diffs/*.png

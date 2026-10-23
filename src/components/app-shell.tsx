@@ -1,12 +1,17 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DatabaseBackup, FolderKanban, History, LayoutDashboard, LogOut, Menu, Rocket, Settings2, UserRound } from "lucide-react";
+import { Bell, DatabaseBackup, FolderKanban, History, LayoutDashboard, LogOut, Menu, Palette, Rocket, Settings, Settings2, UserRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { SidebarChrome } from "@/shared/components/sidebar-chrome";
 import { ScreenTemplateTools } from "@/shared/components/screen-template-tools";
 import { useSidebarLayout } from "@/features/administrators/hooks/use-sidebar-layout";
-import { Button } from "@/shared/components/ui/button";
+import { Modal } from "@/shared/components/modal";
+import { InteractionProvider } from "@/shared/components/interaction-provider";
+import { DongProfileEditor, DongProfileImage, type Profile } from "@/features/profile/components/dong-profile-editor";
+import { DongThemeSettings } from "@/features/preferences/components/dong-theme-settings";
+import { DongNotificationPreferences } from "@/features/notifications/components/dong-notification-preferences";
+import { useDeploymentNotifications } from "@/features/notifications/hooks/use-deployment-notifications";
 
 const items = [
   { href: "/", label: "대시보드", icon: LayoutDashboard },
@@ -14,16 +19,23 @@ const items = [
   { href: "/deploy", label: "배포", icon: Rocket },
   { href: "/history", label: "배포 기록", icon: History },
   { href: "/backups", label: "DB 백업", icon: DatabaseBackup },
-  { href: "/settings", label: "설정", icon: Settings2 },
+  { href: "/settings", label: "배포 설정", icon: Settings2 },
 ];
-type Profile = { name: string; email: string };
 export function AppShell({ children }: { children: ReactNode }) {
+  return <InteractionProvider><WorkspaceShell>{children}</WorkspaceShell></InteractionProvider>;
+}
+function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const layout = useSidebarLayout("administrator");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notifications = useDeploymentNotifications(profile?.email);
   const isLogin = pathname === "/login";
   useEffect(() => {
     if (isLogin) return;
@@ -53,41 +65,48 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="navigation-sidebar" id="deploy-navigation" aria-label="주 메뉴">
         <SidebarChrome side="left" collapsed={layout.collapsed.left} controls="deploy-navigation"
           onToggle={() => layout.toggle("left")} onCloseOverlay={layout.closeOverlay}>
-          <Link href="/" className="admin-brand" onClick={layout.closeOverlay}>
+          <div className="admin-brand">
             <img src="/brand/vastForest/company-logo.png" alt="큰숲" width="54" height="44" />
             <div><strong>Forest Deploy</strong></div>
-          </Link>
+          </div>
         </SidebarChrome>
         <nav className="admin-navigation" aria-label="배포 메뉴">{items.map(({ href, label, icon: Icon }) =>
-          <Link key={href} href={href} className={`nav-item ${pathname === href ? "active" : ""}`}
-            aria-current={pathname === href ? "page" : undefined} aria-label={label} data-ui-tooltip onClick={layout.closeOverlay}>
+          <Link key={href} href={href} className={`nav-item ${!themeOpen && !notificationsOpen && pathname === href ? "active" : ""}`}
+            aria-current={!themeOpen && !notificationsOpen && pathname === href ? "page" : undefined} aria-label={label} data-ui-tooltip onClick={() => { setThemeOpen(false); setNotificationsOpen(false); layout.closeOverlay(); }}>
             <Icon size={18} aria-hidden="true" /><span>{label}</span>
           </Link>)}
         </nav>
-        <footer className="navigation-footer"><button type="button" className="nav-item" onClick={() => void logout()} disabled={loggingOut} aria-label="로그아웃" data-ui-tooltip><LogOut size={18} aria-hidden="true" /><span>{loggingOut ? "로그아웃 중…" : "로그아웃"}</span></button></footer>
+        <footer className="navigation-footer"><button type="button" className="nav-item" aria-label="설정" aria-haspopup="dialog" data-ui-tooltip onClick={() => { layout.closeOverlay(); setSettingsOpen(true); }}><Settings size={18} aria-hidden="true" /><span>설정</span></button><button type="button" className="nav-item" onClick={() => void logout()} disabled={loggingOut} aria-label="로그아웃" data-ui-tooltip><LogOut size={18} aria-hidden="true" /><span>{loggingOut ? "로그아웃 중…" : "로그아웃"}</span></button></footer>
       </aside>
       <section className="workspace-center">
         <header className="workspace-topbar">
           <button type="button" className="icon-button mobile-menu-button" aria-label="메뉴 열기" aria-controls="deploy-navigation" aria-expanded={layout.overlay === "left"} onClick={() => layout.toggle("left")}><Menu size={20} aria-hidden="true" /></button>
-          <span className="deploy-location">Forest Deploy <span aria-hidden="true">/</span> {selected.label}</span>
+          <span className="deploy-location">Forest Deploy <span aria-hidden="true">/</span> {themeOpen ? "테마 설정" : notificationsOpen ? "알림 설정" : selected.label}</span>
           <div className="topbar-actions"><button type="button" className="icon-button mobile-tasks-button" aria-label="프로필 열기" aria-controls="deploy-profile" aria-expanded={layout.overlay === "right"} onClick={() => layout.toggle("right")}><UserRound size={20} aria-hidden="true" /></button></div>
         </header>
         <main className="workspace-content" id="main-content" data-page-scroll>
           {logoutError && <p className="error-text" role="alert">{logoutError}</p>}
-          {children}
+          {themeOpen && <div className="page-heading"><div><h1><span className="page-title-icon"><Palette size={22} aria-hidden="true" /></span><span>테마 설정</span></h1><p>테마와 화면 색상을 설정합니다.</p></div></div>}
+          {profile && <DongThemeSettings hidden={!themeOpen} browserId={profile.email} />}
+          {notificationsOpen && <><div className="page-heading"><div><h1><span className="page-title-icon"><Bell size={22} aria-hidden="true" /></span><span>알림 설정</span></h1><p>이 브라우저에 수신 설정을 저장합니다. 배포 웹을 열어 둔 동안 새 결과를 30초마다 확인합니다.</p></div></div><DongNotificationPreferences transport={notifications} /></>}
+          <div hidden={themeOpen || notificationsOpen}>{children}</div>
         </main>
       </section>
       <aside className="task-sidebar" id="deploy-profile" aria-label="관리자 프로필">
-        <SidebarChrome side="right" collapsed={layout.collapsed.right} controls="deploy-profile"
+        <SidebarChrome side="right" collapsed={layout.collapsed.right} controls="deploy-profile" collapsedContent={<DongProfileImage src={profile?.imageUrl} className="erp-avatar avatar" />}
           onToggle={() => layout.toggle("right")} onCloseOverlay={layout.closeOverlay}>
-          <div className="erp-profile"><span className="deploy-profile-avatar"><UserRound size={26} aria-hidden="true" /></span><span><strong>{profile?.name || "관리자"}</strong><small>최고 관리자</small></span></div>
+          <button type="button" className="erp-profile" aria-label="내 프로필 열기" data-ui-tooltip onClick={() => setProfileOpen(true)}>
+            <DongProfileImage src={profile?.imageUrl} className="erp-avatar avatar" />
+            <span><strong>{profile?.name || "관리자"}</strong><small>최고 관리자</small></span>
+          </button>
         </SidebarChrome>
-        <section className="task-sidebar-body erp-task-sidebar-body deploy-profile-details" aria-label="프로필 정보">
-          <h2>내 프로필</h2>
-          {profileError ? <p role="status">프로필을 불러오지 못했습니다.</p> : profile ? <dl><div><dt>이름</dt><dd>{profile.name}</dd></div><div><dt>이메일</dt><dd>{profile.email || "등록 정보 없음"}</dd></div><div><dt>권한</dt><dd>최고 관리자</dd></div></dl> : <p role="status">프로필 확인 중…</p>}
-          <div className="deploy-profile-actions"><Button icon={LogOut} onClick={() => void logout()} disabled={loggingOut}>로그아웃</Button></div>
-        </section>
       </aside>
     </div>
+    {settingsOpen && <Modal title="설정" onClose={() => setSettingsOpen(false)}><div className="modal-body personal-settings-menu"><p className="erp-help">내 프로필과 화면을 나에게 맞게 설정하세요.</p><nav aria-label="설정">
+      <button type="button" className="nav-item" onClick={() => { setSettingsOpen(false); setProfileOpen(true); }}><UserRound size={18} aria-hidden="true" /><span>내 프로필</span></button>
+      <button type="button" className="nav-item" onClick={() => { setSettingsOpen(false); setThemeOpen(true); setNotificationsOpen(false); }}><Palette size={18} aria-hidden="true" /><span>테마 설정</span></button>
+      <button type="button" className="nav-item" onClick={() => { setSettingsOpen(false); setNotificationsOpen(true); setThemeOpen(false); }}><Bell size={18} aria-hidden="true" /><span>알림 설정</span></button>
+    </nav></div></Modal>}
+    {profileOpen && <DongProfileEditor close={() => setProfileOpen(false)} profile={profile} error={profileError} />}
   </>;
 }

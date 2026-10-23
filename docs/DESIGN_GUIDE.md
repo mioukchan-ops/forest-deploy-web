@@ -33,16 +33,30 @@ Dong 전용 workspace-shell, dong-* 업무 컴포넌트, 투표, 메뉴 권한/D
 - `src/app/login/page.tsx`: 원본 로그인 레이아웃/PasswordField/Button 사용. 기존 로그인 API, 최고 관리자 제한, 오류 처리 유지. 가입·체험 없음.
 - `src/app/{page,projects/page,deploy/page,history/page,backups/page,settings/page}.tsx`: 공통 제목과 아이콘, 공통 버튼 또는 동일한 `.button` 링크, 공통 카드/색상 적용.
 - `src/styles/{dashboard,deploy,projects,operations,backups}.css`: 업무 데이터 배치만 유지. 중복 버튼 스킨, 바깥 여백, 제목 스타일 제거.
-- `src/styles/shell.css`: 프로필 상세와 경로 표시만 보완. 옛 forest-shell/sidebar/가로 모바일 메뉴 제거.
-- `src/app/api/auth/profile/route.ts`, `src/lib/admin-auth.ts`: 기존 로그인 세션과 기존 관리자 확인 API로 표시 이름/이메일만 반환. 관리자 전체 정보나 비밀값은 반환하지 않음. DB/인증 방식 변경 없음.
+- `src/styles/shell.css`: 배포 경로 표시만 보완. 별도 프로필 상세/아바타와 브랜드 덮어쓰기 삭제. 옛 forest-shell/sidebar/가로 모바일 메뉴 제거.
+- `src/app/api/auth/profile/route.ts`, `src/lib/admin-auth.ts`: 기존 로그인 세션과 기존 관리자 확인 API로 표시 이름/이메일/검증된 HTTPS 사진 URL만 반환. 관리자 전체 정보나 비밀값은 반환하지 않음. DB/인증 방식 변경 없음.
 - `src/proxy.ts`: 공개 로고/모니터 이미지가 로그인 화면에서도 보이도록 `/brand/` 정적 자산 제외. API·업무 화면 보호 유지.
 
 ## 반응형과 표시 원칙
 
-원본 1280px/터치 조건에 따라 좌우 사이드바를 전체 폭 패널로 전환한다. PC 접기 상태와 모바일 열기 상태는 분리한다. 좌우 패널 전환과 모니터 확대는 입력 값을 유지한다. 우측은 관리자 프로필만 표시한다. 사진이 없는 상태는 사용자 아이콘으로 표시한다.
+원본 1280px/터치 조건에 따라 좌우 사이드바를 전체 폭 패널로 전환한다. PC 접기 상태와 모바일 열기 상태는 분리한다. 좌우 패널 전환과 모니터 확대는 입력 값을 유지한다. 우측은 관리자 프로필만 표시한다. 사진이 없거나 불러오지 못하면 원본 `public/brand/default-profile.png`를 표시한다. 사진을 클릭하면 원본 프로필 모달 구조로 이름·이메일·사진을 보여준다.
 
 공통 rem/clamp 글자 토큰, 44px 이상 버튼/입력과 원본 터치 기준을 사용한다. 메뉴의 전체 화면 축소로 글자를 줄이지 않는다. 주요 배포/커밋은 primary, 조회는 secondary다. 작업 버튼은 우측 정렬한다. 본문 내부에서 스크롤하며 긴 파일 경로와 오류 코드를 줄바꿈한다. 상태가 없으면 실행 성공으로 표시하지 않는다.
 
 ## 검증
 
 검증 기록은 `DONG_TEMPLATE_VERIFICATION_20261023.md`, 원시 로그와 화면은 `C:/ForestDeploy/staging/dong-template`에 보존한다. 실제 브라우저 테스트는 Browser plugin이 없어 Chrome/Playwright로 수행했다. 로그인 제공자만 별도 테스트 프로세스에서 대체한 검증용 관리자 세션으로 전체 6개 메뉴를 확인한다. 이것을 실제 운영 계정 검증이라고 표현하지 않는다. 운영 도메인의 로그인/정적 자산/익명 접근 차단은 배포 후 별도로 검증한다.
+
+## 원본 재대조 및 수정 — 2026-10-23
+
+Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md`, 계산 색상은 `replica/design/tokens.json`, 파일 대조는 `replica/source-audit.json`에 기록했다. 사용자 소유 템플릿의 복사 요청을 우선해 재브랜딩이나 새 공통 UI를 만들지 않았다.
+
+- 좌측은 원본 브랜드 div/strong 구조, 큰숲 로고, 공통 색상과 접기 효과. 제품명 Forest Deploy만 연결. 하단 설정은 로그아웃 위이며 메인 메뉴는 배포 설정이다.
+- 우측은 원본 사진/프로필 버튼. 상시 프로필 상세 카드·사람 아이콘·중복 로그아웃 제거. 프로필 수정/건물/비밀번호 API는 복제하지 않고 기존 Vast 세션의 정보 표시만 연결.
+- 개인 설정: 내 프로필·테마 설정·알림 설정. preferences 7개 파일과 DongNotificationPreferences 원본 UI 재사용. 테마·알림 선택은 이 브라우저의 계정별 키에 저장한다. 서버 계정 간 동기화가 아니다.
+- 알림은 기존 배포/백업/배치 조회 API의 새 종료 결과를 원본 FeedbackCard로 표시한다. 30초 주기, 첫 조회는 기준값, 중복/비활성 항목 억제. 웹을 닫았을 때 발송·이메일·OS 푸시는 구현하지 않았다.
+- 카드: 원본 dong-card-surfaces.css와 dong-workspace.css 전체 추가. 6개 업무 화면의 카드를 erp-card/dong-query-card/dong-card-grid에 연결. 업무 CSS의 카드 표면·제목 마진·직접 상태 색상 제거.
+- 선택창은 원본 erp-field + select-menu.css, 입력은 Input, 복구 확인은 InteractionProvider. 새 선택창이나 확인창 구현 없음.
+- 모든 페이지의 제목 설명은 원본 page-heading p 규칙(9px 상단 간격), 카드 제목은 원본 규칙. 로그인 안내는 “관리자 계정으로 로그인하세요.” 한 줄.
+
+원시 검증: `C:/ForestDeploy/staging/template-correction`. 참고 원본 운영 체험 화면은 `replica/screens`, 수정본 화면은 위 증거 폴더와 `replica/clone-screens`에 보존하며 Git/배포에는 포함하지 않는다. 최신 개발 웹은 꺼져 있어 개발 원본은 소스/해시로 대조했다. 실제 관리자 자격증명 대신 격리된 제공자 시험 세션을 사용한 항목은 실계정 검증으로 표시하지 않는다.

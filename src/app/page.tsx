@@ -77,14 +77,14 @@ export default function DashboardPage() {
         </Button>
       </header>
 
-      <section className="deploy-dashboard__summary" aria-label="프로젝트 요약">
-        <article className="deploy-dashboard__stat"><span>발견한 프로젝트</span><strong>{projectsError ? "—" : projects.length}</strong></article>
-        <article className="deploy-dashboard__stat"><span>배포 설정 완료</span><strong>{projectsError ? "—" : configured}</strong></article>
-        <article className="deploy-dashboard__stat"><span>설정 필요</span><strong>{projectsError ? "—" : needsSetup}</strong></article>
+      <section className="dong-card-grid deploy-dashboard__summary" aria-label="프로젝트 요약">
+        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>발견한 프로젝트</span><strong>{projectsError ? "—" : projects.length}</strong></article>
+        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>배포 설정 완료</span><strong>{projectsError ? "—" : configured}</strong></article>
+        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>설정 필요</span><strong>{projectsError ? "—" : needsSetup}</strong></article>
       </section>
 
-      <div className="deploy-dashboard__grid">
-        <section className="deploy-dashboard__panel" aria-labelledby="dashboard-projects">
+      <div className="dong-card-grid deploy-dashboard__grid">
+        <section className="erp-card dong-query-card deploy-dashboard__panel" aria-labelledby="dashboard-projects">
           <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트</h2><Link href="/projects">전체 보기</Link></div>
           {projectsError ? <p role="alert" className="deploy-dashboard__error">{projectsError}</p> : loading && !projects.length ? <p>불러오는 중…</p> : projects.length ? (
             <ul className="deploy-dashboard__project-list">
@@ -93,7 +93,7 @@ export default function DashboardPage() {
           ) : <p>발견한 프로젝트가 없습니다.</p>}
         </section>
 
-        <section className="deploy-dashboard__panel" aria-labelledby="dashboard-batch">
+        <section className="erp-card dong-query-card deploy-dashboard__panel" aria-labelledby="dashboard-batch">
           <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-batch">문제 생성 배치</h2><span className="deploy-dashboard__readonly">조회 전용</span></div>
           {batchError ? <p role="alert" className="deploy-dashboard__error">{batchError}</p> : loading && !batch ? <p>상태를 확인하는 중…</p> : batch?.available === false ? <p>현재 배치 상태를 확인할 수 없습니다.</p> : batch ? (
             <div className="deploy-dashboard__batch">

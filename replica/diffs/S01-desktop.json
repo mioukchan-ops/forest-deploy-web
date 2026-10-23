@@ -1,0 +1,48 @@
+{
+  "mode": "layout",
+  "original": {
+    "width": 1440,
+    "height": 900
+  },
+  "clone": {
+    "width": 1440,
+    "height": 900
+  },
+  "compared_at": {
+    "width": 480,
+    "height": 300
+  },
+  "height_delta_pct": 0.0,
+  "score": 83.1,
+  "verdict": "close",
+  "regions": [
+    {
+      "x": 240,
+      "y": 360,
+      "w": 360,
+      "h": 240,
+      "cells": 5,
+      "where": "middle left"
+    },
+    {
+      "x": 1200,
+      "y": 360,
+      "w": 240,
+      "h": 360,
+      "cells": 4,
+      "where": "middle right"
+    },
+    {
+      "x": 0,
+      "y": 840,
+      "w": 120,
+      "h": 60,
+      "cells": 1,
+      "where": "bottom left"
+    }
+  ],
+  "files": {
+    "original": "replica/screens/S01-desktop.png",
+    "clone": "replica/clone-screens/S01-desktop.png"
+  }
+}

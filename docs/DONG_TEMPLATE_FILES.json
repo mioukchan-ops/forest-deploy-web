@@ -980,6 +980,79 @@
       "sourceSha256": "9e2a09016f799b2fa0869401180b0d920e861919976216d2a3c7ec31c969590c",
       "appliedSha256": "9e2a09016f799b2fa0869401180b0d920e861919976216d2a3c7ec31c969590c",
       "adapted": false
+    },
+    {
+      "path": "public/brand/default-profile.png",
+      "sourceSha256": "848c248e6a9ea4fefeecaa8256ee84a96b29fabf24b011da2f26ee2db42b7583",
+      "appliedSha256": "848c248e6a9ea4fefeecaa8256ee84a96b29fabf24b011da2f26ee2db42b7583",
+      "adapted": false
+    },
+    {
+      "path": "src/styles/dong-card-surfaces.css",
+      "sourceSha256": "92250a0ec22780b282abdc1698dbaa07acd0608e8f9d61e424a3e5675e9f7028",
+      "appliedSha256": "92250a0ec22780b282abdc1698dbaa07acd0608e8f9d61e424a3e5675e9f7028",
+      "adapted": false
+    },
+    {
+      "path": "src/styles/dong-workspace.css",
+      "sourceSha256": "7e2166fef3a617400a35770c5d5f464ccf8be5f093d4ff12991ea32783bdf492",
+      "appliedSha256": "7e2166fef3a617400a35770c5d5f464ccf8be5f093d4ff12991ea32783bdf492",
+      "adapted": false
+    },
+    {
+      "path": "src/features/profile/components/dong-profile-editor.tsx",
+      "sourceSha256": "1ff114a6bcec679f0e65df0a0572ff3997b22bc6902f48fa50cc646c0db7a5bb",
+      "appliedSha256": "4aed84c1501c8a6fa713b7a97831604252cfa8806a12eb04627869261debae8a",
+      "adapted": true
+    },
+    {
+      "path": "src/features/notifications/components/dong-notification-preferences.tsx",
+      "sourceSha256": "8ed303a895f0a16dd9ec39e44b5b7b1e1ab1b4f315de2408bc6b268b0c65b04f",
+      "appliedSha256": "47f4fa50ba3b17147f7ea5a9b63a7cb95b041cee4e286df5951ff411a67635bf",
+      "adapted": true
+    },
+    {
+      "path": "src/features/preferences/components/custom-palette-editor.tsx",
+      "sourceSha256": "f8d673964ce8a92bf3047d0d281adc0840f5181212052b108b4742f6af986767",
+      "appliedSha256": "f8d673964ce8a92bf3047d0d281adc0840f5181212052b108b4742f6af986767",
+      "adapted": false
+    },
+    {
+      "path": "src/features/preferences/components/dong-theme-settings.tsx",
+      "sourceSha256": "e308144f96dd09826c1e0a0bfe468d63f6c43f2af6d36838a706c4cd262f1f6f",
+      "appliedSha256": "efbc000b35f08eab5b8ff0a899d5e19c2f55ff7bed62a93dd1092f9289345e3b",
+      "adapted": true
+    },
+    {
+      "path": "src/features/preferences/components/theme-settings-fields.tsx",
+      "sourceSha256": "6d95512a536be842838fff6db81430e339d30a7fd1cfcb2aa2e5b9e256c34360",
+      "appliedSha256": "6d95512a536be842838fff6db81430e339d30a7fd1cfcb2aa2e5b9e256c34360",
+      "adapted": false
+    },
+    {
+      "path": "src/features/preferences/domain/personal-theme.ts",
+      "sourceSha256": "0e0992f38615d1b63e3d3579c354a6fde7de52876ef72de2058e17d6c2780898",
+      "appliedSha256": "0e0992f38615d1b63e3d3579c354a6fde7de52876ef72de2058e17d6c2780898",
+      "adapted": false
+    },
+    {
+      "path": "src/features/preferences/domain/theme-choice.ts",
+      "sourceSha256": "e2663ef1440fb8c906772e651a5e5c581cc83a8be4417ecb8cbdeefdb07f069c",
+      "appliedSha256": "e2663ef1440fb8c906772e651a5e5c581cc83a8be4417ecb8cbdeefdb07f069c",
+      "adapted": false
+    },
+    {
+      "path": "src/features/preferences/domain/theme-presets.ts",
+      "sourceSha256": "89ae51ccfc5f8f29d1b85ba4891509c0f1282d82345931009315ff6a00b56dea",
+      "appliedSha256": "89ae51ccfc5f8f29d1b85ba4891509c0f1282d82345931009315ff6a00b56dea",
+      "adapted": false
+    },
+    {
+      "path": "src/features/preferences/hooks/use-palette-colors.ts",
+      "sourceSha256": "0e954e84683b17d5ab4c80e169d9234c6d4fbf58dae78773ea0dfbecd416fd66",
+      "appliedSha256": "0e954e84683b17d5ab4c80e169d9234c6d4fbf58dae78773ea0dfbecd416fd66",
+      "adapted": false
     }
-  ]
+  ],
+  "reviewedAt": "2026-10-23T14:37:08.495Z"
 }

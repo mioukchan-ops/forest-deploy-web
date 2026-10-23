@@ -6,7 +6,7 @@ import { PasswordField } from '@/shared/components/password-field';
 import { Button } from '@/shared/components/ui/button';
 export default function LoginPage() {
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  return <AuthLayout description="기존 Vast Forest 최고 관리자 계정으로 로그인하세요.">
+  return <AuthLayout description="관리자 계정으로 로그인하세요.">
     <form className="login-form" onSubmit={async event => { event.preventDefault(); if (busy) return; setBusy(true); setError(''); try {
       const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
       if (!response.ok) { setError(response.status === 503 ? '인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.' : '계정 정보와 최고 관리자 권한을 확인해 주세요.'); return; }

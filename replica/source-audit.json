@@ -1,0 +1,14 @@
+{
+  "total": 175,
+  "css": 63,
+  "cssExact": 63,
+  "adaptations": [
+    "src/shared/components/sidebar-chrome.tsx",
+    "src/features/authentication/components/auth-layout.tsx",
+    "src/features/administrators/hooks/use-sidebar-layout.ts",
+    "src/features/profile/components/dong-profile-editor.tsx",
+    "src/features/notifications/components/dong-notification-preferences.tsx",
+    "src/features/preferences/components/dong-theme-settings.tsx"
+  ],
+  "drift": []
+}

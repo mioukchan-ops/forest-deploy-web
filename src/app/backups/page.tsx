@@ -60,13 +60,13 @@ export default function BackupsPage() {
   }
 
   return <div className="deploy-backups">
-    <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>운영 백업</span></h1><span>프로젝트별 DB와 소스 파일의 마지막 백업 기록을 조회합니다. 새 백업 저장 위치는 운영 PC D 드라이브입니다.</span></div></header>
+    <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>운영 백업</span></h1><p>프로젝트별 DB와 소스 파일의 마지막 백업 기록을 조회합니다. 새 백업 저장 위치는 운영 PC D 드라이브입니다.</p></div></header>
     <form className="deploy-backups__form" onSubmit={(event) => { event.preventDefault(); void refresh(); }}>
       <Button type="submit" disabled={loading}>{loading ? "확인 중…" : "상태 조회"}</Button>
     </form>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
-    {backups.length > 0 && <section className="deploy-backups__list" aria-label="프로젝트별 백업 상태">
-      {backups.map((backup) => <article className="deploy-backups__card" key={backup.projectId}>
+    {backups.length > 0 && <section className="dong-card-grid deploy-backups__list" aria-label="프로젝트별 백업 상태">
+      {backups.map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
         <h2>{backup.projectId}</h2>
         {backup.hasDatabase && <><div className="deploy-backups__card-head"><h3>DB 백업</h3><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></div>
         <dl>

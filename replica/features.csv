@@ -1,0 +1,15 @@
+feature,area,priority,original,clone,notes
+Monitor and forest login,frame,must,yes,yes,Existing components and original assets
+Left sidebar logo text color and collapse,navigation,must,yes,yes,Original structure and CSS; deployment product name
+Right portrait click opens profile,profile,must,yes,yes,Original photo and modal fields; existing provider display fields only
+Footer settings above logout,navigation,must,yes,yes,Main menu separately labeled deployment settings
+Theme palettes dark schedule and colors,settings,must,yes,yes,Original theme UI; browser storage branch scoped to deployment
+Notification preference UI,settings,must,yes,yes,Original component and confirmation; deployment status integration
+Dropdown design and keyboard,controls,must,yes,yes,Existing erp-field and native base-select styles
+Input button and confirmation controls,controls,must,yes,yes,Existing Input Button InteractionProvider
+Card title surface and spacing,cards,must,yes,yes,Original erp-card dong-query-card and dong-card-surfaces
+Page title description spacing,typography,must,yes,yes,Original page-heading p structure
+One line login description,typography,must,no,yes,Explicit user correction
+Memo integration,collaboration,could,yes,skip,User explicitly excluded memo
+Dong building membership editing,account,could,yes,skip,Independent Vast administrator identity; profile information display requested
+Deployment status alerts,notifications,must,no,yes,Recommended deployment scope; browser status fixture verification passed
