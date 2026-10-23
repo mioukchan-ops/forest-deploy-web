@@ -72,3 +72,14 @@
 - `verify-notifications.mjs`: PASS, 장애 표시·중복 방지·끄기·저장·재조회·정상 후 재발·현재 장애·갱신 지연·연속 조회 실패·복구 취소, 실제 변경 요청 0.
 - 통합 `tsc --noEmit`, `eslint src`: exit 0. 원시 로그 `card-types.log`, `card-lint.log`, `card-ui.log`, `incident-notifications.log`.
 - 대시보드 PC, 배포 기록 휴대폰, 백업 PC 스크린샷 직접 검토. 검증용 4631 프로세스 종료 후 프레임워크가 자동 생성한 AGENTS.md/next-env.d.ts 변경은 원상 복원했다.
+
+### 최종 운영 결과 — 2026-10-24
+
+- **IMPLEMENTED / VERIFIED PASS:** 커밋 `8c6084956634a56cd0ab72e7b5a23f8750fd6296` (장애 알림 커밋 `b0d6dea` 포함), 작업 `ed2e835b-23c2-4c5a-b9ab-0dcbd5696a02`, 릴리스 `20261024-002333`. 상태 `deployed`, 요청 주체 `ai`, 완료 00:24:23 KST.
+- 배포 실행기의 타입/린트 및 단위·회귀 테스트 **37/37 PASS**, 운영 빌드 성공. 소스 백업 `verified`, D 드라이브 검증 `localVerified: true`.
+- `verify-production.ps1` exit 0: 공개 `https://deploy.vast-forest.com`와 내부 4630의 접근 보호, 원본 로고, 5개 화면 크기 로그인, 기존 운영 웹 7개 포트 모두 PASS. 웹/실행기/터널 예약 작업은 `Running`.
+- 배포한 동일 릴리스 실행 파일을 별도 4632에서 검사: `verify-ui.mjs` exit 0 (`viewports:5`, `menus:6`, `results:46`), `verify-notifications.mjs` exit 0 (장애 종류·원인/중복 억제/설정 저장/꺼짐/재발/현재 장애/연속 조회 실패/복구 취소 모두 PASS, 실제 변경 요청 0).
+- 최종 대시보드 PC·기록 휴대폰 스크린샷 직접 확인. 카드 상단 프로젝트명과 운영 릴리스 기록을 대조했다. 시험 프로세스 4632는 종료했으며 운영 실행기는 유지했다.
+- 원시 증거: `C:/ForestDeploy/staging/template-correction/production-cards/`의 `deploy-job.json`, `build.log`, `production-results.json`, `ui-results.json`, `notifications-results.json`, `scheduled-tasks.json`과 PNG.
+- 운영 배치 조회값은 이 검증 시점에 `stale` / `failureCode: null` (상태 갱신 지연)이었다. 장애 알림으로 표시됨을 확인했으며 배치 자체의 실행/원인 분석은 이번 UI 변경에 포함하지 않았다.
+- **NOT_VERIFIED:** 실제 관리자 계정의 이름/사진, 물리 휴대폰/태블릿, 이번 변경 후 실제 재부팅. 인증 UI는 격리 시험 제공자 세션으로 검사했으며 공개 운영 인증을 우회하지 않았다.
