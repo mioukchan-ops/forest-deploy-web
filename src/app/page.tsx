@@ -78,9 +78,9 @@ export default function DashboardPage() {
       </header>
 
       <section className="dong-card-grid deploy-dashboard__summary" aria-label="프로젝트 요약">
-        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>발견한 프로젝트</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : projects.length}</strong></article>
-        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>배포 설정 완료</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : configured}</strong></article>
-        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>설정 필요</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : needsSetup}</strong></article>
+        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>발견한 프로젝트</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : projects.length}</strong></article>
+        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>배포 설정 완료</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : configured}</strong></article>
+        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>설정 필요</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : needsSetup}</strong></article>
       </section>
 
       <div className="dong-card-grid deploy-dashboard__grid">
@@ -99,7 +99,7 @@ export default function DashboardPage() {
             <div className="deploy-dashboard__batch">
               <p className={batchNeedsCheck ? "deploy-dashboard__batch-state deploy-dashboard__batch-state--warning" : "deploy-dashboard__batch-state"}>{batchStateLabel}</p>
               {batchReason && batchNeedsCheck && <p role="alert" className="deploy-dashboard__batch-reason">{batchReason}</p>}
-              <dl>
+              <dl className="deploy-key-values">
                 {lastWorkLabel && <div><dt>마지막 작업</dt><dd>{lastWorkLabel}</dd></div>}
                 {(batchState === "error" || batchState === "stopped") && <div><dt>중단 시각</dt><dd>{time(batch.stoppedAt ?? undefined)}</dd></div>}
                 {batch.failureCode && <div><dt>원시 오류 코드</dt><dd><code>{batch.failureCode}</code></dd></div>}

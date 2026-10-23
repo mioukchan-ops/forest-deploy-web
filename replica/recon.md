@@ -50,4 +50,16 @@ PC·태블릿·휴대폰 가로/세로, 프로필 사진/오류 fallback, 설정
 
 ## 알림 연결 범위
 
-선택 질문의 추천 기본값인 배포·백업·배치 결과를 사용한다. 원본 알림 설정 UI의 transport를 기존 상태 API와 계정별 브라우저 설정에 연결한다. 다른 회사 계정의 알림 설정/DB는 변경하지 않는다. 알림은 이 웹이 열려 있을 때의 공통 안내 카드이며 원격 푸시나 메일로 표시하지 않는다.
+2026-10-24 사용자 답변에 따라 배포·백업·배치 장애 알림으로 확정했다. 성공 알림은 제외한다. 원본 알림 설정 UI의 transport를 기존 상태 API와 계정별 브라우저 설정에 연결한다. 다른 회사 계정의 알림 설정/DB는 변경하지 않는다. 알림은 이 웹이 열려 있을 때의 공통 안내 카드이며 원격 푸시나 메일로 표시하지 않는다.
+
+## 카드 정렬 재분석 — 2026-10-24
+
+원본은 사용자 소유의 `//192.168.0.2/ForestSource-dongMng-web`이며 읽기만 했다. 병렬 담당자가 대시보드와 관리비/조회 카드를 각각 분석하고 부모가 실제 CSS와 기존 원본 스크린샷 `screens/S02-desktop.png`를 재확인했다.
+
+- `src/features/dashboard/components/dong-dashboard-screen.tsx:109`: 요약 카드는 제목/설명/값을 세로로 배치한다. `src/styles/dong-dashboard.css:25-34` 제목 띠와 숫자 우측/문자 좌측 규칙, `:48-52` 요약 3열과 gap 16px를 사용한다.
+- `src/features/billing/components/dong-fee-assignment-screen.tsx:103-105`: `erp-card dong-bill-card dong-query-card` 안의 제목 + `dl > div > dt/dd`가 관리비 카드 구조다.
+- `src/styles/dong-bill-management.css:21-25`: dl 행간 10px, 행은 flex/space-between/gap 12px, 항목명 muted, 값은 기본 우측이다. `src/styles/dong-dashboard.css:45-47`의 퇴거 상세도 같은 양끝 배치다.
+- `src/styles/dong-card-surfaces.css:22-41`: 제목 띠 14px/16px, 본문 좌우 16px. 기존 복사 원본을 그대로 유지한다.
+- 사용자 지정 예외: 요약 카드는 최신 요청대로 항목명 좌/숫자 우 한 줄로 표시한다. 일반 문자값은 우측 값 영역 내부에서 좌측 정렬하며 숫자는 우측 정렬한다. 원본 전체가 가로 요약 카드라고 주장하지 않는다.
+- 대상 매핑: `shell.css`의 `deploy-metric`/`deploy-key-values`에 원본 양끝 배치와 12px 간격, 10px 행간을 적용한다. 배포 전용 화면의 중복 열 배치 CSS는 제거한다. 긴 경로·해시가 항목명을 밀지 않도록 값 너비를 65% 이하로 제한한다.
+- 배포 기록 카드 제목은 실제 릴리스 파일 `products[].id`를 표시하고, 릴리스 번호는 본문 항목으로 이동한다. E2E에서 원본 릴리스 기록과 카드 제목을 대조한다.

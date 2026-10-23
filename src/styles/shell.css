@@ -6,3 +6,11 @@
 .workspace-content [data-align="left"] { text-align: left; }
 body input[data-slot="input"] { text-align: left; }
 body input[data-slot="input"]:is([type="number"], [data-input-format="integer"], [data-input-format="decimal"], [data-input-format="signed-decimal"], [data-input-format="digits"]) { text-align: right; font-variant-numeric: tabular-nums; }
+.workspace-content .deploy-metric { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.deploy-metric > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.deploy-metric > strong { margin-inline-start: auto; min-width: 3ch; }
+.workspace-content .deploy-key-values { display: grid; gap: 10px; }
+.workspace-content .deploy-key-values > div { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.workspace-content :where(.deploy-key-values dt, .deploy-key-values dd) { min-width: 0; margin: 0; text-align: left; overflow-wrap: anywhere; }
+.workspace-content .deploy-key-values dt { color: var(--color-text-muted); font-size: var(--text-small); }
+.workspace-content .deploy-key-values dd { max-width: 65%; }

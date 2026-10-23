@@ -68,3 +68,10 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/styles/shell.css`에 숫자 `data-align="right"` / 문자 `data-align="left"` 공통 기준을 연결했다. 대시보드·프로젝트 수량, 생성/보류 문항 수, DB/소스 백업 MB는 우측, 일반 문구·이름·경로·버전 식별자·날짜는 좌측이다. `기록 없음` 등 수치 대체 문구도 좌측이다. 버튼과 원본 프레임 디자인은 유지한다.
 - 실제 연결 위치: `src/app/page.tsx`, `src/app/projects/page.tsx`, `src/app/backups/page.tsx`. 배치 설명의 일괄 우측 정렬과 배포 기록의 일괄 우측 정렬은 제거했다. 복사한 동관리 CSS 자체는 변경하지 않았다.
 - 검증: `verify-notifications.mjs`로 장애 종류/원인·중복·정상복구 후 재발·상태 조회 실패·저장/재조회·성공 알림 제외를 검사한다. `verify-ui.mjs`에서 6개 메뉴/5개 크기의 실제 계산된 정렬과 화면 넘침을 검사한다. 원시 결과는 `docs/TEMPLATE_CORRECTION_VERIFICATION.md`에 기록한다.
+
+## 전체 카드의 항목명/값 구조
+
+- Replica 재분석 근거는 `replica/recon.md`에 원본 파일과 줄 번호로 기록했다. 동관리 관리비 카드의 양끝 배치(flex space-between), 항목 사이 12px, 행간 10px를 공통 `shell.css`에 매핑했다. 사용자 지정 한 줄 요약은 `deploy-metric`, 상세 항목명/값은 `deploy-key-values`를 재사용한다.
+- 대시보드·프로젝트 요약은 왼쪽 항목명/오른쪽 숫자 한 줄. 프로젝트·백업·배포·기록·설정 카드의 기존 값들은 `dl/dt/dd` 행으로 정리했다. 원본 제목 띠와 강조선은 유지한다. 복제한 업무/공통 CSS는 수정하지 않았다.
+- 배포 기록 제목에는 실제 프로젝트 ID를 표시하고, 릴리스 번호·상태·시작 시각·요청 경로·중단 사유는 본문으로 구분했다. 원본 데이터에 프로젝트가 없으면 확인 필요로 표시한다.
+- 수정 위치: `src/app/{page,projects/page,backups/page,deploy/page,history/page,settings/page}.tsx`, `src/styles/{shell,dashboard,projects,backups,deploy,operations}.css`.

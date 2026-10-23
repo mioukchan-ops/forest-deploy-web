@@ -62,3 +62,13 @@
 - `verify-ui.mjs`: PASS, 6개 메뉴·5개 크기·46개 결과. 실제 계산 스타일로 숫자 우측/문자 좌측을 검사했다. 대시보드와 장애 알림 스크린샷 직접 확인.
 - 알림 검사 첫 실행은 스위치 접근성 이름에 설명 문구도 포함되어 정확한 짧은 이름 선택자가 일치하지 않아 실패했다. 기존 UI를 바꾸지 않고 검사 선택자를 수정한 후 같은 검사를 재실행해 통과했다.
 - 원시 개발 검증 로그: `incident-types.log`, `incident-lint.log`, `incident-notifications.log`, `alignment-ui.log` (`C:/ForestDeploy/staging/template-correction`). 검증용 4631 및 이전 4632 프로세스는 종료했다.
+
+### Replica 카드 정렬 통합 검증 — 2026-10-24
+
+- 사용자 요청으로 프로젝트/백업, 배포 기록/설정, 배포 화면을 나누어 병렬 구현했다. 부모가 대시보드와 공통 CSS를 적용하고 통합했다.
+- 원본의 대시보드/관리비 카드 TSX와 CSS를 두 담당자가 읽기 전용으로 재분석했다. `replica/recon.md`에 실제 파일·줄 번호, 재사용 규칙, 한 줄 요약이라는 사용자 지정 예외를 기록했다.
+- 공통 항목명/값 행은 동관리와 같은 flex 양끝 배치, gap 12px, 행간 10px. 수치 우측/문자 좌측, 긴 값 줄바꿈. 상세 카드 제목 띠와 표면은 원본 그대로다. 배포 기록 제목은 프로젝트 ID, 릴리스는 본문 행이다.
+- `verify-ui.mjs`: PASS, 6개 메뉴 × 5개 크기, 46 결과. 수치/문자 계산 정렬, 항목명과 값의 좌우 위치·비겹침, 넘침, 200% 글자 크기, 릴리스 원본의 프로젝트 ID와 카드 제목 일치를 검사했다.
+- `verify-notifications.mjs`: PASS, 장애 표시·중복 방지·끄기·저장·재조회·정상 후 재발·현재 장애·갱신 지연·연속 조회 실패·복구 취소, 실제 변경 요청 0.
+- 통합 `tsc --noEmit`, `eslint src`: exit 0. 원시 로그 `card-types.log`, `card-lint.log`, `card-ui.log`, `incident-notifications.log`.
+- 대시보드 PC, 배포 기록 휴대폰, 백업 PC 스크린샷 직접 검토. 검증용 4631 프로세스 종료 후 프레임워크가 자동 생성한 AGENTS.md/next-env.d.ts 변경은 원상 복원했다.

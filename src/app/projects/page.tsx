@@ -30,15 +30,15 @@ export default async function ProjectsPage() {
       <a className="button secondary deploy-projects__refresh" href="/projects"><RefreshCw size={16} aria-hidden="true" /><span>{LABEL.refresh}</span></a>
     </header>
     <section className="dong-card-grid deploy-projects__summary" aria-label={LABEL.summary}>
-      <div className="erp-card"><strong data-align="right">{projects.length}</strong><span>{LABEL.discovered}</span></div>
-      <div className="erp-card"><strong data-align="right">{ready}</strong><span>{LABEL.ready}</span></div>
-      <div className="erp-card"><strong data-align="right">{projects.length - ready}</strong><span>{LABEL.setup}</span></div>
+      <div className="erp-card deploy-metric"><span>{LABEL.discovered}</span><strong data-align="right">{projects.length}</strong></div>
+      <div className="erp-card deploy-metric"><span>{LABEL.ready}</span><strong data-align="right">{ready}</strong></div>
+      <div className="erp-card deploy-metric"><span>{LABEL.setup}</span><strong data-align="right">{projects.length - ready}</strong></div>
     </section>
     <section className="dong-card-grid deploy-projects__list" aria-label={LABEL.list}>
       {projects.length === 0 ? <p className="erp-card dong-query-card deploy-projects__empty">{LABEL.empty}</p> :
         projects.map((project) => <article className="erp-card dong-query-card deploy-projects__card" key={project.id}>
           <div className="deploy-projects__identity"><h2>{project.name}</h2><p>{project.source}</p></div>
-          <dl><div><dt>{LABEL.kind}</dt><dd>{project.stack}</dd></div>
+          <dl className="deploy-key-values"><div><dt>{LABEL.kind}</dt><dd>{project.stack}</dd></div>
             <div><dt>{LABEL.status}</dt><dd><span className={project.configured ? "deploy-projects__badge deploy-projects__badge--ready" : "deploy-projects__badge"}>{project.status}</span></dd></div>
             <div><dt>{LABEL.target}</dt><dd>{project.target ?? LABEL.unregistered}</dd></div></dl>
         </article>)}

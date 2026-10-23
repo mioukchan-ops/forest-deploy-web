@@ -69,7 +69,7 @@ export default function BackupsPage() {
       {backups.map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
         <h2>{backup.projectId}</h2>
         {backup.hasDatabase && <><div className="deploy-backups__card-head"><h3>DB 백업</h3><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></div>
-        <dl>
+        <dl className="deploy-key-values">
           <div><dt>실행 이유</dt><dd>{backup.trigger === "scheduled" ? "정기" : backup.trigger === "deployment" ? "배포 전" : backup.trigger === "manual" ? "수동" : "기록 없음"}{backup.requestSource ? ` · ${backup.requestSource === "ai" ? "AI" : backup.requestSource === "web" ? "웹" : "스케줄러"}` : ""}{backup.releaseId ? ` · ${backup.releaseId}` : ""}</dd></div>
           <div><dt>마지막 성공</dt><dd>{dateLabel(backup.lastSuccessAt)}</dd></div>
           <div><dt>백업 크기</dt><dd data-align={backup.sizeBytes === null ? "left" : "right"}>{backup.sizeBytes === null ? "기록 없음" : `${(backup.sizeBytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`}</dd></div>
@@ -79,7 +79,7 @@ export default function BackupsPage() {
         </dl>
         </>}
         {backup.hasSource && <><div className={backup.hasDatabase ? "deploy-backups__card-head deploy-backups__source" : "deploy-backups__card-head"}><h3>소스 백업</h3><strong data-state={backup.source.status}>{backup.source.status === "verified" && backup.source.localVerified ? "운영 D 드라이브 검증 완료" : sourceLabel[backup.source.status]}</strong></div>
-        <dl>
+        <dl className="deploy-key-values">
           {backup.source.status === "verified" && !backup.source.localVerified && <div><dt>저장 위치</dt><dd>이전 백업 기록 · 위치 확인 필요</dd></div>}
           <div><dt>마지막 검증</dt><dd>{dateLabel(backup.source.lastBackupAt)}</dd></div>
           <div><dt>소스 버전</dt><dd>{backup.source.release ?? "기록 없음"}</dd></div>
