@@ -973,6 +973,13 @@
       "sourceSha256": "554dac89b8edf4035799cfdf18e166c4a13ecc86d5ee999f6f054dcd695f9953",
       "appliedSha256": "554dac89b8edf4035799cfdf18e166c4a13ecc86d5ee999f6f054dcd695f9953",
       "adapted": false
+    },
+    {
+      "path": "public/brand/vastForest/icon.svg",
+      "sourcePath": "src/app/icon.svg",
+      "sourceSha256": "9e2a09016f799b2fa0869401180b0d920e861919976216d2a3c7ec31c969590c",
+      "appliedSha256": "9e2a09016f799b2fa0869401180b0d920e861919976216d2a3c7ec31c969590c",
+      "adapted": false
     }
   ]
 }

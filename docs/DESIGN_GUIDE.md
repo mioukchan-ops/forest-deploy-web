@@ -19,7 +19,7 @@
 | `src/features/authentication/components/{auth-layout,forest-background}.tsx` | 로그인 화면 틀. 제품명만 Forest Deploy로 연결 |
 | `src/features/administrators/hooks/use-sidebar-layout.ts` | 좌우 접기·모바일 패널. 저장 키만 Forest Deploy로 변경 |
 | `src/config/**`, `src/constants/**`, `packages/common-core/src/{calendar,mutation}.ts` | 원본 공통 설정·문구·순수 계산 |
-| `public/brand/vastForest/**` | 큰숲 회사 로고, 모니터 받침, 스크롤 나무 원본 |
+| `public/brand/vastForest/**` | 큰숲 회사 로고, 모니터 받침, 스크롤 나무 원본. `icon.svg`는 Dong `src/app/icon.svg` 원본을 공개 정적 경로에 복사 |
 
 공통 달력과 Excel UI를 포함하라는 요청에 따라 원본과 같은 `@daypicker/react@10.0.1`, `exceljs@4.4.0`을 사용한다. 현재 메뉴에서 사용하지 않는 공통 UI도 요청받은 재사용 템플릿 라이브러리로 보관한다. 업무 기능을 새 메뉴로 노출하지 않는다.
 
