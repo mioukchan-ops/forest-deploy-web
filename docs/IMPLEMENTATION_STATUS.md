@@ -17,7 +17,7 @@
 - `src/lib/git-changes.ts`, `src/app/api/git/`: 선택 커밋과 검토 상태 검증.
 - `src/lib/deploy-runner.ts`, `tools/build-worker.mjs`: 영속 요청 목록, 순차 처리, 버전 고정 빌드.
 - `src/app/backups/`, `src/lib/backup-status.ts`: 운영 웹별 소스와 공유 DB 백업 상태.
-- `tools/database-backup.mjs`, `tools/file-backup.mjs`, `tools/deployment-backup.mjs`: 백업 생성·검증·보관 및 배포 전 백업 조건.
+- `tools/database-backup.mjs`, `tools/file-backup.mjs`, `tools/operating-release.mjs`: 백업 생성·검증·보관 및 배포 전 백업 조건.
 
 ## 검증 근거
 

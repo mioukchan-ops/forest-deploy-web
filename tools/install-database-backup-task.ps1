@@ -4,7 +4,8 @@ param(
   [Parameter(Mandatory=$true)][string]$ConfigPath,
   [string]$ToolPath = (Join-Path $PSScriptRoot 'database-backup.mjs'),
   [string]$NodePath = 'C:/ForestServer/runtime/node-v24.21.0-win-x64/node.exe',
-  [string]$TaskName = 'Forest-Production-DatabaseBackup'
+  [string]$TaskName = 'Forest-Production-DatabaseBackup',
+  [switch]$InteractiveSession
 )
 $ErrorActionPreference = 'Stop'
 if ([TimeZoneInfo]::Local.Id -ne 'Korea Standard Time') { throw 'KST_TIME_ZONE_REQUIRED' }
@@ -40,9 +41,16 @@ if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) { throw
 $arguments = '"' + $tool + '" --config "' + $config + '" --all --trigger scheduled'
 $action = New-ScheduledTaskAction -Execute $node -Argument $arguments
 $trigger = New-ScheduledTaskTrigger -Daily -At '03:00'
-$settings = New-ScheduledTaskSettingsSet -Hidden -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 8)
+$settings = New-ScheduledTaskSettingsSet -Hidden -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 8)
 $account = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 if ($PSCmdlet.ShouldProcess($TaskName, 'Register daily 03:00 KST production DB backup under current Windows account')) {
+  if ($InteractiveSession) {
+    # This server already logs this account in at boot; WSL uses that user's distribution.
+    $principal = New-ScheduledTaskPrincipal -UserId $account -LogonType Interactive -RunLevel Limited
+    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Description 'Production DB backups at 03:00 KST while the operating account is logged in' | Out-Null
+    Write-Output ('REGISTERED ' + $TaskName + ' daily 03:00 Korea Standard Time; interactive operating account')
+    return
+  }
   $secure = Read-Host ('Windows password for ' + $account) -AsSecureString
   $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
   try {

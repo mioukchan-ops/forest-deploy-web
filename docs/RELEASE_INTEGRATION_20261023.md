@@ -15,6 +15,10 @@
 - `node --test test/*.test.mjs`: 36 tests, 36 pass, 0 fail.
 - `tsc --noEmit`, `eslint src`: exit 0.
 - 메모리 대기 요청이 다음 단계로 진행되고 중단 오류 기록을 유지하는 회귀 검사 2개 통과.
+- 실제 여유 메모리 5.87 GiB에서 요청이 `building`으로 진행했다. 운영 PC 격리 소스의 정적 검사·36개 테스트·Next production build 성공.
+- 실제 시험 웹의 Stage/Activate/수동 Rollback/건강 검사 실패 시 자동 복구 통과. 원래 운영 서비스는 이 시험에 사용하지 않았다.
+- `Forest-Production-DatabaseBackup`: 동일 운영 로그인 계정으로 매일 03:00 KST 예약 등록. 다음 실행은 2026-10-24 03:00. 부팅 후 자동 로그인에 의존하며 로그아웃 중 실행을 보장하지 않는다.
+- Git UNC 소유권 검사가 첫 요청을 차단해 이 프로젝트의 검증된 공유 및 `.git` 경로만 신뢰 목록에 추가했다. 두 번째 요청은 빌드 후 기존 패키지 정책이 백업 화면 경로를 백업 데이터로 오인해 차단했다. `docs/runtime-policy.patch`에서 Next 실행 결과에 한정해 수정했고 실제 파일 2,174개 및 차단 사례 8개 검사를 통과했다. 실패 기록은 보존했다.
 - 실제 Chrome 로그인 화면 5개 화면 크기에서 가로 넘침·실행 오류 없음. 비로그인 API, 위조 세션, 다른 출처 요청 차단 및 AI 인증 조회 성공.
 - 증거: `C:/ForestDeploy/staging/release-integration/`의 검사 로그와 JSON. 운영 배포 및 최고 관리자 실제 로그인 검증 결과는 추가 확인 후 기록한다.
 

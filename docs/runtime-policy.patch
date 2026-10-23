@@ -1,0 +1,16 @@
+diff --git a/C:/ForestDeploy/staging/release-integration/runtime-policy.before.mjs b/C:/ForestDeploy/staging/release-integration/runtime-policy.mjs
+index 09601fd..6ffff21 100644
+--- a/C:/ForestDeploy/staging/release-integration/runtime-policy.before.mjs
++++ b/C:/ForestDeploy/staging/release-integration/runtime-policy.mjs
+@@ -9,7 +9,10 @@ export const runtimeLimits=Object.freeze({archiveBytes:512*1024*1024,sourceBytes
+ export function allowedRuntimePath(relative){
+  if(typeof relative!=='string'||!relative||relative.startsWith('/')||/[\\:\x00-\x1f\x7f]/.test(relative))return false;
+  const parts=relative.split('/');
+- if(parts.some(p=>!p||p==='.'||p==='..'||/[. ]$/.test(p)||/^\.env/i.test(p)||/^(?:\.git|\.tools|\.cache|coverage|artifacts|test-results|playwright-report|screenshots|backups?)$/i.test(p)))return false;
++ if(parts.some(p=>!p||p==='.'||p==='..'||/[. ]$/.test(p)||/^\.env/i.test(p)||/^(?:\.git|\.tools|\.cache|coverage|artifacts|test-results|playwright-report|screenshots)$/i.test(p)))return false;
++ // A Next route named backups is executable app output, not a stored DB/source backup.
++ const generatedRoute=/^\.next\/(?:server\/app|static\/chunks\/app)\//.test(relative)&&/\.(?:js|js\.nft\.json|rsc)$/.test(relative);
++ if(parts.some(p=>/^backups?$/i.test(p))&&!generatedRoute)return false;
+  if(/\.(?:pem|key|pfx|p12|jks|dpapi|log|tsbuildinfo|tgz|zip|7z|bak|tmp)$/i.test(relative))return false;
+  if(parts[0]==='.next'&&['cache','dev','diagnostics','types','standalone'].includes(parts[1]))return false;
+  // 실제 실행되는 PDF 번들 두 개와 파일로 읽는 인쇄 CSS만 예외다. 도구·개발 소스 전체는 계속 금지한다.

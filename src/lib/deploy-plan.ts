@@ -1,4 +1,5 @@
 import type { Project } from "./projects";
+import { existsSync, readFileSync } from "node:fs";
 
 export type DeployTarget = "dev" | "prod";
 export type DeployCheck = { label: string; status: "pass" | "blocked" | "info"; detail: string };
@@ -39,12 +40,22 @@ export function createDeployPlan(input: unknown, projects: Project[]): DeployPla
   if (!valid) return { error: TEXT.invalid, status: 400 };
   const project = projects.find((item) => item.id === valid.projectId);
   if (!project) return { error: TEXT.unknown, status: 404 };
+  let runnerReady = false;
+  try {
+    const config = JSON.parse(readFileSync("C:/ForestDeploy/config/projects.json", "utf8").replace(/^\uFEFF/, ""));
+    runnerReady = config.projects.some((item: { id: string; source: string; targets?: Record<string, { enabled?: boolean }> }) =>
+      item.id === project.id && item.source === project.source && item.targets?.[valid.target]?.enabled === true) &&
+      existsSync("C:/ForestDeploy/tools/build-worker.mjs");
+  } catch { /* Missing configuration is shown as blocked. */ }
+  const revision = (input as Record<string, unknown>).revision;
+  const revisionReady = typeof revision === "string" && /^[a-f0-9]{40}$/i.test(revision);
   const checks: DeployCheck[] = [
     { label: TEXT.source, status: "pass", detail: TEXT.present },
     { label: TEXT.configured, status: valid.target === "prod" && project.configured ? "info" : "blocked",
       detail: valid.target === "dev" ? TEXT.devConfig : project.configured ? TEXT.prodConfig : TEXT.missingConfig },
-    { label: TEXT.runner, status: "blocked", detail: TEXT.runnerMissing },
-    { label: TEXT.commit, status: "blocked", detail: TEXT.commitMissing },
+    { label: TEXT.runner, status: runnerReady ? "pass" : "blocked", detail: runnerReady ? "운영 PC 실행기와 대상 설정을 확인했습니다. 요청은 순차 처리합니다." : TEXT.runnerMissing },
+    { label: TEXT.commit, status: revisionReady ? "pass" : "blocked", detail: revisionReady ? "지정 버전의 실제 Git 존재 여부는 실행 시 다시 검사합니다." : TEXT.commitMissing },
   ];
-  return { ...valid, ready: false, checks, message: TEXT.blocked };
+  const ready = checks.every(check => check.status !== "blocked");
+  return { ...valid, ready, checks, message: ready ? "배포를 요청할 수 있습니다." : TEXT.blocked };
 }
