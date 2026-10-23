@@ -75,3 +75,9 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - 대시보드·프로젝트 요약은 왼쪽 항목명/오른쪽 숫자 한 줄. 프로젝트·백업·배포·기록·설정 카드의 기존 값들은 `dl/dt/dd` 행으로 정리했다. 원본 제목 띠와 강조선은 유지한다. 복제한 업무/공통 CSS는 수정하지 않았다.
 - 배포 기록 제목에는 실제 프로젝트 ID를 표시하고, 릴리스 번호·상태·시작 시각·요청 경로·중단 사유는 본문으로 구분했다. 원본 데이터에 프로젝트가 없으면 확인 필요로 표시한다.
 - 수정 위치: `src/app/{page,projects/page,backups/page,deploy/page,history/page,settings/page}.tsx`, `src/styles/{shell,dashboard,projects,backups,deploy,operations}.css`.
+
+## 2026-10-24 후속 보정: 프로젝트 정렬·백업 버튼 간격
+
+- `src/styles/projects.css`: 카드에 남은 `align-items:center` 때문에 짧은 내용의 본문이 축소됐다. 원본 flex 카드와 충돌하는 옛 grid/가운데 정렬 및 무효 반응형 열 규칙을 제거해 본문을 카드 폭에 맞췄다. 최신 요청대로 프로젝트 카드의 모든 dd 데이터는 우측 정렬한다.
+- `src/styles/backups.css`: 조회 폼 아래 `--content-block-gap` (16px)을 적용해 버튼과 목록을 분리했다. 다른 화면 스타일은 변경하지 않았다.
+- 5개 화면 크기에서 10개 프로젝트 카드의 좌우 끝점/본문 폭/넘침과 백업 목록 실제 간격을 측정했다. 상세 결과는 `PROJECT_BACKUP_SPACING_VERIFICATION.md` 참조.
