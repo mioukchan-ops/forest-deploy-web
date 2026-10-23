@@ -82,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           onToggle={() => layout.toggle("right")} onCloseOverlay={layout.closeOverlay}>
           <div className="erp-profile"><span className="deploy-profile-avatar"><UserRound size={26} aria-hidden="true" /></span><span><strong>{profile?.name || "관리자"}</strong><small>최고 관리자</small></span></div>
         </SidebarChrome>
-        <section className="task-sidebar-body deploy-profile-details" aria-label="프로필 정보">
+        <section className="task-sidebar-body erp-task-sidebar-body deploy-profile-details" aria-label="프로필 정보">
           <h2>내 프로필</h2>
           {profileError ? <p role="status">프로필을 불러오지 못했습니다.</p> : profile ? <dl><div><dt>이름</dt><dd>{profile.name}</dd></div><div><dt>이메일</dt><dd>{profile.email || "등록 정보 없음"}</dd></div><div><dt>권한</dt><dd>최고 관리자</dd></div></dl> : <p role="status">프로필 확인 중…</p>}
           <div className="deploy-profile-actions"><Button icon={LogOut} onClick={() => void logout()} disabled={loggingOut}>로그아웃</Button></div>
