@@ -30,4 +30,17 @@
 
 ## 배포/운영 확인
 
-운영 반영과 원시 결과는 배포 후 이 절에 기록한다. 실제 운영 관리자 계정의 신규 프로필 표시는 NOT_VERIFIED이며 기존 로그인 성공은 이전 사용자의 확인 기록이다.
+- VERIFIED PASS: 운영 배포 완료. https://deploy.vast-forest.com
+- 최종 실행 코드: 4b0deda931bc602bbe787c752e0e10feb46f5579, 릴리스 20261023-222250, AI 요청 f6862e0f-3047-4df3-9dc3-b22aa28257e9.
+- 최초 템플릿 릴리스 20261023-221254의 운영 파일을 별도 4632 포트에서 실행해 제공자 응답만 검증 계정으로 대체하고, 실제 배포 파일의 6개 메뉴/5개 크기/좌우 패널/프로필 표시/조회 동작을 다시 확인했다. 결과 46개 기록 PASS. 이 프로세스는 검사 후 종료했다.
+- 공개 브라우저 검사에서 기존 favicon.ico 404를 발견했다. Dong 원본 icon.svg를 공개 브랜드 경로에 복사하고 metadata에 연결한 위 최종 릴리스로 재배포했다. 최초 실패 원시 로그도 보존한다.
+- 최종 공개 도메인 5개 크기의 로그인, 비밀번호 표시/숨김, 확대/축소, PC 전체화면, 로고/탭 아이콘 원본 SHA-256 일치 확인 PASS. 콘솔 오류 0, 가로 넘침/누락 이미지 없음.
+- 익명 API/위조 세션 401, 외부 Origin 403. AI 토큰만으로 사용자 프로필 조회도 401. AI 프로젝트/배치/백업/배포 기록 읽기 PASS.
+- 배포 전 소스 백업 status=verified, 운영 D 파일 검증=true. 기존 운영 7개 웹 포트 모두 HTTP 200.
+- 마지막 문제 생성 배치 상태: error; 오류 PDF_QUESTION_BOUNDARY_AMBIGUOUS. 이 오류는 이번 UI 작업에서 해결하지 않았다.
+- NOT_VERIFIED: 실제 운영 관리자 계정의 신규 프로필 내용. 기존 로그인 성공은 이전 사용자 확인이며, 이번 자동 프로필 검증은 테스트 제공자 응답 기반이다. 실제 운영 비밀번호/세션을 수집하지 않았다.
+- 증거: production-results.json, production-ui/ui-results.json, public-login-*.png, final-production-build.log, final-deployment-complete.json. 실제 운영 CSS/JS와 원본 브랜드 자산으로 확인했다.
+
+## 빌드 출력 참고
+
+Next standalone 추적에서 외부 운영 상태 경로(C:/ForestServer/state 등)를 복사하지 못했다는 경고 6건이 두 빌드에 동일하게 남았다. 빌드는 성공했으며 외부 운영 파일은 실행 시 기존 절대 경로로 읽는다. 실제 운영 API 조회와 운영 파일 기반 6개 메뉴 검사로 이 경계의 동작을 확인했다. 경고 원문은 production-build.log 및 final-production-build.log에 보존한다.
