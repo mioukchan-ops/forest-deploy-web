@@ -22,6 +22,21 @@
 - 실제 Chrome 로그인 화면 5개 화면 크기에서 가로 넘침·실행 오류 없음. 비로그인 API, 위조 세션, 다른 출처 요청 차단 및 AI 인증 조회 성공.
 - 증거: `C:/ForestDeploy/staging/release-integration/`의 검사 로그와 JSON. 운영 배포 및 최고 관리자 실제 로그인 검증 결과는 추가 확인 후 기록한다.
 
-## 현재 상태 구분
+## 최종 운영 확인
 
-관리자 계정의 실제 로그인 성공, 운영 빌드·배포, 공개 도메인 연결, 새벽 3시 백업 예약의 최종 실행 검증은 아직 이 문서에서 완료로 표시하지 않는다. 이전 문서의 8 GiB 제한은 이 사용자 변경 요청으로 해제됐다.
+- VERIFIED PASS: 메모리 대기 제한 해제, 실제 8 GiB 미만에서 빌드 및 운영 배포 성공. 요청 `f1ca1afe-490c-4b54-b055-b2d258c6d80a`, 코드 커밋 `f277397591fc232eb41cf759cbb157fd651c07d2`, 릴리스 `20261023-213304`, 상태 `deployed`, 요청 경로 `ai`.
+- 운영 실행 경로: `D:/ForestFiles/ForestServer/releases/20261023-213304/projects/forest-deploy-web`. 작업본은 `D:/ForestFiles/ForestDeploy/source`이다.
+- VERIFIED PASS: `https://deploy.vast-forest.com/login` HTTP 200, 비로그인 보호 API 401, 처음 접속 시 로그인으로 307 이동, 실제 Chrome 로그인 화면 표시. 운영 로컬에서도 위조 세션 401, 다른 출처 403, 과대 로그인 본문 413, 인증된 AI 프로젝트/Git/요청 조회 200 확인.
+- VERIFIED PASS: 운영 웹 로그인 화면 PC·태블릿·휴대폰 가로/세로 5개 크기, 가로 넘침·브라우저 실행 오류 없음. 기존 운영 웹 7개 HTTP 200 유지.
+- USER CONFIRMED: 사용자가 기존 관리자 계정 로그인 성공을 확인했다. 관리자 암호를 채팅/파일/저장소로 수집하지 않았다.
+- VERIFIED PASS: 새벽 03:00 예약과 같은 Windows 작업을 수동 기동해 `vastForest → vastForest-erp → dongMng-web → edu-ai` 순차 백업 완료, `trigger=scheduled`, Windows `LastTaskResult=0`. 각 프로젝트의 시작은 앞 프로젝트 종료 뒤이며 파일 크기·SHA·백업 목록 검사를 통과했다.
+- VERIFIED PASS: 최초 배포 웹 실행 파일 19,270,680바이트를 D: 소스 백업에 보관하고 증빙을 다시 검증해 백업 화면용 상태를 기록했다. 자체 DB는 없다.
+- 운영 웹/실행기/도메인 연결에 로그인 후 자동 시작 예약이 등록됐다. 시험용 4631 웹은 종료했다.
+- 증거: `operating-runtime-result.json`, `public-runtime-result.json`, `scheduled-backup-runtime-result.json`, `stage-runtime-result.json`, `administrator-login-confirmation.json`, `bootstrap-backup-verification.json` 및 동일 폴더의 원시 로그.
+
+## 확인 범위
+
+- NOT VERIFIED: 새 설정 이후 실제 재부팅, 공개 도메인의 관리자 세션으로 배포 버튼을 누르는 전체 흐름, DB 백업의 실제 데이터 복원. 부팅 예약은 운영 계정 자동 로그인에 의존한다.
+- 개발 PC 대상 실행 설정은 기존처럼 미등록이다. 운영 대상으로 등록된 8개 웹과 구분하며 개발 배포 완료로 표시하지 않는다.
+- 문제 생성 배치의 기존 PDF 문제 경계 오류는 이 배포 연결 작업에서 수정하거나 강제로 재실행하지 않았다. 상태와 원인은 조회한다.
+- 이전 문서의 8 GiB 대기 제한은 최신 사용자 요청으로 해제됐다.

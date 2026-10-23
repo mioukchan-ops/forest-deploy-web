@@ -54,3 +54,10 @@
 2026-10-23 추가 검증: 운영 D: 작업본에서 실제 Chrome, 1440x900 / 820x1180 / 1180x820 / 390x844 / 844x390 모두 중지/오류/시각/마지막 작업과 새로고침 PASS. 가로 넘침 및 페이지 실행 오류 없음. 원시 결과 C:/ForestDeploy/state/deploy-web-d-location/browser-results.json. favicon.ico 404는 별도 기록. 검증용 서버 종료.
 
 2026-10-23 로그인·배포 연결: src/app/login/page.tsx, src/components/app-shell.tsx, src/app/deploy/page.tsx, src/app/backups/page.tsx, src/app/history/page.tsx를 수정했다. 기존 공통 카드·입력·버튼 스타일을 사용하고 화면별 관리자 토큰 입력을 제거했다. 최고 관리자 로그인 세션을 공통으로 사용한다. 로그인 5개 크기 실제 Chrome 검증 PASS, 가로 넘침과 페이지 오류 없음. 실행 결과 C:/ForestDeploy/staging/release-integration/auth-runtime-results.json.
+# 2026-10-23 관리자 로그인 및 배포 상태
+
+- 실제 수정 위치: `src/app/login/page.tsx`, `src/components/app-shell.tsx`, `src/app/deploy/page.tsx`, `src/app/backups/page.tsx`, `src/app/history/page.tsx`, `src/styles/deploy.css`, `src/styles/backups.css`.
+- 기존 Forest 카드·버튼·입력 토큰을 재사용하고 로그인에서는 업무 사이드바를 숨겼다. 비밀키 직접 입력은 제거하고 관리자 세션을 사용한다. 버튼은 기존 우측 정렬을 유지했다.
+- 메모리 대기 안내를 제거하고 순차 실행 안내로 변경했다. 배포 완료·복구·중단 원인·웹/AI 요청 경로를 표시한다.
+- 실제 운영 Chrome 1440×900, 820×1180, 1180×820, 390×844, 844×390 로그인 화면에서 가로 넘침과 실행 오류 없음. 공개 HTTPS에서도 로그인 화면 표시 확인. 관리자 인증 이후 화면의 자동화 검사는 이번 검사 범위에 포함하지 않았다.
+
