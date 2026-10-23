@@ -12,6 +12,7 @@ import { DongProfileEditor, DongProfileImage, type Profile } from "@/features/pr
 import { DongThemeSettings } from "@/features/preferences/components/dong-theme-settings";
 import { DongNotificationPreferences } from "@/features/notifications/components/dong-notification-preferences";
 import { useDeploymentNotifications } from "@/features/notifications/hooks/use-deployment-notifications";
+import { clearQueries, query } from "@/lib/query-repository";
 
 const items = [
   { href: "/", label: "대시보드", icon: LayoutDashboard },
@@ -35,14 +36,13 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const notifications = useDeploymentNotifications(profile?.email);
   const isLogin = pathname === "/login";
+  const notifications = useDeploymentNotifications(isLogin ? undefined : profile?.email);
   useEffect(() => {
-    if (isLogin) return;
+    if (isLogin) { clearQueries(); return; }
     const controller = new AbortController();
-    fetch("/api/auth/profile", { cache: "no-store", signal: controller.signal })
-      .then(async response => { if (!response.ok) throw Error("PROFILE_UNAVAILABLE"); return response.json() as Promise<Profile>; })
-      .then(value => { setProfile(value); setProfileError(false); })
+    query<Profile>("/api/auth/profile", { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) { setProfile(value); setProfileError(false); } })
       .catch(() => { if (!controller.signal.aborted) setProfileError(true); });
     return () => controller.abort();
   }, [isLogin]);
@@ -54,6 +54,7 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw Error("LOGOUT_FAILED");
+      clearQueries();
       window.location.assign("/login");
     } catch { setLogoutError("로그아웃하지 못했습니다. 다시 시도해 주세요."); setLoggingOut(false); }
   }
@@ -71,7 +72,7 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
           </div>
         </SidebarChrome>
         <nav className="admin-navigation" aria-label="배포 메뉴">{items.map(({ href, label, icon: Icon }) =>
-          <Link key={href} href={href} className={`nav-item ${!themeOpen && !notificationsOpen && pathname === href ? "active" : ""}`}
+          <Link key={href} href={href} prefetch={false} className={`nav-item ${!themeOpen && !notificationsOpen && pathname === href ? "active" : ""}`}
             aria-current={!themeOpen && !notificationsOpen && pathname === href ? "page" : undefined} aria-label={label} data-ui-tooltip onClick={() => { setThemeOpen(false); setNotificationsOpen(false); layout.closeOverlay(); }}>
             <Icon size={18} aria-hidden="true" /><span>{label}</span>
           </Link>)}

@@ -3,6 +3,10 @@
 import { useEffect, useMemo } from "react";
 import { useInteraction } from "@/shared/components/interaction-provider";
 import type { NotificationPreferenceTransport, Setting } from "../components/dong-notification-preferences";
+import { query, QueryError } from "@/lib/query-repository";
+import type { BatchStatus } from "@/lib/batch-status";
+import type { DeployJob } from "@/lib/deploy-runner";
+import type { readBackupStatuses } from "@/lib/backup-status";
 
 const defaults: Setting[] = [
   { master_id: "deploy", master_code: "DEPLOY", master_name: "배포 장애", master_description: "웹을 열어 둔 동안 새 배포 실패·설정 오류와 상태 조회 장애를 알려줍니다.", is_active: true },
@@ -39,13 +43,15 @@ export function useDeploymentNotifications(account: string | undefined): Notific
       busy = true;
       try {
         const enabled = await transport.read();
-        const sources = ["/api/deploy/status", "/api/backups", "/api/batch"];
-        const responses = await Promise.allSettled(sources.map(async url => {
-          const response = await fetch(url, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) });
-          if (response.status === 401 || response.status === 403) return null;
-          if (!response.ok) throw Error("STATUS_UNAVAILABLE");
-          return response.json();
-        }));
+        const read = <T,>(url: string) => query<T>(url, { signal: controller.signal }).catch(error => {
+          if (error instanceof QueryError && (error.status === 401 || error.status === 403)) return null;
+          throw error;
+        });
+        const responses = await Promise.allSettled([
+          read<{ jobs: DeployJob[] }>("/api/deploy/status"),
+          read<{ backups: Awaited<ReturnType<typeof readBackupStatuses>> }>("/api/backups"),
+          read<BatchStatus>("/api/batch"),
+        ]);
         if (controller.signal.aborted) return;
         const events: Event[] = [];
         const successful = new Set<string>();

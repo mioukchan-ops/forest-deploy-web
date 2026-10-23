@@ -6,6 +6,11 @@ export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.delete('x-forest-request-source');
   if (pathname === '/login' || pathname === '/api/auth/login') return NextResponse.next({ request: { headers } });
+  // The profile route verifies the sealed cookie and current administrator role itself.
+  if (pathname === '/api/auth/profile' && request.method === 'GET') {
+    headers.delete('authorization');
+    return NextResponse.next({ request: { headers } });
+  }
   const bearer = apiAuthorized(request.headers.get('authorization'));
   if (bearer && pathname.startsWith('/api/')) {
     headers.set('x-forest-request-source', 'ai');

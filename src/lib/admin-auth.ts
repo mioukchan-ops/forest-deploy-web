@@ -53,7 +53,7 @@ export async function checkAdministrator(session: Session): Promise<Session | nu
   return (await administratorContext(session))?.session ?? null;
 }
 /** Read only the signed-in administrator's display fields; never forward the provider context. */
-export async function readAdministratorProfile(session: Session): Promise<{ name: string; email: string; imageUrl: string | null } | null> {
+export async function readAdministratorProfile(session: Session): Promise<{ profile: { name: string; email: string; imageUrl: string | null }; session: Session } | null> {
   const verified = await administratorContext(session);
   if (!verified) return null;
   const admin = verified.administrator;
@@ -61,7 +61,10 @@ export async function readAdministratorProfile(session: Session): Promise<{ name
   if (typeof admin.avatar_url === 'string') {
     try { const url = new URL(admin.avatar_url); if (url.protocol === 'https:' && !url.username && !url.password) imageUrl = url.href; } catch { /* Existing default portrait handles missing/old image references. */ }
   }
-  return { name: typeof admin.display_name === 'string' ? admin.display_name : '관리자', email: typeof admin.email === 'string' ? admin.email : '', imageUrl };
+  return { session: verified.session, profile: {
+    name: typeof admin.display_name === 'string' ? admin.display_name : '관리자',
+    email: typeof admin.email === 'string' ? admin.email : '', imageUrl,
+  } };
 }
 export async function loginAdministrator(email: string, password: string): Promise<Session | null> {
   const response = await fetch(upstream + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: upstreamOrigin },

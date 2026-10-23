@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { BatchStatus } from "@/lib/batch-status";
+import { query } from "@/lib/query-repository";
 import "../styles/dashboard.css";
 
 type Project = { id: string; name?: string; stack?: string; configured?: boolean; status?: string };
@@ -27,34 +28,32 @@ export default function DashboardPage() {
   const [batchError, setBatchError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (fresh = false, signal?: AbortSignal) => {
     setLoading(true);
-    const [projectResult, batchResult] = await Promise.allSettled([
-      fetch("/api/projects", { cache: "no-store" }).then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json() as Promise<{ projects?: Project[] }>;
+    await Promise.all([
+      query<{ projects?: Project[] }>("/api/projects", { fresh, signal }).then(data => {
+        if (signal?.aborted) return;
+        setProjects(Array.isArray(data.projects) ? data.projects : []);
+        setProjectsError("");
+      }).catch(() => {
+        if (!signal?.aborted) setProjectsError("프로젝트 목록을 불러오지 못했습니다.");
       }),
-      fetch("/api/batch", { cache: "no-store" }).then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json() as Promise<Batch>;
+      query<Batch>("/api/batch", { fresh, signal }).then(data => {
+        if (signal?.aborted) return;
+        setBatch(data);
+        setBatchError("");
+      }).catch(() => {
+        if (!signal?.aborted) setBatchError("문제 생성 배치 상태를 불러오지 못했습니다.");
       }),
     ]);
-    if (projectResult.status === "fulfilled") {
-      setProjects(Array.isArray(projectResult.value.projects) ? projectResult.value.projects : []);
-      setProjectsError("");
-    } else {
-      setProjectsError("프로젝트 목록을 불러오지 못했습니다.");
-    }
-    if (batchResult.status === "fulfilled") {
-      setBatch(batchResult.value);
-      setBatchError("");
-    } else {
-      setBatchError("문제 생성 배치 상태를 불러오지 못했습니다.");
-    }
-    setLoading(false);
+    if (!signal?.aborted) setLoading(false);
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void refresh(false, controller.signal);
+    return () => controller.abort();
+  }, [refresh]);
 
   const configured = projects.filter((project) => project.configured).length;
   const needsSetup = projects.length - configured;
@@ -72,7 +71,7 @@ export default function DashboardPage() {
           <h1><span className="page-title-icon"><LayoutDashboard size={22} aria-hidden="true" /></span><span>대시보드</span></h1>
           <p>프로젝트와 문제 생성 작업의 현재 상태를 확인합니다.</p>
         </div>
-        <Button type="button" className="deploy-dashboard__refresh" onClick={() => void refresh()} disabled={loading}>
+        <Button type="button" className="deploy-dashboard__refresh" onClick={() => void refresh(true)} disabled={loading}>
           {loading ? "확인 중…" : "새로고침"}
         </Button>
       </header>
@@ -85,7 +84,7 @@ export default function DashboardPage() {
 
       <div className="dong-card-grid deploy-dashboard__grid">
         <section className="erp-card dong-query-card deploy-dashboard__panel" aria-labelledby="dashboard-projects">
-          <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트</h2><Link href="/projects">전체 보기</Link></div>
+          <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트</h2><Link href="/projects" prefetch={false}>전체 보기</Link></div>
           {projectsError ? <p role="alert" className="deploy-dashboard__error">{projectsError}</p> : loading && !projects.length ? <p>불러오는 중…</p> : projects.length ? (
             <ul className="deploy-dashboard__project-list">
               {projects.slice(0, 5).map((project) => <li key={project.id}><span><strong>{label(project.name, project.id)}</strong><small>{label(project.stack, "유형 미확인")}</small></span><span className={project.configured ? "deploy-dashboard__badge" : "deploy-dashboard__badge deploy-dashboard__badge--warning"}>{project.configured ? "배포 설정됨" : "설정 필요"}</span></li>)}
@@ -107,8 +106,8 @@ export default function DashboardPage() {
                 <div><dt>진행 단계</dt><dd>{label(batch.stage || batch.phase)}</dd></div>
                 <div><dt>분석 상태</dt><dd>{label(batch.analysisStatus)}</dd></div>
                 <div><dt>마지막 활동</dt><dd>{time(batch.lastActivityAt)}</dd></div>
-                <div><dt>생성한 문제</dt><dd data-align={typeof batch.insertedQuestions === "number" ? "right" : "left"}>{typeof batch.insertedQuestions === "number" ? `${batch.insertedQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
-                <div><dt>보류한 문제</dt><dd data-align={typeof batch.deferredQuestions === "number" ? "right" : "left"}>{typeof batch.deferredQuestions === "number" ? `${batch.deferredQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
+                <div><dt>생성한 문제</dt><dd>{typeof batch.insertedQuestions === "number" ? `${batch.insertedQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
+                <div><dt>보류한 문제</dt><dd>{typeof batch.deferredQuestions === "number" ? `${batch.deferredQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
               </dl>
             </div>
           ) : <p>배치 상태가 없습니다.</p>}

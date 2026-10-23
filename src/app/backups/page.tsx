@@ -3,6 +3,7 @@ import { DatabaseBackup } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 
 import { useState } from "react";
+import { query } from "@/lib/query-repository";
 import "@/styles/backups.css";
 
 type Backup = {
@@ -51,9 +52,7 @@ export default function BackupsPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/backups", { cache: "no-store" });
-      if (!response.ok) throw new Error(response.status === 401 ? "다시 로그인해 주세요." : "백업 상태를 읽을 수 없습니다.");
-      const data = await response.json() as { backups?: Backup[] };
+      const data = await query<{ backups?: Backup[] }>("/api/backups", { fresh: true });
       setBackups(Array.isArray(data.backups) ? data.backups : []);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "백업 상태를 읽을 수 없습니다."); }
     finally { setLoading(false); }

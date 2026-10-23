@@ -4,6 +4,7 @@ import { Input } from "@/shared/components/ui/input";
 import { useInteraction } from "@/shared/components/interaction-provider";
 import { Button } from "@/shared/components/ui/button";
 import { useEffect, useState } from "react";
+import { query, clearQueries } from "@/lib/query-repository";
 import "@/styles/deploy.css";
 type Project={id:string;name:string};
 type Review={head:string;snapshot:string;files:{path:string;status:string;blocked:boolean}[]};
@@ -12,8 +13,8 @@ const labels:Record<string,string>={queued:"접수됨",waiting_memory:"접수됨
 export default function DeployPage(){
  const {confirm}=useInteraction();
  const [projects,setProjects]=useState<Project[]>([]),[projectId,setProjectId]=useState(""),[target,setTarget]=useState("prod"),[review,setReview]=useState<Review|null>(null),[selected,setSelected]=useState<string[]>([]),[message,setMessage]=useState(""),[revision,setRevision]=useState(""),[jobs,setJobs]=useState<Job[]>([]),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[retryOf,setRetryOf]=useState("");
- useEffect(()=>{fetch("/api/projects").then(r=>r.json()).then(d=>setProjects(d.projects)).catch(()=>setError("프로젝트 목록 조회 실패"));},[]);
- async function request<T>(url:string,body?:unknown):Promise<T>{const response=await fetch(url,{method:body?"POST":"GET",cache:"no-store",headers:{"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();if(!response.ok)throw new Error(`요청 처리 실패: ${data.code??data.error??response.status}`);return data;}
+ useEffect(()=>{const controller=new AbortController();query<{projects:Project[]}>("/api/projects",{signal:controller.signal}).then(d=>{if(!controller.signal.aborted)setProjects(d.projects);}).catch(()=>{if(!controller.signal.aborted)setError("프로젝트 목록 조회 실패");});return()=>controller.abort();},[]);
+ async function request<T>(url:string,body?:unknown):Promise<T>{if(body===undefined)return query<T>(url,{fresh:true});const response=await fetch(url,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(`요청 처리 실패: ${data.code??data.error??response.status}`);clearQueries();return data;}
  async function act(action:()=>Promise<void>){setBusy(true);setError("");setNotice("");try{await action();}catch(e){setError(e instanceof Error?e.message:"요청 실패");}finally{setBusy(false);}}
  async function inspect(){const data=await request<Review>(`/api/git?projectId=${encodeURIComponent(projectId)}`);setReview(data);setRevision(data.head);setSelected([]);}
  async function commit(){if(!review)return;const data=await request<{revision:string}>("/api/git/commit",{projectId,snapshot:review.snapshot,files:selected,message});setRevision(data.revision);setReview(null);setSelected([]);setMessage("");setNotice("선택 파일을 커밋했습니다.");}
