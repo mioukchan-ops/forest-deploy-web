@@ -23,7 +23,7 @@
 .deploy-dashboard__batch dl {display: grid;gap: 12px;margin: 0}
 .deploy-dashboard__batch dl > div {display: flex;justify-content: space-between;gap: 16px;border-top: 1px solid var(--color-border);padding-top: 12px}
 .deploy-dashboard__batch dt {flex: 0 0 6rem;color: var(--color-text-muted)}
-.deploy-dashboard__batch dd {min-width: 0;margin: 0;text-align: right;overflow-wrap: anywhere}
+.deploy-dashboard__batch dd {flex: 1;min-width: 0;margin: 0;text-align: left;overflow-wrap: anywhere}
 .deploy-dashboard__error {color: var(--feedback-warning-text);overflow-wrap: anywhere}
 @media (max-width: 760px) { .deploy-dashboard__grid {grid-template-columns: 1fr} }
 @media (max-width: 560px) { .deploy-dashboard__summary {grid-template-columns: 1fr} }

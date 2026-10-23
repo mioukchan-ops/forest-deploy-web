@@ -5,6 +5,5 @@
 .deploy-operations__card h2{overflow-wrap:anywhere}
 .deploy-operations__card p{margin:0;overflow-wrap:anywhere}
 .deploy-operations__card strong{font-size:.875rem;overflow-wrap:anywhere}
-.deploy-operations__card>div:last-child{text-align:right}
-.deploy-operations__empty{text-align:center;color:var(--color-text-muted)}
-@media(max-width:38rem){.deploy-operations__card{align-items:flex-start;flex-direction:column}.deploy-operations__card>div:last-child{text-align:left}}
+.deploy-operations__empty{color:var(--color-text-muted)}
+@media(max-width:38rem){.deploy-operations__card{align-items:flex-start;flex-direction:column}}

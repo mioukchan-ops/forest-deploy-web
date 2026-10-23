@@ -5,13 +5,13 @@ import { useInteraction } from "@/shared/components/interaction-provider";
 import type { NotificationPreferenceTransport, Setting } from "../components/dong-notification-preferences";
 
 const defaults: Setting[] = [
-  { master_id: "deploy", master_code: "DEPLOY", master_name: "배포 완료·오류", master_description: "배포 웹을 열어 둔 동안 새 배포 결과를 알려줍니다.", is_active: true },
-  { master_id: "backup", master_code: "BACKUP", master_name: "백업 완료·오류", master_description: "DB·소스 백업의 새 완료 또는 실패 기록을 알려줍니다.", is_active: true },
-  { master_id: "batch", master_code: "BATCH", master_name: "문제 생성 배치 중지·오류", master_description: "문제 생성 배치가 중지되거나 오류가 발생하면 알려줍니다.", is_active: true },
+  { master_id: "deploy", master_code: "DEPLOY", master_name: "배포 장애", master_description: "웹을 열어 둔 동안 새 배포 실패·설정 오류와 상태 조회 장애를 알려줍니다.", is_active: true },
+  { master_id: "backup", master_code: "BACKUP", master_name: "백업 장애", master_description: "DB·소스 백업 실패와 상태 확인 장애를 알려줍니다.", is_active: true },
+  { master_id: "batch", master_code: "BATCH", master_name: "문제 생성 배치 장애", master_description: "배치 오류·중지·상태 갱신 지연을 알려줍니다. 장애는 30초마다 확인합니다.", is_active: true },
 ];
-type Event = { category: string; key: string; version: string; message: string; error: boolean };
+type Event = { category: string; key: string; version: string; message: string };
 
-/** Existing status APIs remain the authority. Opening the web establishes a baseline, without replaying old alerts. */
+/** Existing status APIs are authoritative. Old deployment history is not replayed; current backup/batch incidents are shown once per open session. */
 export function useDeploymentNotifications(account: string | undefined): NotificationPreferenceTransport {
   const { notify } = useInteraction();
   const transport = useMemo(() => {
@@ -32,6 +32,7 @@ export function useDeploymentNotifications(account: string | undefined): Notific
     let busy = false;
     const previous = new Map<string, string>();
     const initialized = new Set<string>();
+    const unavailable = new Map<string, number>();
     const controller = new AbortController();
     async function poll() {
       if (busy || controller.signal.aborted) return;
@@ -40,7 +41,8 @@ export function useDeploymentNotifications(account: string | undefined): Notific
         const enabled = await transport.read();
         const sources = ["/api/deploy/status", "/api/backups", "/api/batch"];
         const responses = await Promise.allSettled(sources.map(async url => {
-          const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+          const response = await fetch(url, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) });
+          if (response.status === 401 || response.status === 403) return null;
           if (!response.ok) throw Error("STATUS_UNAVAILABLE");
           return response.json();
         }));
@@ -48,27 +50,42 @@ export function useDeploymentNotifications(account: string | undefined): Notific
         const events: Event[] = [];
         const successful = new Set<string>();
         const [deploy, backups, batch] = responses;
-        if (deploy.status === "fulfilled" && Array.isArray(deploy.value.jobs)) {
+        responses.forEach((response, index) => {
+          const category = defaults[index].master_id, key = `connection:${category}`;
+          if (response.status === "fulfilled") { unavailable.delete(category); previous.delete(key); }
+          else {
+            const count = (unavailable.get(category) ?? 0) + 1;
+            unavailable.set(category, count);
+            if (count >= 2) events.push({ category, key, version: "unavailable", message: `${defaults[index].master_name} · 상태 조회가 연속 실패했습니다. 연결 상태를 확인해 주세요.` });
+          }
+        });
+        if (deploy.status === "fulfilled" && Array.isArray(deploy.value?.jobs)) {
           successful.add("deploy");
-          for (const job of deploy.value.jobs) if (["deployed", "rolled_back", "failed", "cancelled", "blocked_configuration"].includes(job.status)) events.push({ category: "deploy", key: `deploy:${job.id}`, version: `${job.status}:${job.finishedAt ?? ""}`, message: `${job.projectId} · ${job.status === "deployed" ? "배포 완료" : job.status === "rolled_back" ? "복구 완료" : "배포 중지·오류"}${job.reasonCode ? ` (${job.reasonCode})` : ""}`, error: !["deployed", "rolled_back"].includes(job.status) });
-        }
-        if (backups.status === "fulfilled" && Array.isArray(backups.value.backups)) {
-          successful.add("backup");
-          for (const backup of backups.value.backups) {
-            if (backup.hasDatabase && ["success", "failed"].includes(backup.state)) events.push({ category: "backup", key: `db:${backup.projectId}`, version: `${backup.state}:${backup.lastSuccessAt}:${backup.lastFailureAt}`, message: `${backup.projectId} · DB 백업 ${backup.state === "success" ? "완료" : "실패"}`, error: backup.state === "failed" });
-            if (backup.hasSource && ["verified", "failed"].includes(backup.source?.status)) events.push({ category: "backup", key: `source:${backup.projectId}`, version: `${backup.source.status}:${backup.source.lastBackupAt}:${backup.source.sha256}`, message: `${backup.projectId} · 소스 백업 ${backup.source.status === "verified" ? "완료" : "실패"}`, error: backup.source.status === "failed" });
+          for (const job of deploy.value.jobs) {
+            const key = `deploy:${job.id}`;
+            if (["failed", "blocked_configuration"].includes(job.status)) events.push({ category: "deploy", key, version: `${job.status}:${job.finishedAt ?? ""}:${job.reasonCode ?? ""}`, message: `${job.projectId} · ${job.status === "failed" ? "배포 실패" : "배포 설정 오류"}${job.reasonCode ? ` (${job.reasonCode})` : ""}` });
+            else previous.set(key, String(job.status));
           }
         }
-        if (batch.status === "fulfilled" && batch.value.available !== false) {
+        if (backups.status === "fulfilled" && Array.isArray(backups.value?.backups)) {
+          successful.add("backup");
+          for (const backup of backups.value.backups) {
+            if (backup.hasDatabase && ["failed", "unavailable"].includes(backup.state)) events.push({ category: "backup", key: `db:${backup.projectId}`, version: `${backup.state}:${backup.lastFailureAt}:${backup.failureCode}`, message: `${backup.projectId} · DB 백업 ${backup.state === "failed" ? "실패" : "상태 확인 불가"}${backup.failureCode ? ` (${backup.failureCode})` : ""}` });
+            else previous.delete(`db:${backup.projectId}`);
+            if (backup.hasSource && ["failed", "unavailable"].includes(backup.source?.status)) events.push({ category: "backup", key: `source:${backup.projectId}`, version: `${backup.source.status}:${backup.source.lastBackupAt}:${backup.source.release}:${backup.source.reasonCode}`, message: `${backup.projectId} · 소스 백업 ${backup.source.status === "failed" ? "실패" : "상태 확인 불가"}${backup.source.reasonCode ? ` (${backup.source.reasonCode})` : ""}` });
+            else previous.delete(`source:${backup.projectId}`);
+          }
+        }
+        if (batch.status === "fulfilled" && batch.value) {
           successful.add("batch");
           const state = batch.value;
-          if (["stopped", "error"].includes(state.operationalState)) events.push({ category: "batch", key: "batch", version: `${state.operationalState}:${state.stoppedAt}:${state.failureCode}`, message: `문제 생성 배치 중지${state.reasonKo ? ` · ${state.reasonKo}` : state.failureCode ? ` · ${state.failureCode}` : ""}`, error: state.operationalState === "error" });
+          if (state.available === false || ["stopped", "error", "stale"].includes(state.operationalState)) events.push({ category: "batch", key: "batch", version: `${state.operationalState}:${state.stoppedAt}:${state.failureCode}`, message: `문제 생성 배치 · ${state.available === false ? "상태 확인 불가" : state.operationalState === "stale" ? "상태 갱신 지연" : "중지·오류"}${state.reasonKo ? ` · ${state.reasonKo}` : ""}${state.failureCode ? ` (${state.failureCode})` : ""}` });
           else previous.set("batch", String(state.operationalState));
         }
-        const changed = events.filter(event => initialized.has(event.category) && previous.get(event.key) !== event.version && enabled.find(s => s.master_id === event.category)?.is_active);
+        const changed = events.filter(event => (event.category !== "deploy" || event.key.startsWith("connection:") || initialized.has("deploy")) && previous.get(event.key) !== event.version && enabled.find(s => s.master_id === event.category)?.is_active);
         for (const event of events) previous.set(event.key, event.version);
         for (const category of successful) initialized.add(category);
-        if (changed.length) notify(changed.map(e => e.message).join("\n"), changed.some(e => e.error) ? "warning" : "success");
+        if (changed.length) notify({ title: "장애 알림", message: changed.map(e => e.message).join("\n"), tone: "error" });
       } catch { /* Status/settings read failure never creates a success notification. */ }
       finally { busy = false; }
     }

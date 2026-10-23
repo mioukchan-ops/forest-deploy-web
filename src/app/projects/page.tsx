@@ -30,9 +30,9 @@ export default async function ProjectsPage() {
       <a className="button secondary deploy-projects__refresh" href="/projects"><RefreshCw size={16} aria-hidden="true" /><span>{LABEL.refresh}</span></a>
     </header>
     <section className="dong-card-grid deploy-projects__summary" aria-label={LABEL.summary}>
-      <div className="erp-card"><strong>{projects.length}</strong><span>{LABEL.discovered}</span></div>
-      <div className="erp-card"><strong>{ready}</strong><span>{LABEL.ready}</span></div>
-      <div className="erp-card"><strong>{projects.length - ready}</strong><span>{LABEL.setup}</span></div>
+      <div className="erp-card"><strong data-align="right">{projects.length}</strong><span>{LABEL.discovered}</span></div>
+      <div className="erp-card"><strong data-align="right">{ready}</strong><span>{LABEL.ready}</span></div>
+      <div className="erp-card"><strong data-align="right">{projects.length - ready}</strong><span>{LABEL.setup}</span></div>
     </section>
     <section className="dong-card-grid deploy-projects__list" aria-label={LABEL.list}>
       {projects.length === 0 ? <p className="erp-card dong-query-card deploy-projects__empty">{LABEL.empty}</p> :

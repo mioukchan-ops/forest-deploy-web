@@ -72,7 +72,7 @@ export default function BackupsPage() {
         <dl>
           <div><dt>실행 이유</dt><dd>{backup.trigger === "scheduled" ? "정기" : backup.trigger === "deployment" ? "배포 전" : backup.trigger === "manual" ? "수동" : "기록 없음"}{backup.requestSource ? ` · ${backup.requestSource === "ai" ? "AI" : backup.requestSource === "web" ? "웹" : "스케줄러"}` : ""}{backup.releaseId ? ` · ${backup.releaseId}` : ""}</dd></div>
           <div><dt>마지막 성공</dt><dd>{dateLabel(backup.lastSuccessAt)}</dd></div>
-          <div><dt>백업 크기</dt><dd>{backup.sizeBytes === null ? "기록 없음" : `${(backup.sizeBytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`}</dd></div>
+          <div><dt>백업 크기</dt><dd data-align={backup.sizeBytes === null ? "left" : "right"}>{backup.sizeBytes === null ? "기록 없음" : `${(backup.sizeBytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`}</dd></div>
           <div><dt>검증값 SHA-256</dt><dd className="deploy-backups__hash">{backup.sha256 ?? "기록 없음"}</dd></div>
           {backup.state === "failed" && <div><dt>실패 정보</dt><dd>{backup.failureCode ?? "코드 없음"} · {dateLabel(backup.lastFailureAt)}</dd></div>}
           {backup.retentionWarning && <div><dt>보관 정리</dt><dd>오래된 백업 확인 필요</dd></div>}
@@ -83,7 +83,7 @@ export default function BackupsPage() {
           {backup.source.status === "verified" && !backup.source.localVerified && <div><dt>저장 위치</dt><dd>이전 백업 기록 · 위치 확인 필요</dd></div>}
           <div><dt>마지막 검증</dt><dd>{dateLabel(backup.source.lastBackupAt)}</dd></div>
           <div><dt>소스 버전</dt><dd>{backup.source.release ?? "기록 없음"}</dd></div>
-          <div><dt>백업 크기</dt><dd>{backup.source.bytes === null ? "기록 없음" : `${(backup.source.bytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`}</dd></div>
+          <div><dt>백업 크기</dt><dd data-align={backup.source.bytes === null ? "left" : "right"}>{backup.source.bytes === null ? "기록 없음" : `${(backup.source.bytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`}</dd></div>
           <div><dt>검증값 SHA-256</dt><dd className="deploy-backups__hash">{backup.source.sha256 ?? "기록 없음"}</dd></div>
           {backup.source.reasonCode && <div><dt>상태 코드</dt><dd>{backup.source.reasonCode}</dd></div>}
         </dl>

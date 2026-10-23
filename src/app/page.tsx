@@ -78,9 +78,9 @@ export default function DashboardPage() {
       </header>
 
       <section className="dong-card-grid deploy-dashboard__summary" aria-label="프로젝트 요약">
-        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>발견한 프로젝트</span><strong>{projectsError ? "—" : projects.length}</strong></article>
-        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>배포 설정 완료</span><strong>{projectsError ? "—" : configured}</strong></article>
-        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>설정 필요</span><strong>{projectsError ? "—" : needsSetup}</strong></article>
+        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>발견한 프로젝트</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : projects.length}</strong></article>
+        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>배포 설정 완료</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : configured}</strong></article>
+        <article className="erp-card dong-query-card deploy-dashboard__stat"><span>설정 필요</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : needsSetup}</strong></article>
       </section>
 
       <div className="dong-card-grid deploy-dashboard__grid">
@@ -107,8 +107,8 @@ export default function DashboardPage() {
                 <div><dt>진행 단계</dt><dd>{label(batch.stage || batch.phase)}</dd></div>
                 <div><dt>분석 상태</dt><dd>{label(batch.analysisStatus)}</dd></div>
                 <div><dt>마지막 활동</dt><dd>{time(batch.lastActivityAt)}</dd></div>
-                <div><dt>생성한 문제</dt><dd>{typeof batch.insertedQuestions === "number" ? `${batch.insertedQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
-                <div><dt>보류한 문제</dt><dd>{typeof batch.deferredQuestions === "number" ? `${batch.deferredQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
+                <div><dt>생성한 문제</dt><dd data-align={typeof batch.insertedQuestions === "number" ? "right" : "left"}>{typeof batch.insertedQuestions === "number" ? `${batch.insertedQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
+                <div><dt>보류한 문제</dt><dd data-align={typeof batch.deferredQuestions === "number" ? "right" : "left"}>{typeof batch.deferredQuestions === "number" ? `${batch.deferredQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
               </dl>
             </div>
           ) : <p>배치 상태가 없습니다.</p>}

@@ -1,3 +1,8 @@
-/* Deployment breadcrumb only. Sidebar appearance comes from the Dong template. */
+/* Deployment-specific layout; copied Dong template files remain unchanged. */
 .deploy-location { font-size: var(--text-small); overflow-wrap: anywhere; }
 .deploy-location > span { margin-inline: .5rem; color: var(--color-text-muted); }
+.workspace-content { text-align: left; }
+.workspace-content [data-align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+.workspace-content [data-align="left"] { text-align: left; }
+body input[data-slot="input"] { text-align: left; }
+body input[data-slot="input"]:is([type="number"], [data-input-format="integer"], [data-input-format="decimal"], [data-input-format="signed-decimal"], [data-input-format="digits"]) { text-align: right; font-variant-numeric: tabular-nums; }

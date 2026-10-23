@@ -37,3 +37,28 @@
 ## 운영 반영
 
 검증한 Git 커밋을 기존 배포 실행기에 전달하고 빌드/백업/Stage/Activate 후 운영 도메인과 실행 산출물을 확인한다. 결과는 아래에 실제 실행 후 기록한다.
+
+### 운영 검증 결과 — 2026-10-23 23:57 KST
+
+- **IMPLEMENTED / VERIFIED PASS:** 애플리케이션 커밋 `e2aa6806581cfe01bd0fe04d9d9d62da2df1c29c`, 배포 작업 `df86a0de-62d0-4872-aa63-566433bcd8b4`, 릴리스 `20261023-235228`. 작업 상태 `deployed`, 요청 주체 `ai`, 완료 시각 23:53:19 KST.
+- 배포 명령: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/deployctl.ps1 run forest-deploy-web prod e2aa6806581cfe01bd0fe04d9d9d62da2df1c29c`.
+- 실행기의 운영 빌드: 타입/린트/37개 테스트 통과, Next.js 프로덕션 빌드 성공. 기존 외부 상태 파일 추적 경고는 남았지만 빌드/전환 실패는 없었다. 이전 실행 파일 백업 `verified`, 운영 D 드라이브 복사 검증 `localVerified: true`.
+- `verify-production.ps1` → exit 0, `passed: true`. 공개 도메인과 내부 4630 모두 로그인 이동 307, 비로그인·위조 세션 401, 다른 출처 로그인 요청 403. AI 토큰을 사용자 프로필 세션으로 허용하지 않음. 로고/아이콘 SHA 동일. 공개 로그인 5개 화면 크기에서 오류·넘침 없음.
+- 실제 운영 서버 3100/3200/3300/3400/3500/3600/3620 응답 모두 200. 예약 작업 `Forest-forest-deploy-web`, `Forest-DeployWorker`, `Forest-DeployTunnel` 모두 `Running`. 일반 Windows 서비스가 아니라 예약 작업으로 확인했다. 재부팅은 이번 UI 검증에서 실행하지 않았다.
+- 배포한 동일 실행 파일을 별도 4632 프로세스에서 실행해 검사했다. 시험 인증 제공자만 별도 프로세스에 주입했으며 운영 인증은 변경하지 않았다.
+  - `verify-correction.mjs` → exit 0, `passed: true`, 5개 크기. 설정 위치/프로필/콤보박스/카드/문구 간격, 테마 9종 및 다크 모드 저장·새로고침 검증.
+  - `verify-notifications.mjs` → exit 0, `passed: true`, 최초 과거 알림 억제·중복 억제·종류별 켜기/끄기·재조회·복구 취소, 실제 변경 요청 `mutations: 0`.
+  - `verify-ui.mjs` → exit 0, `passed: true`, `viewports: 5`, `menus: 6`, `results: 46`.
+- PC 설정 메뉴/다크 모드, 휴대폰 프로필, 휴대폰 가로 테마 화면을 스크린샷으로 직접 확인했다.
+- 원시 결과 및 화면: `C:/ForestDeploy/staging/template-correction/production/`의 `deploy-job.json`, `build.log`, `production-results.json`, `correction-results.json`, `notifications-results.json`, `ui-results.json`, `scheduled-tasks.json` 및 PNG. 검증용 4632 프로세스는 검사 후 종료한다.
+- 실제 관리자 계정의 이름·사진 및 물리 휴대폰은 위 확인 범위대로 **NOT_VERIFIED**. 격리 시험 계정 결과를 실제 관리자 세션 검증으로 대체해 보고하지 않는다.
+
+### 추가 요청 — 장애 알림 및 숫자/문자 정렬 (2026-10-24)
+
+- 사용자 답변에 따라 완료 알림을 제외하고 장애 알림으로 연결했다. 기존 개인 알림 UI/FeedbackCard를 유지하면서 배포 실패/설정 오류, DB·소스 백업 실패, 배치 오류/중지/갱신 지연, 상태 조회 연속 실패를 표시한다. 원인 코드도 함께 표시한다.
+- 과거 배포 기록은 최초 조회에서 억제하고 현재 백업/배치 장애는 접속 시 알린다. 동일 장애를 반복 표시하지 않으며 정상 복구 후 재발하면 다시 알린다. 설정은 종류별·계정별 현재 브라우저에 저장한다. 웹이 열린 동안 작동하는 화면 알림이다.
+- 숫자 수량·백업 MB는 우측, 일반 문자·날짜·경로·버전 식별자와 기록 없음 문구는 좌측으로 정렬했다. `shell.css`의 공통 data-align 규칙을 실제 수치에 연결하고 배치/배포 기록의 일괄 우측 정렬을 제거했다. 복사한 동관리 공통 CSS 파일은 변경하지 않았다.
+- `tsc --noEmit`, `eslint src`: exit 0. `verify-notifications.mjs`: PASS, successSuppressed/deduplication/enabled/disabled/persistence/incidentReasons/recoveryAndRecurrence/currentIncidentOnOpen/staleBatch/connectionFailure/rollbackCancel 모두 true, mutations 0.
+- `verify-ui.mjs`: PASS, 6개 메뉴·5개 크기·46개 결과. 실제 계산 스타일로 숫자 우측/문자 좌측을 검사했다. 대시보드와 장애 알림 스크린샷 직접 확인.
+- 알림 검사 첫 실행은 스위치 접근성 이름에 설명 문구도 포함되어 정확한 짧은 이름 선택자가 일치하지 않아 실패했다. 기존 UI를 바꾸지 않고 검사 선택자를 수정한 후 같은 검사를 재실행해 통과했다.
+- 원시 개발 검증 로그: `incident-types.log`, `incident-lint.log`, `incident-notifications.log`, `alignment-ui.log` (`C:/ForestDeploy/staging/template-correction`). 검증용 4631 및 이전 4632 프로세스는 종료했다.

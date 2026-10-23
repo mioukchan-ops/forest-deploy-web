@@ -60,3 +60,11 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - 모든 페이지의 제목 설명은 원본 page-heading p 규칙(9px 상단 간격), 카드 제목은 원본 규칙. 로그인 안내는 “관리자 계정으로 로그인하세요.” 한 줄.
 
 원시 검증: `C:/ForestDeploy/staging/template-correction`. 참고 원본 운영 체험 화면은 `replica/screens`, 수정본 화면은 위 증거 폴더와 `replica/clone-screens`에 보존하며 Git/배포에는 포함하지 않는다. 최신 개발 웹은 꺼져 있어 개발 원본은 소스/해시로 대조했다. 실제 관리자 자격증명 대신 격리된 제공자 시험 세션을 사용한 항목은 실계정 검증으로 표시하지 않는다.
+# 2026-10-24 추가 요청: 장애 알림·자료 정렬
+
+- 기존 동관리 개인 알림 설정 UI와 FeedbackCard를 재사용한다. `src/features/notifications/hooks/use-deployment-notifications.ts`가 기존 배포/백업/배치 조회 API를 30초마다 확인한다. 성공 알림은 제외하고 배포 실패·설정 오류, DB/소스 백업 실패, 배치 오류·중지·갱신 지연을 `장애 알림`으로 표시한다.
+- 연속 2회 상태 조회 실패도 해당 종류의 장애로 알린다. 요청은 10초 뒤 시간 초과되며, 인증 만료 응답을 서버 장애로 표시하지 않는다. 같은 장애의 반복 알림은 억제하고 정상 복구 후 재발은 다시 알린다. 이미 쌓인 과거 배포 기록은 최초 조회에서 재생하지 않으며 현재 백업/배치 장애는 접속 시 표시한다.
+- 종류별 설정은 계정별 현재 브라우저에 저장한다. 배포 웹이 열린 동안의 화면 알림이다. 이메일·OS 푸시·웹 종료 후 알림은 포함하지 않는다.
+- `src/styles/shell.css`에 숫자 `data-align="right"` / 문자 `data-align="left"` 공통 기준을 연결했다. 대시보드·프로젝트 수량, 생성/보류 문항 수, DB/소스 백업 MB는 우측, 일반 문구·이름·경로·버전 식별자·날짜는 좌측이다. `기록 없음` 등 수치 대체 문구도 좌측이다. 버튼과 원본 프레임 디자인은 유지한다.
+- 실제 연결 위치: `src/app/page.tsx`, `src/app/projects/page.tsx`, `src/app/backups/page.tsx`. 배치 설명의 일괄 우측 정렬과 배포 기록의 일괄 우측 정렬은 제거했다. 복사한 동관리 CSS 자체는 변경하지 않았다.
+- 검증: `verify-notifications.mjs`로 장애 종류/원인·중복·정상복구 후 재발·상태 조회 실패·저장/재조회·성공 알림 제외를 검사한다. `verify-ui.mjs`에서 6개 메뉴/5개 크기의 실제 계산된 정렬과 화면 넘침을 검사한다. 원시 결과는 `docs/TEMPLATE_CORRECTION_VERIFICATION.md`에 기록한다.

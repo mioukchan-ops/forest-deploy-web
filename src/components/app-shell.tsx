@@ -88,7 +88,7 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
           {logoutError && <p className="error-text" role="alert">{logoutError}</p>}
           {themeOpen && <div className="page-heading"><div><h1><span className="page-title-icon"><Palette size={22} aria-hidden="true" /></span><span>테마 설정</span></h1><p>테마와 화면 색상을 설정합니다.</p></div></div>}
           {profile && <DongThemeSettings hidden={!themeOpen} browserId={profile.email} />}
-          {notificationsOpen && <><div className="page-heading"><div><h1><span className="page-title-icon"><Bell size={22} aria-hidden="true" /></span><span>알림 설정</span></h1><p>이 브라우저에 수신 설정을 저장합니다. 배포 웹을 열어 둔 동안 새 결과를 30초마다 확인합니다.</p></div></div><DongNotificationPreferences transport={notifications} /></>}
+          {notificationsOpen && <><div className="page-heading"><div><h1><span className="page-title-icon"><Bell size={22} aria-hidden="true" /></span><span>알림 설정</span></h1><p>이 브라우저에 수신 설정을 저장합니다. 배포 웹을 열어 둔 동안 장애를 30초마다 확인합니다.</p></div></div><DongNotificationPreferences transport={notifications} /></>}
           <div hidden={themeOpen || notificationsOpen}>{children}</div>
         </main>
       </section>
