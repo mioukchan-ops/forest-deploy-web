@@ -42,6 +42,8 @@ Browser plugin not available. 기존 Chrome/Playwright를 사용했다. 인증 �
 - `verify-query-performance.mjs`: 수정 전 FAIL, 개발 수정본 PASS. 배치 조회 2→1, 모든 배치 값 우측. 운영 빌드간 최종 비교는 배포 후 기록한다. 개발 서버의 컴파일/재로딩 시간은 운영 속도 개선 수치로 사용하지 않는다.
 - `verify-query-waterfall.mjs`: 프로젝트 응답 2.5초 지연. 구버전 배치 표시 5627ms > 프로젝트 응답 5286ms (FAIL), 수정본 배치 표시 4738ms < 프로젝트 응답 7080ms (PASS). 동시 검증 부하가 있어 절대 시간보다 응답 의존성 제거를 확인했다.
 - `verify-notifications.mjs`: PASS. 정상 알림 제외, 장애 원인, 중복 억제, 설정 저장, 연속 조회 실패, 복구 후 재발, 기존 장애 표시, 복구 취소 시 mutation 0.
+- 추가 회귀 검사에서 401/업무 변경 후 초기화가 다른 진행 요청을 AbortError로 끝내는 것을 재현했다. 알림은 이 명시적 취소를 장애로 세지 않도록 보완했다. 2회 연속 인증 만료와 다른 요청 취소가 발생해도 장애 알림이 나오지 않는 브라우저 검사 PASS. TimeoutError 및 실제 HTTP 장애는 기존처럼 감지한다.
+- `verify-query-static.ps1`: `tsc --noEmit --incremental false`, `eslint src`, `node --test test/*.test.mjs` 모두 exit 0. 최종 tests 44 / pass 44 / fail 0. 원시 결과는 `typecheck.log`, `lint.log`, `tests.log`.
 - `verify-ui.mjs`: PASS, 6개 메뉴 × 5개 크기, 결과 46개. 정렬/넘침/프로필/사이드바/조회 조작/200% 글자 확대와 접근 차단 포함.
 - 첫 개발 검증은 검사 도구의 localhost/127.0.0.1 Origin 차이로 403, 초기 컴파일 중 재로딩으로 실패했다. 소스 인증을 완화하지 않고 직접 localhost 연결 및 컴파일 완료 후 재실행해 통과했다.
 

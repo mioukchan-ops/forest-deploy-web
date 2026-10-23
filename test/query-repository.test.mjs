@@ -41,3 +41,15 @@ test('operational snapshots expire after one second and refresh joins an already
   assert.deepEqual(await read,await refresh);assert.equal(calls,1);
   t.mock.timers.tick(1001);assert.deepEqual(await query('/api/batch'),{version:2});clearQueries();
 });
+
+test('session loss aborts concurrent status reads with AbortError rather than a timeout', async t => {
+  clearQueries();let unauthorized;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    if(url==='/api/deploy/status'){await new Promise(resolve=>{unauthorized=resolve;});return Response.json({}, {status:401});}
+    return new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true}));
+  });
+  const status=query('/api/deploy/status'),batch=query('/api/batch');
+  const results=Promise.allSettled([status,batch]);unauthorized();
+  const [denied,cancelled]=await results;
+  assert.equal(denied.reason.status,401);assert.equal(cancelled.reason.name,'AbortError');clearQueries();
+});

@@ -45,6 +45,7 @@ export function useDeploymentNotifications(account: string | undefined): Notific
         const enabled = await transport.read();
         const read = <T,>(url: string) => query<T>(url, { signal: controller.signal }).catch(error => {
           if (error instanceof QueryError && (error.status === 401 || error.status === 403)) return null;
+          if (error instanceof Error && error.name === "AbortError") return null;
           throw error;
         });
         const responses = await Promise.allSettled([
