@@ -51,4 +51,39 @@ Browser plugin not available. 기존 Chrome/Playwright를 사용했다. 인증 �
 
 ## 운영 반영
 
-정적 검사와 회귀 검사 후 기존 배포 실행기의 빌드·백업·Stage/Activate 절차로 반영한다. 완료된 작업 ID/버전/운영 비교 결과는 아래에 추가한다.
+기존 배포 실행기의 빌드·백업·Stage/Activate 절차로 반영 완료.
+
+- 최종 앱 커밋: `fd1a232aaecba5457724c17f6a0f5cf54137ef38` (본 수정 `b67729b` 포함).
+- 최종 작업: `b46eaec1-3520-4696-8c3f-05fc1676507a`, 요청 경로 AI, `deployed`.
+- 릴리스: `20261024-071958`, 완료 2026-10-24 07:20:42 KST.
+- 운영 빌드 로그: `D:/ForestFiles/ForestDeploy/builds/b46eaec1-3520-4696-8c3f-05fc1676507a/build.log`. 타입/린트/테스트 44개/Next 운영 빌드 PASS.
+- 운영 D 드라이브 소스 백업 `verified`, `localVerified=true` 확인.
+- 앞선 본 수정은 작업 `3c10683f-f98f-4085-9fe7-37f74b548a73`로 반영됐으며, 취소 오알림 보완은 최종 커밋에서 함께 반영했다. 중간 빌드로 새 인증 만료 회귀 검사를 실행하면 실제로 `1 !== 0` 오알림 실패가 재현됐고, 최종 빌드는 같은 검사 PASS.
+
+### 최종 운영 빌드 비교
+
+동일 Chrome/격리 관리자 제공자 조건으로 운영 릴리스의 원래 서버를 별도 포트에서 실행. 실제 운영 상태 파일은 GET으로만 조회. 3회 재접속 모두 아래 호출 수가 일치했다.
+
+| 항목 | 수정 전 558cae8 | 최종 fd1a232 |
+| --- | ---: | ---: |
+| 대시보드 API 요청 | 6 | 5 |
+| 배치 API 요청 | 2 | 1 |
+| 자동 메뉴 RSC 사전 요청 | 12 | 0 |
+| 관리자 제공자 권한 확인 | 20 | 6 |
+
+권한 확인 호출 70% 감소. 이는 이 검사 조건의 호출 횟수 비교이며 응답 시간은 부하 영향을 받아 원시 JSON에 별도로 기록했다. 서버 권한 검사를 캐시하지 않는다.
+
+`verify-query-waterfall.mjs` 최종: 프로젝트 응답 2.5초 지연 시 배치 응답 1631ms, 배치 표시 1815ms, 프로젝트 응답 4171ms. 배치가 목록 완료를 기다리지 않고 먼저 표시됨 PASS. 각 API 1회, HTTP 200.
+
+### 최종 회귀/운영 결과
+
+- `verify-ui.mjs`: `{"passed":true,"viewports":5,"menus":6,"results":46}`. 카드 정렬, 화면 넘침, 프로필/메뉴, 조회 버튼, 글자 확대 및 익명/위조 접근 차단 PASS.
+- `verify-notifications.mjs`: `passed=true`, `sessionLossNoFalseIncident=true`, `mutations=0`. 장애 발생·중복 억제·실제 조회 실패·복구·인증 만료·취소 처리 PASS.
+- `verify-production.ps1`: `passed=true`. 실제 공개/로컬 주소의 로그인 이동 307, 비로그인/위조 세션 API 401, 다른 Origin 403, AI bearer만으로 프로필 401. 기존 운영 서비스 3100/3200/3300/3400/3500/3600/3620 모두 HTTP 200. 공개 로그인 화면 5개 크기에서 콘솔 오류 없음.
+- 실제 배치 GET: `operationalState=running`, `failureCode=null`. 이번 수정에서 배치를 실행/중지하지 않았다.
+- 최종 원시 JSON/스크린샷: `C:/ForestDeploy/staging/query-performance/production/`의 `baseline.json`, `waterfall.json`, `ui-results.json`, `notifications-results.json`, `production-results.json`.
+- 검증 전용 4631/4632 프로세스는 종료. 실제 4630 운영 웹과 예약 작업 유지.
+
+**IMPLEMENTED / VERIFIED PASS**: 요청한 UI 수정, 공통 조회, 중복 호출 제거, 인증·알림 회귀, 운영 배포와 실제 상태 조회. 남은 구현/배포 작업 없음.
+
+**NOT_VERIFIED**: 실제 운영 관리자 계정으로 재로그인. 자동 검사는 격리 제공자 세션을 사용했으며, 실제 제공자 권한/계정 데이터를 변경하지 않았다.
