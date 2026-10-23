@@ -1,0 +1,63 @@
+/**
+ * @file vastForest-erp/src/styles/common/tooltip/ui-tooltip.css
+ * 역할: 공통 영역의 공통 풍선말 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: ui-tooltip 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+.ui-tooltip {
+  z-index: 60;
+  width: max-content;
+  max-width: min(var(--ui-tooltip-max-width), calc(100% - 16px));
+  padding: var(--ui-tooltip-padding-block) var(--ui-tooltip-padding-inline);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--foreground) 12%, transparent);
+  font-size: var(--ui-tooltip-font-size);
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transition: opacity var(--ui-tooltip-duration) ease;
+}
+.monitor-portal-root > .ui-tooltip {
+  pointer-events: none;
+}
+.ui-tooltip::before {
+  content: "";
+  position: absolute;
+  top: var(--tooltip-arrow-top, 50%);
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  transform: translateY(-50%) rotate(45deg);
+}
+.ui-tooltip[data-side="bottom"]::before {
+  top: -5px;
+  left: var(--tooltip-arrow-left, 50%);
+  transform: translateX(-50%) rotate(45deg);
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+}
+.ui-tooltip[data-side="top"]::before {
+  top: auto;
+  bottom: -5px;
+  left: var(--tooltip-arrow-left, 50%);
+  transform: translateX(-50%) rotate(45deg);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.ui-tooltip[data-side="right"]::before {
+  left: -5px;
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.ui-tooltip[data-side="left"]::before {
+  right: -5px;
+  border-right: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+}
+.ui-tooltip[data-state="closed"] {
+  opacity: 0;
+}

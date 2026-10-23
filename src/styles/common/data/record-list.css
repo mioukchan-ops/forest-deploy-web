@@ -1,0 +1,618 @@
+/** 경로: src/styles/common/data/record-list.css. 역할: 업무 공통 목록/선택/페이지의 반응형 배치. 좁은 업무 영역에서는 표를 카드로 표시하며 DOM과 입력 상태는 유지한다. */
+.list-action-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+  box-shadow: var(--shadow-surface);
+  min-width: 0;
+  margin-bottom: var(--content-block-gap);
+}
+.list-action-card > .result-count {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.record-export-stage {
+  position: fixed;
+  left: -100000px;
+  top: 0;
+  width: 1200px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.list-action-card > .erp-field {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.list-action-card .button {
+  white-space: nowrap;
+}
+.list-action-buttons {
+  gap: 10px;
+  margin-left: auto;
+}
+/* 기기 폭으로 두 줄을 강제하지 않는다. 실제 건수·선택·버튼 폭이 넘칠 때만 다음 줄로 보낸다. */
+.list-action-card > .list-action-buttons {
+  flex: 1 1 auto;
+}
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .list-action-card {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .list-action-card::-webkit-scrollbar {
+    display: none;
+  }
+  .list-action-card > .erp-field {
+    flex: 0 0 auto;
+    width: max-content;
+  }
+  .list-action-card > .erp-field > select {
+    width: max-content;
+  }
+  .list-action-card > .list-action-buttons {
+    flex: 0 0 auto;
+    max-width: none;
+    overflow: visible;
+  }
+}
+body[data-print-frame="true"] .list-action-card {
+  display: none;
+}
+@media print {
+  .list-action-card {
+    display: none;
+  }
+}
+.record-picker,
+.inventory-picker {
+  padding: 20px;
+  min-height: 0;
+  overflow-y: auto;
+}
+:is(.master-screen, .record-list) {
+  container-type: inline-size;
+  min-width: 0;
+}
+.master-tabs,
+:is(.record-actions),
+:is(.master-pagination, .record-pagination) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.master-tabs {
+  margin-bottom: 18px;
+}
+:is(.master-pagination, .record-pagination) {
+  justify-content: center;
+  margin: 18px 0;
+}
+:is(.master-pagination, .record-pagination) span {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+:is(.record-actions) {
+  min-width: 0;
+  justify-content: safe flex-end;
+}
+:is(.master-table, .record-table, .record-table-fixed) :is(.record-actions) {
+  width: max-content;
+  flex-wrap: nowrap;
+}
+/* 관리 열은 실제 버튼 묶음의 폭만 사용하고 남은 폭을 데이터 열에 돌려준다. */
+:is(.record-table, .record-table-fixed) :is(th, td).record-actions-cell {
+  width: 1%;
+  white-space: nowrap;
+}
+:is(.master-table, .record-table) {
+  width: 100%;
+  min-width: 900px;
+}
+.record-table {
+  min-width: 720px;
+}
+.record-table-fixed {
+  min-width: 720px;
+}
+:is(.record-table, .record-table-fixed) :is(th, td) {
+  position: relative;
+}
+/* 고정 도구가 생겨도 헤더 폭/중심이 바뀌지 않도록 양쪽 공간을 동일하게 둔다. */
+.record-header-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 24px;
+  white-space: nowrap;
+}
+.table-sort-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--field-control-height);
+  max-width: calc(100% + 16px);
+  margin: -7px -8px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 20px;
+  cursor: pointer;
+}
+.table-sort-button:hover,
+th[aria-sort="ascending"] .table-sort-button,
+th[aria-sort="descending"] .table-sort-button {
+  color: var(--color-accent-readable);
+  background: var(--color-accent-soft);
+}
+.record-table-fixed {
+  width: max-content;
+  min-width: 100%;
+}
+.record-table-fixed :is(th, td) {
+  min-width: 140px;
+}
+.table-pin-button {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+.table-pin-button:hover,
+.table-pin-button[aria-pressed="true"] {
+  color: var(--color-accent-readable);
+  background: var(--color-accent-soft);
+}
+.table-pin-button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: help;
+}
+.erp-table-scroll :is(.record-table, .record-table-fixed) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:is(.record-table, .record-table-fixed) td {
+  max-width: none;
+  overflow: visible;
+}
+:is(.record-table, .record-table-fixed) .record-cell-value {
+  white-space: nowrap;
+}
+:is(.record-table, .record-table-fixed) [data-pinned="true"] {
+  position: sticky;
+  left: var(--pinned-left);
+  z-index: 2;
+  background: var(--color-card-background);
+}
+:is(.record-table, .record-table-fixed) th[data-pinned="true"] {
+  z-index: 3;
+  background: var(--color-panel-background);
+}
+:is(.record-table, .record-table-fixed) [data-pin-edge="true"] {
+  border-right: 2px solid var(--color-accent);
+}
+.record-table-fixed td.record-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.record-cell-value {
+  min-width: 0;
+}
+.record-table td[data-date="true"] .record-cell-value,
+.record-table-fixed td[data-date="true"] .record-cell-value {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.date-range-value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px 6px;
+  max-width: 100%;
+}
+.date-range-value > span {
+  white-space: nowrap;
+}
+.erp-table-scroll :is(.record-table, .record-table-fixed) tbody td {
+  padding-block: 8px;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+.erp-table-scroll .record-table .record-table-status-row td {
+  padding: 20px 16px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+.erp-table-scroll .record-table .record-table-status-row td[role="status"] {
+  height: clamp(10rem, 22vh, 14rem);
+  vertical-align: middle;
+}
+.erp-table-scroll
+  :is(.record-table, .record-table-fixed)
+  tbody
+  tr:has(.record-actions-cell)
+  td {
+  padding-block: 8px;
+}
+@media (min-width: 1280px) and (not (any-pointer: coarse)) {
+  :is(.record-table, .record-table-fixed)[data-resized="true"] {
+    table-layout: fixed;
+    width: var(--record-table-width);
+    min-width: var(--record-table-width);
+  }
+  [data-resized="true"] .record-cell-value {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .table-resize-handle {
+    position: absolute;
+    inset-block: 0;
+    right: -4px;
+    z-index: 4;
+    width: 9px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    border-radius: 0;
+  }
+  .table-resize-handle:is(:hover, :focus-visible) {
+    background: var(--color-accent-soft);
+    box-shadow: inset 2px 0 var(--color-accent);
+    outline: none;
+  }
+  .record-table-scroll {
+    box-shadow: var(--shadow-surface);
+  }
+  .erp-table-scroll :is(.record-table, .record-table-fixed) th {
+    padding-block: 14px;
+    background: var(--color-table-header);
+    color: var(--color-accent-readable);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    border-bottom: 2px solid var(--color-table-header-rule);
+  }
+  .erp-table-scroll .table-sort-button:hover {
+    background: var(--color-card-background);
+  }
+  .record-table tbody tr:nth-child(even) td {
+    background: color-mix(
+      in srgb,
+      var(--color-panel-background) 35%,
+      var(--color-card-background)
+    );
+  }
+  .record-table tbody tr:hover td {
+    background: var(--color-detail-header);
+  }
+}
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .erp-table-scroll .record-table .record-table-status-row td {
+    display: block;
+    padding: 20px 16px;
+    border: 0;
+    border-radius: var(--radius-card);
+    background: var(--color-card-background);
+  }
+  .erp-table-scroll .record-table .record-table-status-row td[role="status"] {
+    display: grid;
+    place-items: center;
+  }
+  .record-table-status-row td::before { display: none; }
+  .table-resize-handle,
+  .record-table colgroup {
+    display: none;
+  }
+}
+/* 모든 헤더는 가운데, 본문 숫자는 오른쪽으로 정렬한다. */
+:is(.master-table, .record-table) td.record-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:is(.master-table, .record-table, .record-table-fixed) th {
+  text-align: center;
+}
+:is(.record-table, .record-table-fixed) td[data-align="left"] {
+  text-align: left;
+}
+:is(.record-table, .record-table-fixed) td[data-align="right"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:is(.record-table, .record-table-fixed) td[data-align="center"] {
+  text-align: center;
+}
+:is(.record-table, .record-table-fixed) td[data-align="left"] .record-cell-value { text-align: left; }
+:is(.record-table, .record-table-fixed) td[data-align="right"] .record-cell-value { text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 1280px) and (not (any-pointer: coarse)) {
+  :is(.record-table, .record-table-fixed) td[data-align="center"] .record-cell-value { text-align: center; }
+}
+/* 헤더와 본문이 같은 경계선을 공유하며 모바일 카드에서는 구분 행으로 전환한다. */
+:is(.master-table, .record-table, .record-table-fixed)
+  :is(th, td)
+  + :is(th, td) {
+  border-left: 1px solid var(--color-border);
+}
+:is(.master-table, .record-table) th,
+:is(.master-table, .record-table) td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  word-break: keep-all;
+}
+:is(.master-table, .record-table) td:is(.record-number) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+:is(.master-table, .record-table) th {
+  white-space: normal;
+}
+:is(.master-table, .record-table) th:first-child {
+  min-width: 100px;
+}
+:is(.master-table, .record-table-with-actions) th:last-child,
+:is(.master-table, .record-table-with-actions) td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  border-left: 1px solid var(--color-border);
+}
+:is(.master-table, .record-table-with-actions) th:last-child {
+  /* 오른쪽 고정 관리 헤더도 일반 헤더와 같은 불투명 테마 배경을 사용한다. */
+  background: var(--color-table-header);
+}
+:is(.master-table, .record-table-with-actions) td:last-child {
+  background: var(--color-card-background);
+}
+:is(.record-lookup) {
+  display: grid;
+  gap: 10px;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 16px;
+}
+:is(.record-lookup) .erp-inline {
+  align-items: end;
+}
+:is(.record-lookup) .erp-inline .erp-field {
+  flex: 1;
+  min-width: 160px;
+}
+:is(.record-lookup) small {
+  color: var(--color-text-muted);
+}
+.record-select-row {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+}
+.record-select-row .erp-field {
+  flex: 1;
+  min-width: 0;
+}
+.record-select-search {
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+}
+.record-list .record-lookup,
+.record-lookup[data-compact="true"] {
+  min-width: 0;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+/* 사이드바와 같은 기기 기준: 휴대폰·태블릿은 헤더 없는 카드, 마우스 PC는 표다. */
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .record-table .record-header-tools {
+    padding-inline: 0;
+  }
+  .record-table .table-pin-button {
+    display: none;
+  }
+  .record-table [data-pinned="true"] {
+    position: static;
+    background: transparent;
+  }
+  .record-table [data-pin-edge="true"] {
+    border-right: 0;
+  }
+  .record-table .record-cell-value {
+    white-space: normal;
+  }
+  .erp-table-scroll .record-table tbody td,
+  .erp-table-scroll .record-table tbody tr:has(.record-actions-cell) td {
+    width: auto;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  :is(.record-table-scroll) {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :is(.master-table, .record-table) thead {
+    display: none;
+  }
+  :is(.master-table, .record-table) thead tr {
+    display: flex;
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 6px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :is(.master-table, .record-table) thead th {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 8px;
+    border: 0;
+    background: transparent;
+    white-space: nowrap;
+    position: static;
+  }
+  .record-table thead .table-sort-button {
+    border: 1px solid var(--color-border);
+    background: var(--color-card-background);
+    min-height: 44px;
+    margin: 0;
+  }
+  :is(.master-table, .record-table-with-actions) thead th:last-child {
+    display: none;
+  }
+  :is(.master-table, .record-table),
+  :is(.master-table, .record-table) tbody {
+    display: block;
+    min-width: 0;
+  }
+  :is(.master-table, .record-table) tr {
+    display: grid;
+    gap: 0;
+    margin-bottom: 14px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-card-background);
+    box-shadow: var(--shadow-surface);
+  }
+  :is(.master-table, .record-table) tbody tr {
+    border-top: 3px solid
+      color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
+  }
+  :is(.master-table, .record-table) td {
+    display: grid;
+    grid-template-columns: minmax(72px, 30%) minmax(0, 1fr);
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    max-width: none;
+    align-items: baseline;
+    overflow: visible;
+  }
+  :is(.master-table, .record-table) :is(th, td) + :is(th, td) {
+    border-left: 0;
+  }
+  :is(.master-table, .record-table) tbody td:first-child {
+    padding: 14px 16px;
+    margin: 0;
+    border-bottom: 1px solid var(--color-border);
+    font-weight: 650;
+    font-size: var(--text-body);
+    background: var(--color-detail-header);
+    border-radius: calc(var(--radius-card) - 3px) calc(var(--radius-card) - 3px)
+      0 0;
+  }
+  :is(.master-table, .record-table) tbody td:first-child .text-button {
+    font: inherit;
+  }
+  :is(.master-table, .record-table) td .record-cell-value,
+  :is(.master-table, .record-table) td[data-align] .record-cell-value {
+    line-height: 1.6;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  :is(.master-table, .record-table)
+    td:is(:first-child, [data-card-layout="stacked"]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  /* Selection controls retain their existing placement; only record data aligns right. */
+  :is(.master-table, .record-table) .record-cell-value:has(> label > input[type="checkbox"]) {
+    text-align: left;
+  }
+  .record-table .date-range-value {
+    justify-content: flex-end;
+  }
+  :is(.master-table, .record-table) td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-size: var(--text-caption);
+    white-space: normal;
+    text-align: start;
+  }
+  :is(.master-table, .record-table-with-actions) td:last-child {
+    grid-template-columns: 1fr;
+    position: static;
+    border-left: 0;
+    background: var(--color-detail-header);
+    margin: 0;
+    border-top: 0;
+    border-radius: 0 0 calc(var(--radius-card) - 1px)
+      calc(var(--radius-card) - 1px);
+  }
+  .erp-table-scroll
+    .record-table
+    tbody
+    tr:has(.record-actions-cell)
+    td.record-actions-cell {
+    padding: 12px 16px;
+    border-bottom: 0;
+  }
+  :is(.master-table, .record-table-with-actions) td:last-child::before {
+    display: none;
+  }
+  :is(.record-actions) .button {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+  :is(.master-table, .record-table) :is(.record-actions) {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .record-table :is(th, td).record-actions-cell {
+    width: auto;
+    white-space: normal;
+  }
+}
+@media print {
+  .table-pin-button {
+    display: none;
+  }
+  :is(.record-table, .record-table-fixed) [data-pinned="true"] {
+    position: static;
+  }
+}
+@media (any-pointer: coarse) {
+  .record-table-fixed .table-pin-button {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+  .record-table-fixed .record-header-tools {
+    padding-inline: 32px;
+  }
+}

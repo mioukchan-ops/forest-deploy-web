@@ -1,0 +1,47 @@
+/**
+ * @file vastForest-erp/src/styles/admin/layout/shell-mobile.css
+ * 역할: 관리자 영역의 화면 배치 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: shell-mobile 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+@media (max-width: 767px) {
+  .admin-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .navigation-sidebar {
+    display: none;
+  }
+  .menu-open .navigation-sidebar {
+    display: flex;
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 245px;
+    z-index: 61;
+  }
+  .menu-open .workspace-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: var(--color-overlay);
+    z-index: 60;
+  }
+  .mobile-menu-button {
+    display: inline-flex;
+  }
+  .workspace-topbar {
+    padding: 0 14px;
+    height: 54px;
+    min-height: 54px;
+    gap: 10px;
+  }
+  .workspace-topbar > span {
+    margin-right: auto;
+    font-size: 10px;
+  }
+  .workspace-content {
+    padding: 24px 16px;
+  }
+}

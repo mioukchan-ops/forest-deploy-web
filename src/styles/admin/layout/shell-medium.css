@@ -1,0 +1,30 @@
+/**
+ * @file vastForest-erp/src/styles/admin/layout/shell-medium.css
+ * 역할: 관리자 영역의 화면 배치 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: shell-medium 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+@media (max-width: 1270px) {
+  .admin-workspace {
+    --navigation-expanded-width: 190px;
+    --tasks-expanded-width: 235px;
+  }
+  .navigation-sidebar {
+    padding-inline: 10px;
+  }
+  .admin-brand {
+    padding-inline: 3px;
+  }
+  .admin-brand strong {
+    font-size: 17px;
+  }
+  .admin-brand small {
+    font-size: 8px;
+  }
+  .workspace-content {
+    padding: 25px 20px;
+  }
+  .workspace-topbar {
+    padding: 0 20px;
+  }
+}

@@ -1,0 +1,37 @@
+/**
+ * @file vastForest-erp/src/styles/common/controls/interactive-icons.css
+ * 역할: 사용자·관리자의 아이콘과 프로필 사진에 공통 확대 피드백을 제공한다.
+ * 입력: 공통 아이콘·아바타 클래스와 동작 토큰. 출력: 배치를 바꾸지 않는 호버·키보드 강조.
+ * 실패·수정 주의: 회전 transform과 분리한 scale을 사용하며 터치·동작 줄이기는 확대하지 않는다.
+ */
+.lucide,
+.avatar {
+  transition: scale var(--interactive-hover-duration) ease;
+  transform-origin: center;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lucide:hover,
+  :is(a, button:not(:disabled), summary, [role="button"]):hover > .lucide {
+    scale: var(--interactive-icon-scale);
+  }
+  .avatar:hover,
+  :is(a, button:not(:disabled), summary, label):hover .avatar {
+    scale: var(--interactive-avatar-scale);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button:not(:disabled), summary, [role="button"]):focus-visible
+    > .lucide {
+    scale: var(--interactive-icon-scale);
+  }
+  :is(a, button:not(:disabled), summary):focus-visible .avatar,
+  label:focus-within .avatar {
+    scale: var(--interactive-avatar-scale);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lucide,
+  .avatar {
+    transition: none;
+  }
+}

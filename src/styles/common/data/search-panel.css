@@ -1,0 +1,423 @@
+/**
+ * @file vastForest-erp/src/styles/common/data/search-panel.css
+ * 역할: 옵션형 공통 검색 영역과 한국어 날짜 달력의 테마·반응형 배치다.
+ * 입력: SearchPanel/DateInput과 공통 테마 토큰. 출력: 일관된 조건 입력과 달력 카드.
+ * 실패·수정 주의: 날짜/분류/검색어 순서는 DOM에서 정하며 CSS order로 바꾸지 않는다.
+ */
+.search-panel {
+  container: forest-search-panel / inline-size;
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.search-toolbar {
+  justify-content: safe flex-end;
+}
+.search-quick-ranges {
+  gap: 6px;
+}
+.search-panel .search-quick-ranges {
+  justify-content: flex-start;
+}
+.search-panel .search-date-field {
+  min-width: 0;
+}
+.date-input {
+  position: relative;
+  min-width: 0;
+}
+.date-input > input {
+  width: 100%;
+  padding-right: 42px;
+  font-variant-numeric: tabular-nums;
+}
+.date-input > .date-input-trigger {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  color: var(--color-accent-readable);
+  border-radius: 9px;
+}
+.date-input > .date-input-trigger:hover {
+  transform: translateY(-50%);
+  background: var(--color-accent-soft);
+}
+.date-input > .date-input-trigger:active {
+  transform: translateY(-50%) scale(0.94);
+}
+.date-picker-dialog {
+  padding: 12px;
+  min-width: 0;
+  overflow-y: auto;
+}
+.date-picker-dialog .rdp-root {
+  --rdp-accent-color: var(--color-accent);
+  --rdp-accent-background-color: var(--color-accent-soft);
+  --rdp-today-color: var(--color-accent-readable);
+  --rdp-day-width: auto;
+  --rdp-day-height: 30px;
+  --rdp-day_button-width: 100%;
+  --rdp-day_button-height: 30px;
+  --rdp-day_button-border-radius: 9px;
+  --rdp-selected-border: 1px solid var(--color-accent);
+  --rdp-outside-opacity: 0.35;
+  --rdp-disabled-opacity: 0.25;
+  --rdp-nav_button-width: 28px;
+  --rdp-nav_button-height: 28px;
+  width: 100%;
+  font-size: var(--text-small);
+}
+.date-picker-dialog .rdp-months,
+.date-picker-dialog .rdp-month {
+  width: 100%;
+  max-width: none;
+}
+.date-picker-dialog .rdp-month_grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+.date-picker-dialog .rdp-day,
+.date-picker-dialog .rdp-weekday {
+  padding: 0;
+  border: 0;
+  text-align: center;
+  background: transparent;
+}
+.date-picker-dialog .rdp-weekday {
+  height: 26px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.date-picker-dialog .rdp-day_button {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 44px;
+  padding: 4px 1px;
+}
+.date-picker-dialog .rdp-weekday:first-child,
+.date-picker-dialog [data-day-tone="holiday"] {
+  color: var(--calendar-holiday-text);
+}
+.date-picker-dialog .rdp-weekday:last-child,
+.date-picker-dialog [data-day-tone="saturday"] {
+  color: var(--calendar-saturday-text);
+}
+.date-picker-holiday {
+  font-size: 9px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.date-picker-dialog .rdp-day_button:not(:disabled):hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-readable);
+  transform: none;
+  box-shadow: none;
+}
+.date-picker-dialog .rdp-selected > .rdp-day_button {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-readable);
+  font-weight: 700;
+}
+.date-picker-dialog .rdp-day_button[data-day-tone="holiday"] {
+  color: var(--calendar-holiday-text);
+}
+.date-picker-dialog .rdp-day_button[data-day-tone="saturday"] {
+  color: var(--calendar-saturday-text);
+}
+/* 낮은 가로 화면도 모니터 전체 공간을 쓰며 달력의 조작 영역을 보존한다. */
+[data-compact-calendar="true"] .date-picker-dialog {
+  padding: 8px;
+}
+.modal-overlay-anchored [data-compact-calendar="true"] .modal-header {
+  padding: 4px 10px;
+}
+[data-compact-calendar="true"] .date-picker-dialog .rdp-weekday {
+  height: 20px;
+}
+[data-compact-calendar="true"] .rdp-day_button {
+  min-height: 30px;
+  padding: 1px;
+  font-size: var(--text-caption);
+}
+[data-compact-calendar="true"] .date-picker-holiday {
+  font-size: 8px;
+  line-height: 1;
+}
+.date-picker-dialog .rdp-today:not(.rdp-selected) > .rdp-day_button {
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-weight: 700;
+}
+.date-picker-dialog .rdp-dropdowns {
+  gap: 8px;
+  font-size: var(--text-small);
+}
+.date-picker-dialog .rdp-month_caption {
+  height: 32px;
+  margin-bottom: 4px;
+}
+.date-picker-dialog .rdp-dropdown_root {
+  padding: 5px 4px;
+  border-radius: 8px;
+}
+.date-picker-dialog .rdp-dropdown_root:hover {
+  background: var(--color-accent-soft);
+}
+.date-picker-dialog .rdp-dropdown {
+  color: var(--color-text);
+  background: var(--color-card-background);
+  min-height: 0;
+}
+.date-picker-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+.date-picker-actions .button {
+  min-height: 30px;
+  padding: 5px 12px;
+  font-size: var(--text-caption);
+}
+[data-compact-calendar="true"] .date-picker-actions {
+  margin-top: 4px;
+  padding-top: 6px;
+}
+.search-panel .search-controls {
+  --search-control-height: var(--field-control-height);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+.search-panel[data-search-has-keyword="true"] .search-controls,
+.search-panel[data-search-embedded="true"] .search-controls,
+.search-panel[data-search-has-filters="false"] .search-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+.search-panel .search-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+.search-panel .search-query {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+.search-panel .search-keyword {
+  flex: 1;
+  min-width: 0;
+}
+.search-panel .search-actions {
+  display: flex;
+  gap: 8px;
+}
+.search-panel .search-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.search-panel .search-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  flex: 1;
+  min-width: 0;
+  max-width: 492px;
+  gap: 12px;
+}
+.search-options-row > .search-actions {
+  margin-inline-start: auto;
+}
+.search-submit-compact {
+  flex: 0 0 auto;
+}
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .search-submit-compact {
+    width: var(--field-control-height);
+    min-width: var(--field-control-height);
+    padding-inline: 0;
+  }
+  .search-submit-compact > span {
+    display: none;
+  }
+}
+.search-options > .switch-field {
+  width: 100%;
+}
+/* 넓은 화면은 분류·검색어·실행을 같은 행에 놓고 작은 화면은 입력 순서대로 쌓는다. */
+@media (min-width: 1280px) and (not (any-pointer: coarse)) {
+  .search-panel .search-controls {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .search-panel .search-fields,
+  .search-panel .search-query {
+    display: contents;
+  }
+  .search-panel .search-fields > * {
+    flex: 0 1 auto;
+  }
+  .search-panel .search-date-field {
+    flex: 0 0 auto;
+    width: max-content;
+    max-width: 100%;
+  }
+  .search-panel .search-date-field::after {
+    content: attr(data-input-hint);
+    visibility: hidden;
+    grid-area: 1 / 1;
+    padding-inline: 12px 56px;
+    white-space: nowrap;
+    font: inherit;
+  }
+  .search-panel .search-date-field .date-input {
+    grid-area: 1 / 1;
+  }
+  .search-panel .search-keyword {
+    flex: 1 1 180px;
+  }
+  .search-panel .search-fields > .record-lookup {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+  .search-panel .search-fields > .erp-field:has(> select) {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+  .search-panel .search-fields > .erp-field:has(> .hinted-input) {
+    flex: 0 0 auto;
+    min-width: min(100%, 190px);
+  }
+  .search-panel .search-fields select {
+    width: max-content;
+    max-width: 100%;
+  }
+  .search-panel .record-select-row .erp-field {
+    flex: 0 1 auto;
+  }
+  .search-panel .search-actions {
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .search-panel .search-controls,
+  .search-panel .search-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search-panel .search-query {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-panel .search-actions > button {
+    flex: 1;
+  }
+  .search-panel .search-options-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-panel .search-options {
+    max-width: none;
+  }
+  .search-options-row > .search-actions {
+    margin-inline-start: 0;
+  }
+}
+.search-panel :is(.search-fields, .search-query) :is(input, select, .button) {
+  min-height: var(--search-control-height);
+  height: var(--search-control-height);
+  box-sizing: border-box;
+  margin: 0;
+}
+.search-panel .search-submit-button {
+  justify-content: center;
+  white-space: nowrap;
+}
+.search-quick-ranges > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: var(--field-control-height);
+  padding: 6px var(--button-padding-inline);
+  font-size: var(--text-small);
+}
+.erp-field > label {
+  font-weight: 600;
+}
+.erp-field .date-input > input {
+  padding-right: 44px;
+}
+.modal-overlay.modal-overlay-anchored {
+  background: transparent;
+  padding: 8px;
+  display: block;
+}
+.modal-overlay-anchored > .modal-panel {
+  position: absolute;
+  max-width: calc(100% - 16px);
+}
+.modal-overlay-anchored .modal-header {
+  padding: 10px 14px;
+}
+.modal-overlay-anchored .modal-header h2 {
+  font-size: var(--text-body);
+}
+.date-time-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.date-time-input > .search-date-field {
+  flex: 1 1 220px;
+}
+.date-time-input > .erp-field:not(.search-date-field) {
+  flex: 1.25 1 220px;
+}
+@media (max-width: 767px) {
+  .date-time-input > .erp-field {
+    flex-basis: 100%;
+  }
+}
+@container forest-search-panel (max-width: 480px) {
+  .search-panel .search-controls {
+    --search-control-height: var(--field-touch-height);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search-panel .search-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search-panel .search-query {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-panel .search-actions > button {
+    flex: 1;
+  }
+}
+.search-panel[data-search-has-keyword="true"] .search-query {
+  flex-direction: row;
+  align-items: stretch;
+}
+.search-panel[data-search-has-keyword="true"] .search-query .search-actions > button {
+  flex: 0 0 auto;
+}

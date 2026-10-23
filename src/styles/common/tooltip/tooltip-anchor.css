@@ -1,0 +1,12 @@
+/**
+ * @file vastForest-erp/src/styles/common/tooltip/tooltip-anchor.css
+ * 역할: 공통 영역의 공통 풍선말 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: tooltip-anchor 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+/* 비활성 버튼의 실행은 막고 마우스/키보드 기능 안내만 공통 표시기로 전달한다. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-tooltip {
+    transition: none;
+  }
+}

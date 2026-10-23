@@ -1,0 +1,224 @@
+/** 경로: src/styles/admin/configuration.css. 역할: 코드·메뉴 계층의 공통 PC/태블릿/모바일 배치. 색상·테두리는 기존 공통 토큰을 사용하며 작은 화면에서 작업 버튼을 아래로 배치한다. */
+.configuration-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.configuration-heading h2 {
+  margin: 0 0 6px;
+}
+.configuration-heading small {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.configuration-tree {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+/* 들여쓰기는 행 안의 내용에만 적용해 대·중·소 분류의 구분선 끝을 맞춘다. */
+.configuration-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--color-border);
+  min-width: 0;
+  padding: 8px 0;
+  padding-inline-start: calc(var(--configuration-depth, 0) * 18px);
+}
+.configuration-grip {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+.configuration-tree-select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  padding: 10px 8px;
+  border-radius: var(--radius-field);
+  overflow-wrap: anywhere;
+}
+.configuration-tree-select:hover,
+.configuration-tree-select:focus-visible {
+  background: var(--color-accent-soft);
+}
+.configuration-tree-select small,
+.configuration-tree-select > span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.configuration-tree-select strong {
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+.configuration-tree-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.configuration-tree-label svg { flex: 0 0 auto; }
+.configuration-row-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 44px;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+.configuration-row-actions .icon-button {
+  width: 44px;
+  height: 44px;
+}
+.configuration-role-list {
+  display: grid;
+  gap: 12px;
+}
+.configuration-menu-root-default { display: grid; gap: 8px; }
+.configuration-menu-root-default > article:not(:first-child) { margin-inline-start: 16px; }
+.configuration-role-list article {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr) minmax(160px, auto);
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-panel-background);
+}
+.configuration-role-list span {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.configuration-permission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.configuration-user-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+.configuration-user-card { min-width: 0; }
+.search-panel.configuration-user-search .search-fields > .erp-field:first-child { flex: 0 0 auto; width: max-content; max-width: 100%; }
+.search-panel.configuration-user-search .search-fields select { width: 100%; }
+.search-panel.configuration-user-search .search-fields > .erp-field:first-child select { width: max-content; max-width: 100%; }
+.configuration-permission-modal .erp-help { margin: 0 0 16px; }
+.configuration-user-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.configuration-user-identity { display: flex; align-items: center; min-width: 0; gap: 10px; }
+.configuration-user-identity .dong-author-avatar { width: 40px; height: 40px; }
+.configuration-user-heading strong { min-width: 0; overflow-wrap: anywhere; }
+.configuration-user-heading > span { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--text-caption); }
+.configuration-user-body { display: grid; gap: 8px; padding-block-start: 14px; }
+.configuration-user-body p { margin: 0; }
+.configuration-user-body small { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.configuration-user-body .button { justify-self: end; }
+.dong-collector-detail { min-width: 0; }
+.modal-panel:has(.dong-collector-detail) > .modal-header h2 { overflow-wrap: anywhere; padding-inline-end: 12px; }
+.dong-collector-detail > .erp-card { min-width: 0; }
+.dong-collector-region-list,
+.dong-collector-menu-list { display: grid; gap: 12px; }
+.dong-collector-region-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.dong-collector-region-list .switch-field,
+.dong-collector-menu-list .switch-field { min-width: 0; }
+.configuration-nav-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.configuration-nav-heading > .nav-item {
+  flex: 1;
+  min-width: 0;
+}
+.configuration-nav-toggle[data-active-path="true"] {
+  color: var(--color-accent-readable);
+}
+.configuration-nav-chevron {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+.configuration-nav-toggle[aria-expanded="true"] .configuration-nav-chevron {
+  transform: rotate(90deg);
+}
+.configuration-nav-children {
+  display: grid;
+  gap: var(--workspace-menu-gap, 6px);
+  padding-inline-start: 10px;
+  margin-block-start: var(--workspace-menu-gap, 6px);
+}
+.configuration-nav-children[hidden] {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .admin-workspace[data-menu-collapsed="true"] .configuration-nav-children {
+    padding-inline-start: 0;
+  }
+  .admin-workspace[data-menu-collapsed="true"]
+    .configuration-nav-heading:has(> .icon-button) {
+    flex-wrap: wrap;
+  }
+  .admin-workspace[data-menu-collapsed="true"] .configuration-nav-chevron {
+    width: 12px;
+    margin-inline-start: 0;
+  }
+}
+@media (max-width: 600px) {
+  .configuration-user-search .search-fields > .erp-field:not(:first-child) { width: 100%; flex-basis: auto; }
+  .configuration-tree-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-inline-start: calc(var(--configuration-depth, 0) * 10px);
+  }
+  .configuration-grip {
+    display: none;
+  }
+  .configuration-row-actions {
+    justify-content: flex-end;
+    grid-auto-columns: 48px;
+  }
+  .configuration-row-actions .icon-button {
+    width: 48px;
+    height: 48px;
+  }
+  .configuration-role-list article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .configuration-menu-defaults .configuration-role-list article {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+  .configuration-menu-defaults .configuration-role-list article > strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .configuration-menu-defaults .configuration-role-list article > span {
+    white-space: nowrap;
+  }
+  .configuration-menu-defaults .configuration-role-list .selection-switch > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .configuration-role-list .button {
+    justify-self: start;
+  }
+}

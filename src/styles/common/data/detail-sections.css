@@ -1,0 +1,182 @@
+/** 경로: src/styles/common/data/detail-sections.css. 역할: 상세 카드·제목/버튼 간격·금액 의미색의 공통 기준. 기존 스크롤 본문과 읽기/인쇄 데이터를 보존한다. */
+.detail-section,
+.draft-recovery,
+[data-detail-view="true"] .detail-fields,
+[data-detail-view="true"]
+  > :is(.modal-body, .document-viewer-body, .log-detail-body)
+  > :is(
+    section:not(.document-viewer-body),
+    .erp-rich-content,
+    article:not(.document-sheet),
+    p:not(.erp-error, .form-hint, .erp-help)
+  ) {
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card-background);
+  box-shadow: var(--shadow-surface);
+  min-width: 0;
+  margin-block: var(--content-block-gap);
+}
+.detail-section > h3 {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-card);
+  line-height: 1.5;
+}
+.detail-section-content {
+  padding-top: 16px;
+  min-width: 0;
+}
+.detail-section-content > :first-child {
+  margin-top: 0;
+}
+.detail-section-content > :last-child {
+  margin-bottom: 0;
+}
+[data-detail-view="true"] .detail-section .detail-fields {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  background: transparent;
+}
+/* 공통 등록/수정 폼의 입력 표면과 작업 영역. 저장·검증·초안 계약은 그대로 사용한다. */
+.erp-editor-form {
+  background: var(--color-panel-background);
+}
+.erp-editor-form > .erp-form-fields {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card-background);
+  box-shadow: var(--shadow-surface);
+  gap: var(--content-block-gap);
+}
+.erp-editor-form > .erp-form-fields:has(> .detail-section) {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.erp-form-fields > .detail-section {
+  margin: 0;
+}
+.erp-form-fields > section:not(.detail-section) {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+.erp-form-fields h3 {
+  font-size: var(--text-card);
+  line-height: 1.5;
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+.erp-editor-form > .erp-form-actions {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card-background);
+}
+.erp-editor-form .erp-form-grid {
+  align-items: start;
+}
+.erp-editor-form
+  :is(.detail-section-content, .erp-form-fields)
+  > .erp-help
+  + :is(.erp-field, .erp-form-grid, .record-lookup) {
+  margin-top: 12px;
+}
+[data-detail-view="true"]
+  > :is(.modal-body, .document-viewer-body, .log-detail-body) {
+  background: var(--color-panel-background);
+}
+[data-detail-view="true"] .detail-fields .detail-field {
+  background: var(--color-detail-background);
+  box-shadow: none;
+}
+[data-detail-view="true"] .document-sheet {
+  --document-paper: var(--color-card-background);
+  --document-ink: var(--color-text);
+  --document-rule: var(--color-border);
+}
+.document-parties > .detail-section {
+  margin: 0;
+}
+[data-amount="supply"] {
+  --amount-tone: var(--amount-supply);
+}
+[data-amount="tax"] {
+  --amount-tone: var(--amount-tax);
+}
+[data-amount="total"] {
+  --amount-tone: var(--amount-total);
+}
+.summary-card[data-amount] {
+  --summary-tone: var(--amount-tone);
+}
+.summary-card[data-amount] .summary-card-value,
+td[data-amount] {
+  color: var(--amount-tone);
+  font-weight: 700;
+}
+.summary-card[data-amount="total"] {
+  background: color-mix(
+    in srgb,
+    var(--amount-tone) 9%,
+    var(--color-card-background)
+  );
+}
+.summary-card[data-amount="total"] .summary-card-value {
+  font-weight: 800;
+}
+.money-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+[data-detail-view="true"] .document-totals > div {
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-detail-header);
+}
+[data-detail-view="true"] .document-totals dd {
+  font-size: var(--text-section);
+  color: var(--color-accent-readable);
+}
+[data-detail-view="true"]
+  :is(.workforce-section, .detail-section)
+  > .erp-help
+  + :is(.record-list, .erp-field, .workforce-note) {
+  margin-top: var(--content-block-gap);
+}
+@media (max-width: 767px) {
+  .money-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detail-section,
+  [data-detail-view="true"] .detail-fields {
+    padding: 14px;
+  }
+  .erp-editor-form > .erp-form-fields {
+    padding: 14px;
+  }
+  .erp-editor-form > .erp-form-actions {
+    padding: 12px;
+  }
+}
+@media print {
+  .detail-section {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .money-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  td[data-amount],
+  .summary-card[data-amount] .summary-card-value {
+    color: var(--document-ink);
+  }
+}

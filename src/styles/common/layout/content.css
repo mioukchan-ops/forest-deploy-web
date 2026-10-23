@@ -1,0 +1,51 @@
+/**
+ * @file vastForest-erp/src/styles/common/layout/content.css
+ * 역할: 공통 영역의 화면 배치 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: content 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+/* 스크롤 레일 위치는 workspace-adapter.css의 공통 UI 연결에서 관리한다. */
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+.page-heading > div > p:not(.eyebrow) {
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+  margin-top: 9px;
+  max-width: 670px;
+}
+.page-heading h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.35;
+}
+.page-heading > div {
+  /* 제목이 글자 너비로만 줄어들지 않고 본문의 남은 폭을 모두 사용한다. */
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+.page-heading h1 > span:last-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.page-title-icon {
+  display: inline-flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border: 1px solid var(--color-table-header-rule);
+  border-radius: var(--radius-field);
+  background: var(--color-table-header);
+  color: var(--color-accent-readable);
+}
+.page-heading > .button {
+  margin-top: 18px;
+}

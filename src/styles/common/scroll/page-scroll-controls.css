@@ -1,0 +1,131 @@
+/**
+ * @file vastForest-erp/src/styles/common/scroll/page-scroll-controls.css
+ * 역할: 모니터 안 위/아래 화살표 버튼의 공통 디자인이다.
+ * 입력: 의미별 테마 토큰과 훅의 위치. 출력: 본문 너비를 차지하지 않는 나무 로고·이동 버튼.
+ * 실패·수정 주의: fixed 기준은 monitor-screen의 contain이며 대화상자보다 낮은 층을 유지한다.
+ * 공통 원본: 이 파일은 Vast Forest 사용자/관리자 전용이다. 다른 서비스와 동기화하지 않는다.
+ */
+/* 감소된 모션의 전역 duration 설정도 패딩 전환을 만들지 않게 하여 측정값 누적을 막는다. */
+[data-page-scroll],
+[data-monitor-scroll] {
+  transition-property: color, background-color, border-color;
+}
+[data-page-scroll],
+.monitor-scroll-area,
+.modal-body,
+.document-viewer-body,
+.log-detail-body,
+.erp-editor-form,
+.monitor-portal-root [data-slot="dialog-content"],
+.monitor-portal-root [data-slot="sheet-content"] {
+  scrollbar-width: none;
+}
+:is([data-page-scroll], .monitor-scroll-area, .modal-body, .document-viewer-body, .log-detail-body, .erp-editor-form, .monitor-portal-root [data-slot="dialog-content"], .monitor-portal-root [data-slot="sheet-content"])::-webkit-scrollbar {
+  display: none;
+}
+/* 레일용 패딩을 만들지 않는다. 본문은 원래 여백을 사용하고 도구만 위에 겹친다. */
+.page-scroll-controls {
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  gap: 6px;
+  box-sizing: border-box;
+  width: calc(var(--scroll-controls-width, 40px) + 8px);
+  padding-inline: 5px 3px;
+  justify-items: center;
+  pointer-events: none;
+}
+.page-scroll-logo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  color: var(--primary, var(--primary-readable));
+  pointer-events: none;
+  /* 본문 스크롤 진행률을 그대로 사용한다. 별도 transition은 앞서 이동하거나 뒤처지게 한다. */
+  transform: translateY(
+    calc(var(--scroll-logo-shift, 0px) * (1 - var(--scroll-logo-progress, 1)))
+  );
+}
+.page-scroll-brand {
+  display: block;
+  width: var(--scroll-controls-logo-size);
+  height: var(--scroll-controls-logo-size);
+  background-color: currentColor;
+  mask: url("/brand/vastForest/scroll-tree.svg") center / contain no-repeat;
+}
+.page-scroll-button {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: var(--scroll-controls-width, 40px);
+  height: var(--scroll-to-top-size, 38px);
+  border: 1px solid var(--border);
+  border-radius: var(--form-control-radius, 12px);
+  background: var(--card);
+  color: var(--primary-readable);
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--foreground) 15%, transparent);
+  cursor: pointer;
+}
+.page-scroll-button svg {
+  width: 15px;
+  height: 15px;
+}
+.page-scroll-controls[hidden] {
+  display: none;
+}
+/* 홈페이지의 마우스 안내를 ERP 본문 좌표에 연결한다. 휠·터치·버튼 입력은 통과한다. */
+.page-scroll-guide {
+  position: fixed;
+  z-index: 29;
+  transform: translateX(-50%);
+  color: var(--color-accent-readable);
+  line-height: 0;
+  pointer-events: none;
+}
+.page-scroll-finger,
+.page-scroll-wheel {
+  animation: page-scroll-wheel-turn 1.8s ease-in-out infinite;
+}
+.page-scroll-wheel {
+  animation-delay: 100ms;
+}
+@keyframes page-scroll-wheel-turn {
+  0%,
+  25%,
+  100% {
+    transform: translateY(0);
+  }
+  55% {
+    transform: translateY(3px);
+  }
+}
+.monitor-screen:has(
+    .admin-workspace.menu-open,
+    .admin-workspace.tasks-open
+  )
+  .page-scroll-guide {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-scroll-finger,
+  .page-scroll-wheel {
+    animation: none;
+  }
+}
+.page-scroll-button:not(:disabled):hover {
+  background: var(--accent);
+}
+.page-scroll-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.page-scroll-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media print {
+  .page-scroll-controls,
+  .page-scroll-guide {
+    display: none;
+  }
+}

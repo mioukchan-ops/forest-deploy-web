@@ -1,0 +1,60 @@
+/** 경로: src/styles/common/forms/select-menu.css. 역할: 공통 네이티브 선택 목록의 테마·둥근 모서리·선택 표시. 입력: select/option과 테마 토큰. 출력: 지원 브라우저의 상위 레이어 목록. 미지원 브라우저는 OS 선택기와 키보드/폼 검증을 유지한다. */
+@supports (appearance: base-select) {
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select:not([multiple], [size]),
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select:not([multiple], [size])::picker(select) {
+    appearance: base-select;
+  }
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select:not([multiple], [size]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select::picker(select) {
+    margin: 0;
+    inset-block-start: calc(anchor(bottom) + 6px);
+    inset-block-end: auto;
+    position-try-fallbacks: none;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-card-background);
+    color: var(--color-text);
+    box-shadow: var(--shadow-surface);
+    max-height: min(320px, var(--select-space-below, 60dvh));
+    max-width: calc(100vw - 24px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select::picker-icon {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+  }
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select option {
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select option:is(:hover, :focus-visible, :checked) {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-readable);
+  }
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select option:disabled {
+    color: var(--color-text-muted);
+    opacity: 0.6;
+  }
+  :is(.erp-field, .auth-field, .editor-native-select-field, .login-native-select-field) select option::checkmark {
+    color: var(--color-accent-readable);
+  }
+}
+:is(.erp-field, .auth-field):not(.editor-native-select-field, .login-native-select-field) select:not([multiple], [size]):focus {
+  box-sizing: border-box;
+  border: 2px solid var(--color-focus);
+  outline: none;
+}

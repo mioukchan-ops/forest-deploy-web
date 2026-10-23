@@ -1,0 +1,204 @@
+/**
+ * @file vastForest-erp/src/styles/common/branding/forest-animation.css
+ * 역할: 로그인 배경에 사용하는 숲의 깊이·반응형 구도·마지막 회사명을 표시한다.
+ * 입력: 숲 컴포넌트·공통 공개 테마 토큰. 출력: 라이트/다크에 맞는 애니메이션 장면.
+ * 실패·수정 주의: 나무의 뿌리가 변형 기준이다. 색상은 design-tokens.css, 시간·밀도는 forest-animation-settings.ts에서 관리한다.
+ */
+.forest-animation {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 600px;
+  height: min(660px, 70cqh);
+  max-width: 1300px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--public-radius-large);
+  background: var(--forest-sky);
+  isolation: isolate;
+}
+.forest-animation-heading {
+  position: absolute;
+  z-index: 1;
+  inset: 40px 24px auto;
+  text-align: center;
+  opacity: 0;
+}
+.forest-animation .eyebrow {
+  color: var(--forest-caption);
+  margin-bottom: 16px;
+  font-size: 10px;
+  letter-spacing: 2.5px;
+}
+/* 움직이는 나무·구름 위에서도 작은 안내를 읽도록 장면 전용 대비를 사용한다. */
+.forest-animation .eyebrow,
+.forest-animation .forest-animation-description,
+.forest-animation .forest-animation-signature {
+  color: var(--forest-caption);
+  text-shadow: 0 1px 2px var(--forest-caption-halo);
+}
+.forest-animation h1 {
+  color: var(--color-text);
+  margin: 0;
+  font-size: clamp(29px, 3.7cqw, 46px);
+  letter-spacing: -1.8px;
+  font-weight: 600;
+  line-height: 1.38;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+.forest-animation-description {
+  margin: 20px 0 0;
+  color: var(--forest-caption);
+  font-size: 13px;
+  line-height: 1.85;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+.forest-animation-wordmark {
+  position: absolute;
+  z-index: 2;
+  inset: 80px 16px auto;
+  text-align: center;
+  transform-origin: 50% 60%;
+  pointer-events: none;
+}
+.forest-animation-brand {
+  margin: 0;
+  color: var(--forest-wordmark);
+  font-size: clamp(48px, 8cqw, 100px);
+  font-weight: 550;
+  line-height: 1.1;
+  letter-spacing: -5px;
+}
+.forest-animation-signature {
+  color: var(--forest-caption);
+  font-size: 15px;
+  letter-spacing: 1px;
+  margin: 26px 0 0;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+.forest-animation-landscape {
+  position: absolute;
+  bottom: -12px;
+  inset-inline: 0;
+}
+.forest-animation-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 470px;
+  overflow: visible;
+}
+.forest-animation-rain,
+.forest-rain-cloud,
+.forest-animation-seed {
+  opacity: 0;
+}
+.forest-animation-light {
+  opacity: 1;
+}
+.forest-light-glow {
+  opacity: 0.5;
+}
+.forest-night-sky {
+  opacity: var(--forest-stars-opacity);
+  pointer-events: none;
+  transition: opacity 700ms ease;
+}
+.forest-sun-body {
+  opacity: var(--forest-sun-opacity);
+}
+.forest-moon-body {
+  opacity: var(--forest-stars-opacity);
+}
+.forest-light-beams {
+  opacity: var(--forest-beam-opacity);
+}
+@media (prefers-reduced-motion: reduce) {
+  .forest-night-sky {
+    transition: none;
+  }
+}
+.forest-tree-tone-0 {
+  --tree-light: var(--forest-leaf-light);
+  --tree-mid: var(--forest-leaf-mid);
+  --tree-dark: var(--forest-leaf-dark);
+}
+.forest-tree-tone-1 {
+  --tree-light: var(--forest-sage-light);
+  --tree-mid: var(--forest-sage-mid);
+  --tree-dark: var(--forest-sage-dark);
+}
+.forest-tree-tone-2 {
+  --tree-light: var(--forest-pine-light);
+  --tree-mid: var(--forest-pine-mid);
+  --tree-dark: var(--forest-pine-dark);
+}
+/* 메인 숲은 슬라이드 너비를 모두 사용한다. SVG를 고정 높이로 줄이지 않는다. */
+@media (max-width: 800px) {
+  .forest-animation {
+    min-height: 550px;
+  }
+  .forest-animation-scene {
+    width: 155%;
+    max-width: none;
+    margin-left: -27.5%;
+  }
+}
+@media (max-width: 500px) {
+  .forest-animation {
+    min-height: 505px;
+    height: 66cqh;
+  }
+  .forest-animation-heading {
+    inset: 35px 14px auto;
+  }
+  .forest-animation h1 {
+    font-size: 27px;
+    letter-spacing: -1px;
+  }
+  .forest-animation-description {
+    font-size: 11px;
+  }
+  .forest-animation-wordmark {
+    top: 92px;
+  }
+  .forest-animation-brand {
+    font-size: clamp(38px, 10cqw, 54px);
+    letter-spacing: -2.4px;
+  }
+  .forest-animation-signature {
+    font-size: 12px;
+    letter-spacing: 0;
+    margin-top: 20px;
+  }
+  .forest-animation-scene {
+    width: 225%;
+    margin-left: -62.5%;
+  }
+  /* 넓은 풍경을 잘라 보여도 해·달과 주변 구름은 휴대폰 화면 안에 남긴다. */
+  .forest-celestial-position {
+    transform: translateX(100px);
+  }
+}
+/* 동작 줄이기는 비·성장·원근 이동 없이 완성된 숲과 회사명을 표시한다. */
+@media (prefers-reduced-motion: reduce) {
+  [data-forest-tree],
+  [data-forest-mountain],
+  [data-forest-river],
+  [data-forest-river-reveal],
+  [data-forest-rock],
+  [data-forest-brand] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  [data-forest-intro],
+  [data-forest-rain],
+  [data-forest-rain-cloud],
+  [data-forest-seed] {
+    opacity: 0 !important;
+  }
+}

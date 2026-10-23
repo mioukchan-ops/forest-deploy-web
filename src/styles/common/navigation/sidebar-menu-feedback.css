@@ -1,0 +1,55 @@
+/**
+ * @file vastForest-erp/src/styles/common/navigation/sidebar-menu-feedback.css
+ * 역할: 양쪽 메뉴의 글자·아이콘 뒤집기와 테마 말풍선 모양을 공통으로 표시한다.
+ * 입력: 고정 메뉴 클래스·포털 좌표·동작 줄이기 설정. 출력: 클릭 범위를 유지하는 시각적 반응.
+ * 실패·수정 주의: 화살표의 펼침 상태와 프로필 사진 확대는 보존한다. 색상과 속도는 공통 토큰을 쓴다.
+ */
+/* 실제 관리자와 관리자 템플릿이 같은 테마 호버·선택·키보드 표시를 공유한다. */
+.admin-workspace
+  .sidebar-menu-control:is(
+    :hover,
+    :focus-visible,
+    [aria-current="page"],
+    .active,
+    [aria-expanded="true"]
+  ):not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.admin-workspace .sidebar-menu-control:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.sidebar-menu-control > .lucide:first-child,
+.sidebar-menu-control > .avatar > .lucide {
+  transform-origin: center;
+  transition:
+    transform var(--menu-flip-duration) cubic-bezier(0.2, 0.65, 0.25, 1),
+    scale var(--interactive-hover-duration) ease;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .sidebar-menu-control:hover > .lucide:first-child,
+  .sidebar-menu-control:hover > .avatar > .lucide {
+    transform: perspective(320px) rotateX(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-menu-control:focus-visible > .lucide:first-child,
+  .sidebar-menu-control:focus-visible > .avatar > .lucide {
+    transform: perspective(320px) rotateX(360deg);
+  }
+}
+.sidebar-menu-tooltip {
+  position: absolute;
+  opacity: 0;
+}
+.sidebar-menu-tooltip[data-ready="true"] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-menu-control > .lucide:first-child,
+  .sidebar-menu-control > .avatar > .lucide,
+  .sidebar-menu-tooltip {
+    transition: none;
+  }
+}

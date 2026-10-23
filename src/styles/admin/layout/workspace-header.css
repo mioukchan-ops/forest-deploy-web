@@ -1,0 +1,12 @@
+/**
+ * @file vastForest-erp/src/styles/admin/layout/workspace-header.css
+ * 역할: 회사 관리자 헤더의 밝기·개인설정·알림 도구 간격을 관리한다.
+ * 입력: 회사 내부 헤더 클래스와 토큰. 출력: 일정한 조작 간격.
+ * 실패·수정 주의: 에듀 원본을 참조하지 않으며 업무 버튼과 홈페이지 배치는 바꾸지 않는다.
+ */
+:root {
+  --workspace-header-action-gap: 8px;
+}
+.topbar-actions {
+  gap: var(--workspace-header-action-gap);
+}

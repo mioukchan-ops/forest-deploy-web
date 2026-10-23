@@ -1,0 +1,142 @@
+/**
+ * @file vastForest-erp/src/styles/common/feedback/feedback-card.css
+ * 역할: 사용자·관리자 공통 알림과 확인 요청에 같은 카드 디자인을 제공한다.
+ * 입력: 카드 상태·공통 테마 토큰. 출력: 반응형 알림·버튼·디자인 비교 화면.
+ * 실패·수정 주의: 실제 색상은 design-tokens.css에서 관리한다. 모니터 밖에 고정하지 않는다.
+ */
+.feedback-card {
+  --feedback-color: var(--color-accent-readable);
+  --feedback-background: var(--color-accent-soft);
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--feedback-card-radius);
+  background: var(--color-card-background);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+.feedback-card[data-feedback-tone="error"] {
+  --feedback-color: var(--color-danger-text);
+  --feedback-background: var(--color-danger-background);
+}
+.feedback-card[data-feedback-tone="success"] {
+  --feedback-color: var(--color-success-text);
+  --feedback-background: var(--color-success-background);
+}
+.feedback-card[data-feedback-tone="warning"] {
+  --feedback-color: var(--feedback-warning-text);
+  --feedback-background: var(--feedback-warning-background);
+}
+.feedback-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 24px;
+}
+.feedback-card-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  background: var(--feedback-background);
+  color: var(--feedback-color);
+}
+.feedback-card-content {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.feedback-card .feedback-card-content h2 {
+  margin: 0;
+  font-size: var(--text-card);
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: -0.3px;
+}
+.feedback-card .feedback-card-content p {
+  margin: 7px 0 0;
+  font-size: var(--text-small);
+  line-height: 1.7;
+  color: var(--color-text-muted);
+}
+.feedback-card-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: -4px -8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  background: transparent;
+}
+.feedback-card-close:hover,
+.feedback-card-close:focus-visible {
+  color: var(--color-text);
+  background: var(--color-panel-background);
+}
+.feedback-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 24px 22px;
+}
+.feedback-card-actions .button {
+  min-height: 38px;
+  padding: 9px 20px;
+  font-size: var(--text-small);
+}
+.modal-panel.modal-feedback {
+  width: 460px;
+  border: 0;
+  border-radius: var(--feedback-card-radius);
+  background: transparent;
+  box-shadow: none;
+  overflow-y: auto;
+}
+.notice > .feedback-card,
+.modal-feedback > .feedback-card {
+  animation: feedback-appear var(--feedback-entry-duration) ease-out both;
+}
+@keyframes feedback-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (max-width: 720px) {
+  .feedback-card-main {
+    gap: 12px;
+    padding: 20px 18px;
+  }
+  .feedback-card-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+  }
+  .feedback-card .feedback-card-content h2 {
+    font-size: var(--text-card);
+  }
+  .feedback-card-actions {
+    padding: 0 18px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice > .feedback-card,
+  .modal-feedback > .feedback-card {
+    animation: none;
+  }
+}

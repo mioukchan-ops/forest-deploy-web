@@ -1,0 +1,111 @@
+/**
+ * @file vastForest-erp/src/styles/common/forms/switch-field.css
+ * 역할: 모든 단일 설정을 입력 박스 안의 스위치로 통일하고 켜짐/꺼짐·초점·비활성 모양을 공유한다.
+ * 입력: 네이티브 input의 checked/disabled/focus-visible. 출력: 개인 팔레트를 따르는 스위치.
+ * 실패·수정 주의: 상태를 색상뿐 아니라 손잡이 위치로 구별하고 입력 요소를 접근성 트리에서 숨기지 않는다.
+ */
+label.switch-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  min-height: var(--field-control-height);
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+  color: var(--color-text);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+label.switch-field > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+label.switch-field:has(input:focus-visible) {
+  border-color: var(--color-focus);
+}
+label.switch-field:has(input:disabled) {
+  cursor: not-allowed;
+}
+label.switch-field.selection-switch {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.switch-control {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 42px;
+  height: 26px;
+}
+.switch-field small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.switch-control input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switch-track {
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  border: 1px solid var(--color-text-muted);
+  background: var(--color-border);
+  transition: background 0.15s;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-card-background);
+  transition: transform 0.15s;
+}
+.switch-control input:checked + .switch-track {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.switch-control input:checked + .switch-track::after {
+  transform: translateX(16px);
+  background: var(--color-on-accent);
+}
+.switch-control input:focus-visible + .switch-track {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.switch-control input:disabled {
+  cursor: not-allowed;
+}
+.switch-control input:disabled + .switch-track {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch-track,
+  .switch-track::after {
+    transition: none;
+  }
+}

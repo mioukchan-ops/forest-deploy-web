@@ -1,0 +1,127 @@
+/**
+ * @file vastForest-erp/src/styles/admin/layout/shell.css
+ * 역할: 관리자 영역의 화면 배치 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: shell 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+.admin-workspace {
+  display: grid;
+  --navigation-expanded-width: 220px;
+  --tasks-expanded-width: 272px;
+  grid-template-columns:
+    var(--navigation-width, var(--navigation-expanded-width))
+    minmax(0, 1fr) var(--tasks-width, var(--tasks-expanded-width));
+  height: 100cqh;
+  min-height: 0;
+  background: var(--color-page-background);
+}
+/* 양쪽 사이드바는 팔레트·라이트/다크·사용자 색상을 같은 배경 토큰으로 표시한다. */
+.navigation-sidebar,
+.task-sidebar {
+  background: var(--color-panel-background);
+}
+.navigation-sidebar {
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 26px 14px 18px;
+}
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 9px 28px;
+}
+.admin-brand > img {
+  width: var(--sidebar-identity-image-width);
+  height: var(--sidebar-identity-image-height);
+  object-fit: contain;
+  border-radius: var(--radius-field);
+}
+.admin-brand strong {
+  font-size: var(--text-section);
+  letter-spacing: -0.6px;
+}
+.admin-brand small {
+  display: block;
+  font-size: 9px;
+  color: var(--color-text-muted);
+  margin-top: 5px;
+  letter-spacing: 1px;
+}
+.admin-navigation {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--color-text-muted);
+  border-radius: var(--radius-field);
+  font-size: var(--text-small);
+  min-height: 42px;
+}
+.nav-item.active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-readable);
+  font-weight: 700;
+}
+.nav-item:hover {
+  background: var(--color-panel-background);
+  color: var(--color-accent-readable);
+}
+.nav-item.active:hover {
+  background: var(--color-accent-soft);
+}
+.nav-item span {
+  overflow-wrap: anywhere;
+}
+.navigation-footer {
+  margin-top: 14px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 10px;
+}
+.navigation-footer > .nav-item {
+  width: 100%;
+}
+.workspace-center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.workspace-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  height: 64px;
+  min-height: 64px;
+  background: var(--color-card-background);
+  padding: 0 30px;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+}
+.workspace-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 32px 30px;
+}

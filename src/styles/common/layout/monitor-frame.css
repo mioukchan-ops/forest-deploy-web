@@ -1,0 +1,423 @@
+/**
+ * @file vastForest-erp/src/styles/common/layout/monitor-frame.css
+ * 역할: 모니터 본체·원본 받침대·회사 로고·내부 스크롤과 팝업 경계를 배치한다.
+ * 입력: 공통 프레임의 class/data 속성, 디자인 토큰, 실제 모니터 안쪽 크기.
+ * 출력: 반응형 모니터 화면. 휴대폰 인증 화면은 장식을 숨기고 업무 화면은 전원만 표시한다.
+ * 실패·수정 주의: 화면 전체 scale 축소나 body 팝업을 사용하지 않는다. 색상은 design-tokens.css에서 관리한다.
+ */
+/* 화면 밖 스크롤 대신 내부 업무 영역의 스크롤만 사용한다. */
+body {
+  overflow: hidden;
+}
+.monitor-stage {
+  /* 일반 Chrome 창의 표시 영역 네 변에 고정한다. F11이나 본문 높이에 의존하지 않는다. */
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  background: var(--monitor-desk);
+}
+/* 본체 폭과 별개로 받침대 높이를 제한하여 실제 업무 영역을 충분히 남긴다. */
+.monitor-device {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.monitor-bezel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: var(--monitor-bezel-top) var(--monitor-bezel-width)
+    var(--monitor-control-height);
+  border: 1.5px solid var(--monitor-edge);
+  border-radius: var(--monitor-radius) var(--monitor-radius) 0 0;
+  background: var(--monitor-bezel);
+  box-shadow: var(--monitor-shadow);
+}
+.monitor-camera {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--monitor-camera);
+  box-shadow: 0 0 0 2px var(--monitor-camera-ring);
+}
+/* size 컨테이너는 브라우저 전체 대신 실제 화면 폭/높이를 기준으로 배치한다. */
+.monitor-screen {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--monitor-screen-radius);
+  background: var(--monitor-screen-off);
+  contain: layout paint;
+  container: monitor / size;
+  isolation: isolate;
+}
+/* 실제 업무 자식을 유지한 채 표시·포커스만 차단하므로 전원을 켜면 작성 내용이 돌아온다. */
+.monitor-power-surface {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  background: var(--background);
+}
+[data-monitor-power-phase="closing"] .monitor-power-surface {
+  pointer-events: none;
+  transform-origin: center;
+  animation: monitor-power-down var(--monitor-shutdown-duration) ease-in
+    forwards;
+}
+[data-monitor-power-phase="off"] .monitor-power-surface {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* 업무 화면을 중앙으로 접어 끄며, 밝은 섬광 없이 종료한다. */
+@keyframes monitor-power-down {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1, 0.015);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(0, 0.015);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-monitor-power-phase="closing"] .monitor-power-surface {
+    animation-duration: var(--monitor-shutdown-reduced-duration);
+  }
+}
+.monitor-power-off-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--monitor-control-text);
+  background: var(--monitor-screen-off);
+}
+.monitor-power-off-screen > svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.monitor-power-off-screen h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.monitor-power-off-screen p {
+  max-width: 28rem;
+  color: var(--monitor-control-muted);
+}
+.monitor-restore-button {
+  min-height: 44px;
+  padding: 0.65rem 1.5rem;
+  border: 1px solid var(--monitor-button-edge);
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+.monitor-restore-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.monitor-view-button:disabled {
+  cursor: wait;
+}
+.monitor-scroll-area {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: auto;
+}
+/* 기존 페이지의 전체 화면 최소 높이를 모니터 안쪽 높이로 바꾼다. */
+.monitor-portal-root {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+.monitor-portal-root > * {
+  pointer-events: auto;
+}
+.monitor-portal-root [data-slot="dialog-content"] {
+  width: calc(100% - 2rem);
+  max-height: calc(100cqh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.monitor-portal-root [data-slot="sheet-content"] {
+  max-width: calc(100cqw - 1rem);
+  max-height: 100cqh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* 긴 메뉴도 마지막 로그아웃 버튼까지 내부에서 접근한다. */
+.admin-desktop-sidebar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.monitor-controls {
+  /* 내용이 길어져도 하단 하드웨어 버튼을 본체 밖으로 밀어내지 않는다. */
+  position: absolute;
+  bottom: 0;
+  inset-inline: var(--monitor-bezel-width);
+  height: var(--monitor-control-height);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  color: var(--monitor-control-muted);
+  /* 프레임의 하드웨어 버튼은 화면 내부 모달과 별개로 조작할 수 있다. */
+  pointer-events: auto;
+}
+.monitor-status {
+  position: absolute;
+  bottom: 100%;
+  inset-inline: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  background: var(--monitor-bezel);
+  z-index: 110;
+}
+.monitor-status:empty {
+  display: none;
+}
+.monitor-view-button {
+  /* 브라우저 기본 버튼 테두리·배경을 제거해 보조 아이콘도 베젤 위에서 읽히게 한다. */
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--monitor-control-muted);
+  box-shadow: none;
+  position: relative;
+  width: var(--monitor-control-height);
+  height: var(--monitor-control-height);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+/* 실제 클릭 범위는 베젤 높이 전체로 확보하고 테두리 모양은 공통 control-shapes 규칙을 따른다. */
+.monitor-view-button::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid var(--monitor-button-edge);
+  border-radius: 50%;
+  background: var(--monitor-screen-off);
+}
+.monitor-power-button {
+  grid-column: 2;
+}
+/* 켜진 전원만 밝은 아이콘과 빛 번짐으로 강조한다. 다른 버튼의 초점은 별도 표시다. */
+.monitor-power-button[aria-pressed="true"] {
+  color: var(--monitor-control-text);
+}
+.monitor-power-button[aria-pressed="true"]::before {
+  border-color: var(--monitor-control-text);
+  box-shadow: var(--monitor-power-glow);
+}
+.monitor-power-button[aria-pressed="false"] {
+  color: var(--monitor-power-off);
+}
+.monitor-control-actions {
+  grid-column: 3;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.monitor-view-button svg {
+  /* 아이콘이 바뀌어도 실제 버튼이 클릭 대상이므로 열린 팝업을 닫지 않는다. */
+  pointer-events: none;
+  position: relative;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.monitor-controls .monitor-view-button .lucide,
+.monitor-controls .monitor-view-button:hover .lucide { scale: 1; transition: none; }
+.monitor-view-button:focus-visible {
+  /* 키보드 초점은 점선으로 구분해 전원 표시처럼 밝은 원으로 보이지 않게 한다. */
+  outline: 1px dashed var(--monitor-control-muted);
+  outline-offset: -2px;
+}
+.monitor-hardware {
+  position: relative;
+  flex-shrink: 0;
+  height: var(--monitor-stand-height);
+}
+/* 기본 100% 보기에서는 회사 로고를 포함한 받침대 전체를 표시하지 않는다. */
+.monitor-hardware[hidden] {
+  display: none;
+}
+.monitor-stand-image {
+  display: block;
+  width: 100%;
+  height: var(--monitor-stand-height);
+  /* 원본 Vast Forest 방식대로 장식 이미지만 영역에 맞춘다. 로고·웹 글자는 늘이지 않는다. */
+  object-fit: fill;
+}
+.monitor-company {
+  position: absolute;
+  right: 30px;
+  top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  color: var(--monitor-company-text);
+  font-size: 11px;
+}
+.monitor-company-logo {
+  width: auto;
+  height: var(--monitor-company-logo-height);
+  object-fit: contain;
+}
+.monitor-company-link { display: inline-flex; }
+.monitor-company-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+/* 소개 문구보다 입력을 먼저 읽을 수 있도록 낮은 모니터에서는 로그인 배치를 줄인다. */
+/* 휴대폰과 세로 태블릿은 얇은 베젤을 사용하고 전원만 보인다. */
+@media (max-width: 1023px), (hover: none), (pointer: coarse) {
+  /* 조절 버튼이 숨겨져 있을 때 받침대·로고·저작권이 본문 공간을 차지하지 않게 한다. */
+  .monitor-control-actions,
+  .monitor-hardware {
+    display: none;
+  }
+  .monitor-stage {
+    /* 하나의 토큰으로 위아래 두께와 전원 크기를 함께 맞춰 비율이 어긋나지 않게 한다. */
+    --monitor-control-height: var(--monitor-compact-bezel-height);
+    --monitor-bezel-top: var(--monitor-compact-bezel-height);
+  }
+  .monitor-camera {
+    top: calc(
+      (var(--monitor-bezel-top) - var(--monitor-compact-camera-size)) / 2
+    );
+    width: var(--monitor-compact-camera-size);
+    height: var(--monitor-compact-camera-size);
+  }
+}
+/* 짧은 변이768px 이상인 가로 태블릿만 보조 버튼을 복원한다. 가로 휴대폰은 전원만 유지한다. */
+@media (max-width: 1023px) and (min-height: 768px) and (orientation: landscape),
+  (hover: none) and (min-height: 768px) and (orientation: landscape),
+  (pointer: coarse) and (min-height: 768px) and (orientation: landscape) {
+  .monitor-control-actions {
+    display: flex;
+  }
+  .monitor-hardware:not([hidden]) {
+    display: block;
+  }
+  .monitor-stage {
+    --monitor-control-height: 32px;
+    --monitor-stand-height: min(100px, 20dvh);
+    --monitor-company-logo-height: min(34px, 9dvh);
+  }
+}
+/* 휴대폰 폭에서는 좌우 테두리와 모서리를 줄여 본문 공간을 확보한다. */
+@media (max-width: 767px) {
+  .monitor-stage {
+    --monitor-bezel-width: 3px;
+  }
+  .monitor-bezel {
+    border-radius: 12px;
+  }
+  .monitor-company {
+    right: 16px;
+  }
+}
+/* 휴대폰 인증 화면은 프레임 장식만 숨겨 회전 중에도 폼·팝업·입력을 그대로 유지한다. */
+@media (max-width: 767px),
+  (max-height: 767px) and (orientation: landscape) and (hover: none),
+  (max-height: 767px) and (orientation: landscape) and (pointer: coarse) {
+  .monitor-stage:has(.login-forest-page) .monitor-bezel {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .monitor-stage:has(.login-forest-page) .monitor-screen {
+    border-radius: 0;
+  }
+  .monitor-stage:has(.login-forest-page)
+    :is(.monitor-camera, .monitor-controls, .monitor-hardware) {
+    display: none;
+  }
+}
+/* 인쇄/시스템 출력에는 장식 없이 실제 내용을 출력한다. */
+@media print {
+  .monitor-stage {
+    position: static;
+    inset: auto;
+  }
+  body {
+    overflow: visible;
+  }
+  .monitor-stage,
+  .monitor-device,
+  .monitor-screen,
+  .monitor-scroll-area {
+    height: auto;
+    overflow: visible;
+    contain: none;
+  }
+  .monitor-stage,
+  .monitor-bezel {
+    display: block;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .monitor-hardware,
+  .monitor-controls,
+  .monitor-camera {
+    display: none;
+  }
+}
+
+/* 휴대폰의 탐색 메뉴는 모니터 내부 화면 전체를 사용한다. 태블릿은 PC 사이드바를 유지한다. */
+@media (max-width: 767px) {
+  .monitor-portal-root [data-navigation-sheet] {
+    width: 100cqw;
+    max-width: 100cqw;
+    height: 100cqh;
+    max-height: 100cqh;
+    border: 0;
+    border-radius: 0;
+  }
+}
+/* 업무 앱의 공통 기기 기준: PC는 전체 모니터, 태블릿·휴대폰은 내부 화면만 표시한다. */
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .monitor-bezel {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .monitor-screen { border-radius: 0; }
+  .monitor-camera,
+  .monitor-controls,
+  .monitor-hardware,
+  .monitor-hardware:not([hidden]) { display: none; }
+}

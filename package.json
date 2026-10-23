@@ -1,28 +1,30 @@
 {
-    "name":  "forest-deploy-web",
-    "version":  "0.1.0",
-    "private":  true,
-    "scripts":  {
-                    "dev":  "next dev --webpack --hostname 127.0.0.1 --port 4630",
-                    "build":  "next build --webpack",
-                    "start":  "next start --hostname 127.0.0.1 --port 4630",
-                    "typecheck":  "tsc --noEmit",
-                    "lint":  "eslint src",
-                    "test":  "node --test test/*.test.mjs"
-                },
-    "dependencies":  {
-                         "lucide-react":  "1.43.0",
-                         "next":  "16.3.8",
-                         "react":  "19.3.0",
-                         "react-dom":  "19.3.0"
-                     },
-    "devDependencies":  {
-                            "@eslint/js":  "9.39.5",
-                            "@types/node":  "22.19.15",
-                            "@types/react":  "19.2.14",
-                            "@types/react-dom":  "19.2.3",
-                            "eslint":  "9.39.5",
-                            "typescript":  "5.9.3",
-                            "typescript-eslint":  "8.71.2"
-                        }
+    "name": "forest-deploy-web",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "next dev --webpack --hostname 127.0.0.1 --port 4630",
+        "build": "next build --webpack",
+        "start": "next start --hostname 127.0.0.1 --port 4630",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint src",
+        "test": "node --test test/*.test.mjs"
+    },
+    "dependencies": {
+        "@daypicker/react": "10.0.1",
+        "exceljs": "4.4.0",
+        "lucide-react": "1.43.0",
+        "next": "16.3.8",
+        "react": "19.3.0",
+        "react-dom": "19.3.0"
+    },
+    "devDependencies": {
+        "@eslint/js": "9.39.5",
+        "@types/node": "22.19.15",
+        "@types/react": "19.2.14",
+        "@types/react-dom": "19.2.3",
+        "eslint": "9.39.5",
+        "typescript": "5.9.3",
+        "typescript-eslint": "8.71.2"
+    }
 }

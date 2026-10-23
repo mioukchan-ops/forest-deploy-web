@@ -1,0 +1,68 @@
+/** 경로: src/styles/admin/layout/sidebar-icon-rail.css. 역할: PC 접힘 상태에서 3색 표시와 메뉴 아이콘을 유지한다. 입력: 공통 접힘/좁은 화면 속성. 출력: 원래 팔레트의 아이콘 레일. 주의: 모바일 서랍과 실제 펼치기 버튼/접근성 이름을 보존한다. */
+.sidebar-collapsed-identity {
+  display: none;
+}
+.sidebar-expanded-identity {
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .admin-workspace:not(
+      [data-compact-navigation="true"]
+    )[data-menu-collapsed="true"]
+    .navigation-sidebar
+    :is(
+      .sidebar-expanded-identity,
+      .configuration-nav-chevron,
+      .configuration-nav-heading > .icon-button
+    ),
+  .admin-workspace:not(
+      [data-compact-navigation="true"]
+    )[data-tasks-collapsed="true"]
+    .task-sidebar
+    .sidebar-expanded-identity {
+    display: none;
+  }
+  /* 3색 표시의 높이/간격과 가운데 정렬은 원래 sidebar-layout 규칙을 유지한다. */
+  .admin-workspace:not(
+      [data-compact-navigation="true"]
+    )[data-menu-collapsed="true"]
+    .navigation-sidebar
+    .sidebar-collapsed-identity,
+  .admin-workspace:not(
+      [data-compact-navigation="true"]
+    )[data-tasks-collapsed="true"]
+    .task-sidebar
+    .sidebar-collapsed-identity {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto;
+    padding: 3px;
+    border-radius: var(--radius-field);
+    color: var(--color-accent-readable);
+  }
+  .sidebar-collapsed-identity img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    border-radius: 10px;
+  }
+  .sidebar-identity-right .sidebar-collapsed-identity img {
+    width: 42px;
+    height: 42px;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+  [data-color-mode="dark"] .sidebar-collapsed-identity img {
+    background: var(--color-logo-background);
+  }
+  .admin-workspace:not(
+      [data-compact-navigation="true"]
+    )[data-menu-collapsed="true"]
+    .configuration-nav-heading
+    > .nav-item {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}

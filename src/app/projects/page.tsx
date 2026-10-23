@@ -1,3 +1,5 @@
+import { FolderKanban } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { discoverProjects } from "@/lib/projects";
 import "@/styles/projects.css";
 
@@ -22,10 +24,10 @@ const LABEL = {
 export default async function ProjectsPage() {
   const projects = await discoverProjects();
   const ready = projects.filter((item) => item.configured).length;
-  return <main className="deploy-projects">
-    <header className="deploy-projects__header">
-      <div><p className="deploy-projects__eyebrow">PROJECTS</p><h1>{LABEL.title}</h1><p>{LABEL.description}</p></div>
-      <a className="deploy-projects__refresh" href="/projects">{LABEL.refresh}</a>
+  return <div className="deploy-projects">
+    <header className="page-heading deploy-projects__header">
+      <div><h1><span className="page-title-icon"><FolderKanban size={22} aria-hidden="true" /></span><span>{LABEL.title}</span></h1><p>{LABEL.description}</p></div>
+      <a className="button secondary deploy-projects__refresh" href="/projects"><RefreshCw size={16} aria-hidden="true" /><span>{LABEL.refresh}</span></a>
     </header>
     <section className="deploy-projects__summary" aria-label={LABEL.summary}>
       <div><strong>{projects.length}</strong><span>{LABEL.discovered}</span></div>
@@ -41,5 +43,5 @@ export default async function ProjectsPage() {
             <div><dt>{LABEL.target}</dt><dd>{project.target ?? LABEL.unregistered}</dd></div></dl>
         </article>)}
     </section>
-  </main>;
+  </div>;
 }

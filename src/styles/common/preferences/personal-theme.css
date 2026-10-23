@@ -1,0 +1,262 @@
+/**
+ * @file vastForest-erp/src/styles/common/preferences/personal-theme.css
+ * 역할: 개인 테마의 모드 선택·기본 팔레트·직접 색상 선택·미리보기를 배치한다.
+ * 입력: 개인 설정 컴포넌트와 공통 디자인 토큰. 출력: 모바일과 키보드에서도 사용할 수 있는 편집 화면.
+ * 실패·수정 주의: 실제 색상은 디자인 토큰 또는 검증된 관리자 입력에서만 가져온다.
+ */
+/* 개인/홈페이지 설정은 동일 필드와 크기를 사용하고 알림만 개인 설정에 둔다. */
+.dong-theme-settings > .erp-editor-form {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+.theme-settings-fields {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.theme-settings-fields legend {
+  font-weight: 600;
+}
+.theme-settings-fields > .setting-row {
+  margin-block-start: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.theme-settings-fields > .muted {
+  margin-block: 12px 0;
+}
+.theme-settings-fields > h3 {
+  margin: 22px 0 12px;
+}
+.theme-preset-grid {
+  display: flex;
+  gap: 10px;
+  padding-block: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.theme-preset-grid::-webkit-scrollbar {
+  display: none;
+}
+.theme-preset {
+  display: flex;
+  flex: 0 0 168px;
+  min-width: 0;
+  scroll-snap-align: start;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+  color: var(--color-text);
+  padding: 12px;
+  font: inherit;
+  font-size: var(--text-small);
+  text-align: left;
+  cursor: pointer;
+}
+.theme-preset:is(:hover, :focus-visible),
+.theme-preset[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  outline: 1px solid var(--color-accent);
+  outline-offset: 0;
+}
+.theme-preset-swatches {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+.theme-preset-swatches i {
+  width: 12px;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--color-accent);
+}
+.theme-preset-swatches i:nth-child(2) {
+  background: var(--color-accent-soft);
+}
+.theme-preset-swatches i:nth-child(3) {
+  background: var(--color-text);
+}
+.company-palette-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 12px 16px;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+.company-palette-preview strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.company-palette-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+.company-palette-sample {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.company-palette-swatches {
+  display: flex;
+  overflow: hidden;
+  width: 112px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+}
+.company-palette-swatches i {
+  flex: 1;
+  background: var(--color-page-background);
+}
+.company-palette-swatches i:nth-child(2) {
+  background: var(--color-panel-background);
+}
+.company-palette-swatches i:nth-child(3) {
+  background: var(--color-accent);
+}
+.theme-legacy-options {
+  margin-block: 14px 20px;
+}
+.theme-legacy-options summary {
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+.theme-legacy-options[open] summary {
+  margin-bottom: 12px;
+}
+/* 홈페이지의 세 번째 직접 색상은 좌측 메뉴 대신 공통 상·하단 메뉴 배경에 사용한다. */
+/* 직접 지정한 메뉴 배경은 자식 링크·연락처·펼침 메뉴도 같은 글자 대비를 쓴다. */
+@media (max-width: 600px) {
+  .theme-preset-grid {
+    gap: 8px;
+  }
+  .theme-preset {
+    flex-basis: calc((100% - 24px) / 4);
+    flex-direction: column;
+    justify-content: center;
+    padding: 10px 8px;
+    gap: 6px;
+    font-size: var(--text-caption);
+    text-align: center;
+  }
+  .theme-preset-swatches i {
+    width: 8px;
+  }
+}
+.theme-color-source {
+  display: none;
+}
+.custom-palette-editor {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.custom-palette-editor summary {
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.custom-palette-editor summary svg {
+  vertical-align: middle;
+  margin: 0 8px 0 4px;
+}
+.custom-palette-editor p {
+  margin: 15px 0;
+  font-size: var(--text-caption);
+  line-height: 1.7;
+}
+.custom-color-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.custom-color-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: var(--text-caption);
+}
+.custom-color-field input[type="color"] {
+  width: 100%;
+  min-height: 42px;
+  padding: 4px;
+  cursor: pointer;
+}
+.custom-color-field small {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.theme-preview {
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border);
+  background: var(--color-page-background);
+  color: var(--color-text);
+  margin: 18px 0 26px;
+}
+.theme-preview-sidebar {
+  width: 85px;
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-panel-background);
+  font-size: 11px;
+}
+.theme-preview-content {
+  padding: 20px;
+  flex: 1;
+  min-width: 0;
+}
+.theme-preview-content strong {
+  font-size: var(--text-body);
+}
+.theme-preview-content p {
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+.theme-preview-content .button {
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .custom-color-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 24px) / 4);
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .custom-color-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .custom-color-field {
+    font-size: 11px;
+  }
+  .custom-color-field > span {
+    display: flex;
+    min-height: 2.5em;
+    align-items: end;
+  }
+}

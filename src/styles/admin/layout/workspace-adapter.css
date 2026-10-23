@@ -1,0 +1,34 @@
+/**
+ * @file vastForest-erp/src/styles/admin/layout/workspace-adapter.css
+ * 역할: 공통 개인 도구 UI를 기존 회사 테마·관리자 프레임에 연결한다.
+ * 입력: 개인 테마 토큰과 실제 본문 스크롤 상태. 출력: 동일 달력·메뉴 간격·스크롤 버튼 레일.
+ * 실패·수정 주의: 홈페이지·업무 표·기존 메뉴 색상/모양은 바꾸지 않는다.
+ */
+/* 강사 웹의 메뉴 기준을 관리자 메뉴와 하단 계정/설치가 공유한다. */
+.admin-workspace {
+  --workspace-menu-gap: 6.4px;
+}
+.admin-workspace .admin-navigation {
+  gap: var(--workspace-menu-gap);
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+.admin-workspace .admin-navigation::-webkit-scrollbar,
+.admin-workspace[data-compact-navigation].menu-open .navigation-sidebar::-webkit-scrollbar {
+  display: none;
+}
+.admin-workspace[data-compact-navigation].menu-open .navigation-sidebar {
+  scrollbar-width: none;
+}
+.admin-workspace .navigation-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--workspace-menu-gap);
+}
+.admin-workspace .workspace-content {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+.admin-workspace .workspace-content::-webkit-scrollbar {
+  display: none;
+}

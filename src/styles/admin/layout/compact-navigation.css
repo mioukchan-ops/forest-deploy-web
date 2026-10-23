@@ -1,0 +1,178 @@
+/**
+ * @file vastForest-erp/src/styles/admin/layout/compact-navigation.css
+ * 역할: 휴대폰·태블릿의 두 방향에서 접이식 탐색과 넓은 본문을 유지한다.
+ * 입력: 화면 폭·터치 입력과 패널 열기 상태. 출력: 오버레이·검색·터치 조작 배치.
+ * 실패·수정 주의: 1280px 이상 마우스 PC의 기존 배치와 개인 테마를 보존한다.
+ */
+/* administratorNavigationSettings.compactQuery와 같은 조건으로 hydration 전에도 배치한다. */
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .admin-workspace[data-compact-navigation] {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-workspace[data-compact-navigation]
+    :is(.navigation-sidebar, .task-sidebar) {
+    display: none;
+  }
+  .admin-workspace[data-compact-navigation] .mobile-menu-button,
+  .admin-workspace[data-compact-navigation] .mobile-tasks-button {
+    display: inline-flex;
+    width: var(--field-control-height);
+    height: var(--field-control-height);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-field);
+    background: var(--color-card-background);
+    color: var(--color-accent-readable);
+  }
+  .admin-workspace[data-compact-navigation]
+    :is(.mobile-menu-button, .mobile-tasks-button):hover {
+    background: var(--color-accent-soft);
+  }
+  .admin-workspace[data-compact-navigation] .workspace-topbar {
+    height: 54px;
+    min-height: 54px;
+    padding-inline: 14px;
+    gap: 10px;
+  }
+  .admin-workspace[data-compact-navigation] .workspace-content {
+    padding: 18px 14px 72px;
+  }
+  .admin-workspace[data-compact-navigation]
+    :is(.navigation-sidebar, .erp-task-sidebar-body) {
+    overscroll-behavior-y: contain;
+  }
+  .admin-workspace[data-compact-navigation].menu-open .navigation-sidebar,
+  .admin-workspace[data-compact-navigation].tasks-open .task-sidebar {
+    display: flex;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 61;
+    align-items: stretch;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .admin-workspace[data-compact-navigation].menu-open .navigation-sidebar {
+    left: 0;
+    overflow-y: auto;
+  }
+  .admin-workspace[data-compact-navigation].tasks-open .task-sidebar {
+    right: 0;
+  }
+  .admin-workspace[data-compact-navigation] .workspace-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    border: 0;
+    background: var(--color-overlay);
+  }
+  .admin-workspace[data-compact-navigation]
+    :is(.desktop-menu-toggle, .desktop-tasks-toggle, .task-icon-rail) {
+    display: none;
+  }
+  .admin-workspace[data-compact-navigation] .sidebar-overlay-close {
+    display: inline-flex;
+  }
+  /* Edu Forest처럼 모바일은 전체 폭 메뉴와 고정된 한 줄 브랜드/닫기를 사용한다. */
+  .admin-workspace[data-compact-navigation] .sidebar-identity-section {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    min-height: 64px;
+    padding: 10px 16px;
+    margin: 0;
+    background: var(--color-panel-background);
+  }
+  .admin-workspace[data-compact-navigation] .sidebar-chrome {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: auto;
+    height: auto;
+    margin: 0;
+  }
+  .admin-workspace[data-compact-navigation] .sidebar-window-lights {
+    display: none;
+  }
+  .admin-workspace[data-compact-navigation] .sidebar-expanded-identity {
+    min-width: 0;
+    padding-right: 52px;
+  }
+  .admin-workspace[data-compact-navigation] .admin-brand {
+    padding: 0;
+    min-height: 44px;
+  }
+  .admin-workspace[data-compact-navigation] .admin-brand > img {
+    width: 44px;
+    height: 36px;
+  }
+  .admin-workspace[data-compact-navigation] .erp-profile {
+    padding: 0;
+    min-height: 44px;
+  }
+  .admin-workspace[data-compact-navigation] .erp-profile > span:last-child {
+    min-width: 0;
+  }
+  .admin-workspace[data-compact-navigation] .erp-profile strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .admin-workspace[data-compact-navigation] .erp-avatar {
+    flex-shrink: 0;
+  }
+  .admin-workspace[data-compact-navigation] .admin-navigation {
+    flex: none;
+    overflow: visible;
+    margin: 12px 16px 0;
+  }
+  .admin-workspace[data-compact-navigation] .navigation-footer {
+    flex-shrink: 0;
+    margin: 12px 16px 16px;
+    padding-top: 12px;
+  }
+  .admin-workspace[data-compact-navigation] .nav-item {
+    min-height: 44px;
+    font-size: var(--text-body);
+  }
+  .admin-workspace[data-compact-navigation] .erp-task-sidebar-body {
+    padding: 16px;
+    margin: 0;
+  }
+  .admin-workspace[data-compact-navigation]
+    :is(.admin-brand > div, .task-sidebar-body) {
+    display: block;
+  }
+  .admin-workspace[data-compact-navigation]
+    :is(.icon-button, .row-actions button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* 검색영역은 common/data/search-panel.css가 실제 본문 폭으로 통일한다. */
+  /* 관리자 터치 화면의 장식만 제외하고 같은 스크롤/포털과 입력 자식은 보존한다. */
+  .monitor-stage:has(.admin-workspace[data-compact-navigation]) {
+    height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  .monitor-stage:has(.admin-workspace[data-compact-navigation]) .monitor-bezel {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .monitor-stage:has(.admin-workspace[data-compact-navigation])
+    .monitor-screen {
+    border-radius: 0;
+  }
+  .monitor-stage:has(.admin-workspace[data-compact-navigation])
+    :is(.monitor-camera, .monitor-controls, .monitor-hardware) {
+    display: none;
+  }
+  /* 비계층 업무만 카드 행으로 표시한다. 계층/정렬 드래그 규칙과 PC 표는 그대로다. */
+}

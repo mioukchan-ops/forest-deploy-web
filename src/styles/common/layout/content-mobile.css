@@ -1,0 +1,28 @@
+/**
+ * @file vastForest-erp/src/styles/common/layout/content-mobile.css
+ * 역할: 공통 영역의 화면 배치 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: content-mobile 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+@media (max-width: 767px) {
+  .page-heading {
+    margin-bottom: 22px;
+    gap: 15px;
+  }
+  .page-heading h1 {
+    gap: 10px;
+  }
+  .page-title-icon {
+    flex-basis: 36px;
+    height: 36px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .page-heading {
+    margin-bottom: 16px;
+  }
+  .page-title-icon {
+    flex-basis: 32px;
+    height: 32px;
+  }
+}

@@ -1,4 +1,6 @@
 "use client";
+import { LayoutDashboard } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -64,16 +66,15 @@ export default function DashboardPage() {
   const batchReason = batch?.reasonKo || (batch?.failureCode === "PDF_QUESTION_BOUNDARY_AMBIGUOUS" ? "PDF의 문제 경계를 확인해야 합니다. 오류를 해결한 뒤 별도 절차로 다시 실행하세요." : null);
 
   return (
-    <main className="deploy-dashboard">
-      <header className="deploy-dashboard__header">
+    <div className="deploy-dashboard">
+      <header className="page-heading deploy-dashboard__header">
         <div>
-          <p className="deploy-dashboard__eyebrow">운영 현황</p>
-          <h1>대시보드</h1>
+          <h1><span className="page-title-icon"><LayoutDashboard size={22} aria-hidden="true" /></span><span>대시보드</span></h1>
           <p>프로젝트와 문제 생성 작업의 현재 상태를 확인합니다.</p>
         </div>
-        <button type="button" className="deploy-dashboard__refresh" onClick={() => void refresh()} disabled={loading}>
+        <Button type="button" className="deploy-dashboard__refresh" onClick={() => void refresh()} disabled={loading}>
           {loading ? "확인 중…" : "새로고침"}
-        </button>
+        </Button>
       </header>
 
       <section className="deploy-dashboard__summary" aria-label="프로젝트 요약">
@@ -113,6 +114,6 @@ export default function DashboardPage() {
           ) : <p>배치 상태가 없습니다.</p>}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,0 +1,17 @@
+/**
+ * @file vastForest-erp/src/styles/common/feedback/notice.css
+ * 역할: 공통 영역의 공통 상태·안내·대화상자 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: notice 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+.notice {
+  /* 사용자·관리자 모두 스크롤 영역 밖의 모니터 포털에서 같은 위치를 쓴다. */
+  position: absolute;
+  top: var(--notice-top-offset);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 440px;
+  max-width: calc(100% - 32px);
+  z-index: 300;
+  pointer-events: auto;
+}

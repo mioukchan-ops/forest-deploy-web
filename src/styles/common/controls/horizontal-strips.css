@@ -1,0 +1,84 @@
+/** 경로: src/styles/common/controls/horizontal-strips.css. 역할: 업무 탭·퀵버튼·작업 버튼의 한 줄 탐색을 공유한다. 입력: 기존 공통 클래스와 action-strip. 출력: 막대 없는 네이티브 가로 스크롤. 주의: 저장/취소·행 관리·입력이 섞인 그룹에는 action-strip을 붙이지 않는다. */
+.master-tabs,
+.erp-task-tabs,
+.search-quick-ranges,
+.action-strip,
+.document-toolbar,
+.list-action-buttons {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: safe flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding-block: 4px;
+  padding-inline: 2px;
+  scroll-padding-inline: 2px;
+  scrollbar-width: none;
+}
+.master-tabs::-webkit-scrollbar,
+.erp-task-tabs::-webkit-scrollbar,
+.search-quick-ranges::-webkit-scrollbar,
+.action-strip::-webkit-scrollbar,
+.document-toolbar::-webkit-scrollbar,
+.list-action-buttons::-webkit-scrollbar {
+  display: none;
+}
+:is(
+    .master-tabs,
+    .erp-task-tabs,
+    .search-quick-ranges,
+    .action-strip,
+    .document-toolbar,
+    .list-action-buttons
+  )
+  > :is(button, a) {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+/* 할 일의 보기 탭과 등록 버튼은 바깥 한 줄에서 함께 이동한다. */
+.action-strip > .erp-task-tabs {
+  flex: 0 0 auto;
+  max-width: none;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}
+.card-sort-area { min-width: 0; max-width: 100%; margin-block-end: 12px; }
+.card-sort-controls { width: 100%; margin: 0; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; }
+/* 제목 아래 작업은 화면 전체 폭을 사용한다. 넘친 버튼도 스와이프로 끝까지 접근한다. */
+.configuration-heading > .action-strip {
+  flex: 1 1 auto;
+}
+@media (max-width: 1024px) {
+  .configuration-heading > .action-strip {
+    flex-basis: 100%;
+    width: 100%;
+  }
+}
+/* 전표 종류 + 작성처럼 선택과 실행이 한 쌍인 작업 행. 검색 조건의 내용 폭 규칙과 구분한다. */
+.action-control-row {
+  display: flex;
+  align-items: end;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-width: 0;
+  margin-block-end: var(--content-block-gap);
+}
+.action-control-row > .erp-field {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+}
+.action-control-row > .erp-field > select {
+  width: 100%;
+  min-width: 0;
+}
+.action-control-row > .button {
+  flex: 0 0 auto;
+}

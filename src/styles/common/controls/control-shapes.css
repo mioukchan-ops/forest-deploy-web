@@ -1,0 +1,53 @@
+/**
+ * @file vastForest-erp/src/styles/common/controls/control-shapes.css
+ * 역할: 사용자·관리자 전체의 버튼·메뉴·입력 도구 모서리를 한 값으로 통일한다.
+ * 입력: 공통 모서리·테마 토큰과 표준 입력/메뉴 요소. 출력: 일반 12px 모서리와 테마색 원형 X 닫기.
+ * 실패·수정 주의: 상단 X의 테마 채움만 공통 예외로 관리하며 일반 메뉴·업무 버튼 동작은 유지한다.
+ */
+/* 컴포넌트의 선택/호버 규칙과 외부 달력 스타일도 같은 모서리를 사용하도록 이 속성만 우선 적용한다. */
+:where(
+  button,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+  select,
+  textarea,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="combobox"],
+  .button,
+  .icon-button,
+  nav a,
+  nav summary,
+  .nav-item,
+  .sidebar-menu-control,
+  .rdp-dropdown_root,
+  .rich-text-editor
+):not(.dialog-dismiss-control) {
+  border-radius: var(--radius-field) !important;
+}
+/* 상단 X 닫기는 사용자/관리자 공통 원형 예외다. 일반 메뉴·버튼은 기존 모양을 유지한다. */
+.dialog-dismiss-control,
+.icon-button.dialog-dismiss-control,
+.feedback-card-close.dialog-dismiss-control {
+  border-radius: 50%;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.dialog-dismiss-control:hover,
+.dialog-dismiss-control:focus-visible {
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+/* 모니터 조작 버튼의 실제 테두리도 버튼 본체와 같은 모양을 따른다. */
+.monitor-view-button::before {
+  border-radius: inherit;
+}

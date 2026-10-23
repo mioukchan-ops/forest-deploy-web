@@ -1,0 +1,37 @@
+/**
+ * @file vastForest-erp/src/styles/admin/layout/shell-tablet.css
+ * 역할: 관리자 영역의 화면 배치 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: shell-tablet 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+@media (max-width: 1023px) {
+  .admin-workspace {
+    --navigation-expanded-width: 185px;
+    grid-template-columns:
+      var(--navigation-width, var(--navigation-expanded-width))
+      minmax(0, 1fr);
+  }
+  .task-sidebar {
+    display: none;
+  }
+  .mobile-tasks-button {
+    display: inline-flex;
+  }
+  .tasks-open .task-sidebar {
+    display: flex;
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 285px;
+    z-index: 61;
+  }
+  .tasks-open .workspace-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: var(--color-overlay);
+    z-index: 60;
+  }
+}

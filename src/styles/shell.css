@@ -1,7 +1,13 @@
-﻿.forest-shell{min-height:100dvh;display:grid;grid-template-columns:236px minmax(0,1fr);background:var(--color-background,#f5f6f8);color:var(--color-text,#20252c)}
-.forest-sidebar{display:flex;flex-direction:column;gap:24px;padding:24px 14px;background:var(--color-card-background,#fff);border-right:1px solid var(--color-border,#e3e6eb)}
-.forest-brand{display:flex;gap:12px;align-items:center;padding:6px 10px;color:inherit;text-decoration:none;min-height:48px}.forest-brand strong,.forest-brand small{display:block}.forest-brand strong{font-size:1.05rem}.forest-brand small{font-size:.78rem;color:var(--color-text-muted,#68717e);margin-top:2px}.forest-brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--color-accent-soft,#e8eff4);color:var(--color-accent,#315b75)}
-.forest-nav{display:grid;gap:5px}.forest-nav-link{display:flex;gap:12px;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--color-text-muted,#68717e);font-size:.94rem;font-weight:600;text-decoration:none}.forest-nav-link:hover,.forest-nav-link:focus-visible{background:var(--color-accent-soft,#e8eff4);color:var(--color-text,#20252c)}.forest-nav-link.is-active{background:var(--color-accent-soft,#e8eff4);color:var(--color-accent,#315b75)}.forest-sidebar-note{margin:auto 10px 0;color:var(--color-text-muted,#68717e);font-size:.78rem;line-height:1.5}
-.forest-main{min-width:0}.forest-topbar{height:66px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 32px;border-bottom:1px solid var(--color-border,#e3e6eb);background:var(--color-card-background,#fff);font-weight:700}.forest-environment{font-weight:500;font-size:.82rem;color:var(--color-text-muted,#68717e)}.forest-content{max-width:1500px;padding:32px;margin:0 auto}.forest-page-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}.forest-page-heading h1{font-size:clamp(1.4rem,2vw,1.8rem);margin:0 0 7px}.forest-page-heading p{margin:0;color:var(--color-text-muted,#68717e)}.forest-card{background:var(--color-card-background,#fff);border:1px solid var(--color-border,#e3e6eb);border-radius:14px;padding:20px;box-shadow:0 1px 2px rgba(20,30,45,.04)}
-@media(max-width:850px){.forest-shell{grid-template-columns:minmax(0,1fr)}.forest-sidebar{min-width:0;padding:12px 16px;gap:10px;border-right:0;border-bottom:1px solid var(--color-border,#e3e6eb)}.forest-nav{min-width:0;display:flex;overflow-x:auto;gap:4px}.forest-nav-link{white-space:nowrap;flex:none}.forest-sidebar-note{display:none}.forest-topbar{height:52px;padding:0 20px}.forest-content{padding:22px 20px}}
-@media(max-width:480px){.forest-brand small,.forest-environment{display:none}.forest-sidebar{padding:8px 12px}.forest-nav-link{padding:0 10px;gap:7px;font-size:.82rem}.forest-content{padding:18px 14px}.forest-page-heading{display:block}}
+/* Dong common template adapters: deployment content and profile only. */
+.deploy-location { font-size: var(--text-small); overflow-wrap: anywhere; }
+.deploy-location > span { margin-inline: .5rem; color: var(--color-text-muted); }
+.deploy-profile-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--sidebar-identity-image-width); height: var(--sidebar-identity-image-height); border-radius: var(--radius-field); background: var(--color-accent-soft); color: var(--color-accent-readable); }
+.deploy-profile-details { overflow-y: auto; font-size: var(--text-small); }
+.deploy-profile-details h2 { font-size: var(--text-section); }
+.deploy-profile-details dl { display: grid; gap: 1rem; margin: 0; }
+.deploy-profile-details dt { color: var(--color-text-muted); font-size: var(--text-caption); }
+.deploy-profile-details dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
+.deploy-profile-actions { display: flex; justify-content: flex-end; margin-top: auto; padding-block: 1rem; }
+.admin-workspace[data-tasks-collapsed="true"] .deploy-profile-details { display: none; }
+.admin-brand { text-decoration: none; color: var(--color-text); }
+.admin-brand strong { overflow-wrap: anywhere; }

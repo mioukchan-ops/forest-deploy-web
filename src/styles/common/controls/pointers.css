@@ -1,0 +1,65 @@
+/** 경로: src/styles/common/controls/pointers.css. 역할: 모든 화면의 상태별 마우스 포인터를 통일한다. 입력: 의미 있는 HTML/ARIA·처리 상태. 출력: 클릭/입력/이동/잠금 포인터. 커서 이미지는 덮어씌우지 않아 OS 확대·접근성 설정을 유지한다. */
+:root {
+  --cursor-default: default;
+  --cursor-action: pointer;
+  --cursor-input: text;
+  --cursor-busy: progress;
+  --cursor-disabled: not-allowed;
+  --cursor-drag: grab;
+  --cursor-dragging: grabbing;
+}
+.monitor-screen {
+  cursor: var(--cursor-default);
+}
+.monitor-stage
+  :is(
+    button,
+    a[href],
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="switch"],
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="range"],
+    input[type="color"]
+  ) {
+  cursor: var(--cursor-action);
+}
+.monitor-stage
+  :is(
+    label[for],
+    label:has(input[type="checkbox"]),
+    label:has(input[type="radio"]),
+    .switch-field
+  ) {
+  cursor: var(--cursor-action);
+}
+.monitor-stage
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="color"]
+      ),
+    textarea,
+    [contenteditable="true"]
+  ) {
+  cursor: var(--cursor-input);
+}
+.monitor-stage [draggable="true"] {
+  cursor: var(--cursor-drag);
+}
+.monitor-stage [data-dragging="true"] {
+  cursor: var(--cursor-dragging);
+}
+.monitor-stage
+  :is(:disabled, [aria-disabled="true"], label:has(> input:disabled)) {
+  cursor: var(--cursor-disabled);
+}
+.monitor-stage :is([aria-busy="true"], [data-form-busy="true"]),
+.monitor-stage
+  :is([aria-busy="true"], [data-form-busy="true"])
+  :is(button, input, select, textarea) {
+  cursor: var(--cursor-busy);
+}

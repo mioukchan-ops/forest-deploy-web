@@ -25,6 +25,17 @@
 .button > svg {
   flex-shrink: 0;
 }
+.button-label { display: contents; }
+@media (max-width: 1279px) {
+  :is(.button[data-slot="button"], a.button) { max-width: 100%; }
+  .button > .button-label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 .button:hover {
   background: var(--color-accent-soft);
 }

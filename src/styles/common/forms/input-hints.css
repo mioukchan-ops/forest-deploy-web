@@ -1,0 +1,488 @@
+/** 업무 입력의 항목명은 값·초점과 관계없이 테두리에 남긴다. */
+.field-frame,
+.erp-field:has(> :is(input, select, textarea, .input-field)),
+.auth-field {
+  position: relative;
+  min-width: 0;
+}
+.input-field {
+  display: block;
+  width: 100%;
+}
+.input-field > :is(input, textarea) { width: 100%; }
+:is(.field-frame, .erp-field:has(> :is(input, textarea, .input-field)), .auth-field:not(:has(> select))) > :is(.field-label, .sr-only):not(.input-field),
+:is(.erp-field, .auth-field):has(> select) > span.field-label:not(.input-field) {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: -0.6em;
+  inset-inline-start: 10px;
+  display: block;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  height: auto;
+  margin: 0;
+  padding: 0 4px;
+  overflow: visible;
+  clip-path: none;
+  /* The legacy label uses a surface patch outside notched entry forms. */
+  background: linear-gradient(var(--field-label-surface, var(--color-card-background)), var(--field-label-surface, var(--color-card-background))) center / 100% 9px no-repeat;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+:is(.field-frame, .erp-field, .auth-field):focus-within > :is(.field-label, .sr-only):not(.input-field) { color: var(--color-accent-readable); }
+:is(.field-frame, .erp-field, .auth-field):has(:disabled) > :is(.field-label, .sr-only):not(.input-field) { color: var(--color-text-muted); }
+.input-field > .field-label { max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+.erp-field > .input-field { min-width: 0; }
+.erp-field:has(> .input-field) > .sr-only { display: none; }
+.password-field.field-frame { gap: 0; }
+.search-panel .search-keyword > .input-field { flex: 1 1 0; min-width: 0; }
+.search-panel .search-keyword > .erp-field { width: 100%; }
+.search-panel .search-keyword .input-field { width: 100%; }
+.search-panel .search-query .input-field { min-width: 0; }
+.search-panel .search-date-field > .field-label { grid-area: 1 / 1; }
+.auth-field > .field-label { pointer-events: none; }
+.auth-field:has(> .auth-address-row) > .field-label { z-index: 2; }
+
+/* Search labels keep their accessible names while remaining visually hidden. */
+:is(.search-panel, .global-search) :is(.field-frame, .erp-field, .auth-field) > :is(.field-label, .sr-only, span:not(.input-field)):not(.input-field),
+.search-panel .search-date-field.field-frame > .field-label {
+  position: absolute;
+  inset: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  background: transparent;
+}
+
+/* Registration and edit fields split their own top border around the label.
+   No surface-colour patch is painted over a border or focus indicator. */
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *) {
+  display: grid;
+  --field-notch-inset: calc(var(--radius-field) + 5px);
+  grid-template-columns: var(--field-notch-inset) fit-content(calc(100% - var(--field-notch-inset) - var(--field-notch-inset))) minmax(0, 1fr);
+  grid-template-rows: 0 minmax(0, auto);
+  gap: 0;
+  min-width: 0;
+  --field-notch-border: color-mix(in srgb, var(--color-border) 65%, var(--color-text-muted));
+  border: 1px solid var(--field-notch-border, var(--color-border));
+  border-top: 0;
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *):has(input[readonly]) {
+  --field-notch-border: color-mix(in srgb, var(--color-accent) 25%, var(--color-text-muted));
+  background: var(--color-accent-soft);
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *)::before,
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *)::after {
+  content: "";
+  grid-row: 1;
+  border-top: 1px solid var(--field-notch-border, var(--color-border));
+  z-index: 1;
+  pointer-events: none;
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *)::before { grid-column: 1; margin-inline-start: calc(var(--radius-field) - 2px); }
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *)::after { grid-column: 3; margin-inline-end: calc(var(--radius-field) - 2px); }
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *) > :is(.field-label, .sr-only) {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  width: auto;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  clip-path: none;
+  text-overflow: ellipsis;
+  background: none;
+  pointer-events: none;
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *) > :is(input, textarea, .password-field-control, .date-input) {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *) :is(input, textarea):not([type="checkbox"], [type="radio"]) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:is(.erp-editor-form, .signup-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *):has(:is(input, textarea):required) > :is(.field-label, .sr-only)::after {
+  content: " *";
+  color: inherit;
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *):focus-within {
+  border-color: var(--color-focus);
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *):focus-within > :is(.field-label, .sr-only) {
+  color: var(--color-focus);
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *):focus-within::before,
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *):focus-within::after {
+  border-top-color: var(--color-focus);
+}
+:is(.erp-editor-form, .login-page)
+  :is(.input-field.field-frame, .auth-field:has(> input), .auth-address-input, .password-field.field-frame, .search-date-field.field-frame):not(.search-panel *) :is(input, textarea):focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Editor inputs use a real fieldset border so the label notch keeps both rounded corners. */
+.erp-editor-form .editor-native-field {
+  --editor-border-width: 1px;
+  --editor-legend-height: calc(var(--text-caption) * 1.2);
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: var(--editor-border-width) solid color-mix(in srgb, var(--color-border) 65%, var(--color-text-muted));
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+}
+.erp-editor-form .editor-native-field:has(> input[readonly]) { background: var(--color-accent-soft); }
+.erp-editor-form .editor-native-field > legend {
+  width: auto;
+  max-width: calc(100% - 28px);
+  height: var(--editor-legend-height);
+  margin-inline-start: 14px;
+  padding: 0 4px;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: var(--editor-legend-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.erp-editor-form .editor-native-field:focus-within { --editor-border-width: 2px; border-color: var(--color-focus); }
+.erp-editor-form .editor-native-field:focus-within > legend { color: var(--color-focus); }
+.erp-editor-form .editor-native-field > :is(input, textarea) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+}
+.erp-editor-form .editor-native-field > :is(input, textarea):focus { outline: none; box-shadow: none; }
+.erp-editor-form .editor-native-field:has(> input) { height: var(--field-control-height); overflow: hidden; }
+.erp-editor-form .editor-native-field > input {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(-1 * var(--editor-legend-height) + var(--editor-border-width));
+  height: calc(var(--field-control-height) - 2 * var(--editor-border-width));
+  min-height: 0;
+  padding: 12px 14px 0;
+}
+.erp-editor-form .editor-native-field > textarea {
+  margin-top: calc(-1 * var(--editor-legend-height) + var(--editor-border-width));
+  padding: 14px 12px 9px;
+}
+.erp-editor-form .editor-native-date-field { height: var(--field-control-height); overflow: visible; }
+.erp-editor-form .editor-native-date-field > .date-input {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(-1 * var(--editor-legend-height) + var(--editor-border-width));
+  width: 100%;
+  height: calc(var(--field-control-height) - 2 * var(--editor-border-width));
+  background: transparent;
+}
+.erp-editor-form .editor-native-date-field .date-input > input {
+  height: 100%;
+  min-height: 0;
+  padding-top: 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+}
+.erp-editor-form .editor-native-date-field .date-input > input:focus { outline: none; box-shadow: none; }
+.erp-editor-form .editor-native-password-field { height: var(--field-control-height); overflow: hidden; }
+.erp-editor-form .editor-native-password-field > .password-field-control {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(-1 * var(--editor-legend-height) + var(--editor-border-width));
+  width: 100%;
+  height: calc(var(--field-control-height) - 2 * var(--editor-border-width));
+}
+.erp-editor-form .editor-native-password-field .password-field-control > input {
+  height: 100%;
+  min-height: 0;
+  padding-top: 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+}
+.erp-editor-form .editor-native-password-field .password-field-control > input:focus { outline: none; box-shadow: none; }
+.erp-editor-form .editor-native-password-field .password-visibility-toggle { top: 50%; bottom: auto; transform: translateY(-50%); }
+.erp-editor-form .editor-native-select-field { height: var(--field-control-height); overflow: visible; }
+.erp-editor-form .editor-native-select-field > select {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(-1 * var(--editor-legend-height) + var(--editor-border-width));
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(var(--field-control-height) - 2 * var(--editor-border-width));
+  min-height: 0;
+  padding: 12px 36px 0 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+}
+.erp-editor-form .editor-native-select-field > select:focus { outline: none; box-shadow: none; }
+@supports (appearance: base-select) {
+  .erp-editor-form .editor-native-select-field > select:not([multiple], [size]) { padding-inline-end: 14px; }
+}
+
+/* A visible border label supplies the field name; keep hints in search fields only. */
+:is(.auth-field, .auth-address-input, .password-field.field-frame):not(.search-panel *) input::placeholder,
+.login-page .login-native-field input::placeholder,
+.erp-editor-form :is(.editor-native-field, .password-field.field-frame, .erp-field:has(> .field-label)) :is(input, textarea)::placeholder {
+  color: transparent;
+  opacity: 0;
+}
+
+/* A native legend makes the login notch while retaining the complete corner arcs. */
+.login-page .login-native-field {
+  --login-legend-height: calc(var(--text-caption) * 1.2);
+  --login-border-width: 1px;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--field-touch-height);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--login-border-width) solid color-mix(in srgb, var(--color-border) 65%, var(--color-text-muted));
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+}
+.login-page .login-native-field > legend {
+  /* Keep the native legend in normal flow: positioned legends are clipped by WebKit. */
+  width: auto;
+  max-width: calc(100% - 28px);
+  height: var(--login-legend-height);
+  margin-inline-start: 14px;
+  padding: 0 4px;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: var(--login-legend-height);
+  white-space: nowrap;
+}
+.login-page .login-native-field:focus-within {
+  --login-border-width: 2px;
+  border-color: var(--color-focus);
+  outline: none;
+}
+.login-page .login-native-field:focus-within > legend { color: var(--color-focus); }
+.login-page .login-native-field > input,
+.login-page .login-native-field > select,
+.login-page .login-native-field > .password-field {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(-1 * var(--login-legend-height) + var(--login-border-width));
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(var(--field-touch-height) - var(--login-border-width) - var(--login-border-width));
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+.login-page .login-native-field > input {
+  min-height: 0;
+  padding: 6px 14px 0;
+  background: var(--color-card-background);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--field-font-size);
+}
+.login-page .login-native-field > input:focus { outline: none; box-shadow: none; }
+.login-page .login-native-select-field > select {
+  min-height: 0;
+  padding: 10px 36px 0 14px;
+  color: var(--color-text);
+  font-size: var(--field-font-size);
+  box-shadow: none;
+}
+.login-page .login-native-select-field > select:focus { outline: none; box-shadow: none; }
+@supports (appearance: base-select) {
+  .login-page .login-native-select-field > select:not([multiple], [size]) { padding-inline-end: 14px; }
+}
+/* Native WebKit menulist surfaces cover the fieldset legend; keep its OS picker
+   while drawing the closed control with the same transparent field surface. */
+@supports not (appearance: base-select) {
+  :is(.erp-editor-form .editor-native-select-field, .login-page .login-native-select-field) > select:not([multiple], [size]) {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%), linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+    background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+}
+.login-page .login-native-field > .password-field.field-frame {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.login-page .login-native-field > .password-field.field-frame::before,
+.login-page .login-native-field > .password-field.field-frame::after { content: none; }
+.login-page .login-native-field > .password-field > .field-label { display: none; }
+.login-page .login-native-field .password-field-control { width: 100%; height: 100%; }
+.login-page .login-native-field .password-visibility-toggle {
+  inset-block: auto;
+  top: 50%;
+  height: 40px;
+  transform: translateY(-50%);
+}
+.login-page .login-card .login-native-field .password-field.field-frame .password-field-control input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding-top: 6px;
+  padding-bottom: 0;
+  border: 0;
+  background: var(--color-card-background);
+  box-shadow: none;
+}
+.login-page .login-card .login-native-field .password-field.field-frame .password-field-control input:focus { outline: none; box-shadow: none; }
+.login-page .login-native-field:has(input:is(:autofill, :-webkit-autofill)) {
+  background: #e8f0fe;
+}
+.hinted-input {
+  position: relative;
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+.hinted-input > input {
+  width: 100%;
+}
+.hinted-input[data-numeric] > input,
+.hinted-input > input:not(:placeholder-shown) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hinted-input > input:placeholder-shown {
+  text-align: left;
+}
+.search-panel .hinted-input[data-initial-hint] > input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.search-panel .hinted-input[data-initial-hint] > input:placeholder-shown {
+  text-align: left;
+}
+.search-panel .initial-input-hint {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-inline-end: calc(var(--input-value-width, 10ch) + var(--input-hint-end, 28px));
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.search-panel .hinted-input:focus-within > .initial-input-hint {
+  display: none;
+}
+.date-input.hinted-input {
+  min-width: 0;
+}
+.search-panel .date-input.hinted-input {
+  --input-value-width: 10ch;
+  --input-hint-end: 52px;
+}
+.search-panel .search-month-field .date-input.hinted-input {
+  --input-value-width: 7ch;
+}
+/* 계산용 날짜 힌트·실제 입력·숫자 표시가 같은 글자 크기 기준을 사용한다. */
+.erp-field :is(input, select, textarea),
+.search-date-field,
+.numeric-input-display {
+  font-size: var(--field-font-size);
+}
+/* 긴 빈 날짜 힌트만 폭에 맞춘다. 입력값/초점의 글자 크기는 터치 기준을 보존한다. */
+.erp-field .date-input > input::placeholder {
+  font-size: min(var(--field-font-size), clamp(0.75rem, 5cqi, 1rem));
+}
+.numeric-input-display {
+  position: absolute;
+  inset: 1px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 11px;
+  pointer-events: none;
+}
+.numeric-input-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-caption);
+  font-weight: 400;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.numeric-input-value {
+  min-width: 0;
+  margin-inline-start: auto;
+  font-size: min(var(--field-font-size), clamp(0.75rem, 5cqi, 1rem));
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+/* 숫자 표시만 덮고 실제 input의 원본·HTML 검증·valueAsNumber·폼 제출은 그대로 유지한다. */
+.erp-field .hinted-input[data-number-display]:not(:focus-within) > input {
+  color: transparent;
+}
+.hinted-input:focus-within > .numeric-input-display {
+  display: none;
+}

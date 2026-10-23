@@ -1,4 +1,6 @@
 "use client";
+import { DatabaseBackup } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
 
 import { useState } from "react";
 import "@/styles/backups.css";
@@ -58,9 +60,9 @@ export default function BackupsPage() {
   }
 
   return <div className="deploy-backups">
-    <header className="deploy-backups__header"><p>OPERATING BACKUPS</p><h1>운영 백업</h1><span>프로젝트별 DB와 소스 파일의 마지막 백업 기록을 조회합니다. 새 백업 저장 위치는 운영 PC D 드라이브입니다.</span></header>
+    <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>운영 백업</span></h1><span>프로젝트별 DB와 소스 파일의 마지막 백업 기록을 조회합니다. 새 백업 저장 위치는 운영 PC D 드라이브입니다.</span></div></header>
     <form className="deploy-backups__form" onSubmit={(event) => { event.preventDefault(); void refresh(); }}>
-      <button type="submit" disabled={loading}>{loading ? "확인 중…" : "상태 조회"}</button>
+      <Button type="submit" disabled={loading}>{loading ? "확인 중…" : "상태 조회"}</Button>
     </form>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
     {backups.length > 0 && <section className="deploy-backups__list" aria-label="프로젝트별 백업 상태">

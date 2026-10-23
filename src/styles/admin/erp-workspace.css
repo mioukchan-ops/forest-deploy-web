@@ -1,0 +1,407 @@
+/** 경로: src/styles/admin/erp-workspace.css. 역할: 원본 프레임 안의 ERP 업무 영역만 스타일링한다. 입력: 공통 색상 토큰. 출력: 목록/폼/모바일 배치. 모니터·사이드바 외형은 기존 CSS를 유지한다. */
+.erp-form-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--content-block-gap);
+  min-width: 0;
+}
+.erp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.erp-field {
+  display: grid;
+  gap: 7px;
+  font-size: var(--text-small);
+  min-width: 0;
+}
+.erp-field > span {
+  font-weight: 600;
+}
+.erp-field input,
+.erp-field select,
+.erp-company-picker select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+  color: var(--color-text);
+  width: 100%;
+  min-width: 0;
+}
+.erp-field small,
+.erp-help {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.7;
+}
+.erp-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.erp-error {
+  color: var(--color-danger-text);
+  line-height: 1.7;
+  font-size: var(--text-small);
+}
+.erp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 22px;
+}
+.erp-toolbar > .erp-field {
+  flex: 1;
+  max-width: 340px;
+}
+.erp-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.erp-inline h2,
+.erp-inline h3 {
+  margin: 0;
+  flex: 1;
+}
+.erp-card {
+  background: var(--color-card-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-surface);
+}
+.erp-card h2 {
+  font-size: var(--text-section);
+  margin: 0 0 12px;
+}
+.erp-card h3 {
+  font-size: var(--text-body);
+}
+.erp-card p {
+  font-size: var(--text-small);
+  line-height: 1.8;
+  color: var(--color-text-muted);
+}
+.erp-catalog {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.erp-catalog .erp-card {
+  margin: 0;
+}
+.erp-badge {
+  font-size: 10px;
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--color-panel-background);
+  color: var(--color-text-muted);
+}
+.erp-badge.ready {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-readable);
+}
+.erp-empty {
+  text-align: center;
+  padding: 40px 20px;
+  line-height: 1.8;
+}
+.erp-table-scroll {
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card-background);
+}
+.erp-table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-small);
+}
+.erp-table-scroll th,
+.erp-table-scroll td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+.erp-table-scroll th {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  background: var(--color-panel-background);
+}
+.erp-table-scroll small {
+  display: block;
+  color: var(--color-text-muted);
+  margin-top: 5px;
+}
+.erp-company-picker {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 70%;
+}
+.erp-company-picker > span {
+  white-space: nowrap;
+}
+.erp-company-picker select {
+  max-width: 320px;
+  padding: 7px 10px;
+}
+.sidebar-company {
+  padding: 12px 14px;
+}
+.sidebar-company .erp-company-picker {
+  max-width: 100%;
+  width: 100%;
+}
+.sidebar-company select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.global-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  max-width: 640px;
+}
+.global-search input {
+  min-width: 0;
+  flex: 1;
+}
+.record-image {
+  display: block;
+  width: 120px;
+  height: 80px;
+  object-fit: contain;
+  border-radius: var(--radius-field);
+}
+.record-media-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.record-media-picture {
+  position: relative;
+  flex: 0 0 auto;
+  padding-inline-end: 18px;
+  padding-block-end: 6px;
+}
+.record-media-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-panel-background);
+  color: var(--color-accent-readable);
+}
+.record-media-logo {
+  object-fit: contain;
+  padding: 8px;
+}
+.record-media-upload {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-card-background);
+  color: var(--color-accent-readable);
+  box-shadow: var(--shadow-surface);
+}
+.record-media-camera-icon {
+  display: none;
+}
+.record-media-actions {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.record-media-actions .erp-help {
+  margin-top: 8px;
+}
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .record-media-file-icon {
+    display: none;
+  }
+  .record-media-camera-icon {
+    display: block;
+  }
+}
+img.erp-avatar {
+  object-fit: cover;
+}
+/* 개인 설정은 사이드바 메뉴에서 열고 기존 입력/탐색 토큰을 사용한다. */
+.personal-settings-menu .nav-item {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+.admin-navigation .nav-item {
+  width: 100%;
+}
+.erp-menu-badge {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  opacity: 0.8;
+  margin-top: 3px;
+}
+.erp-module-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.erp-custom-field {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+.erp-editor-form {
+  padding: 20px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.erp-profile {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  background: transparent;
+  color: var(--color-text);
+  padding: 8px 0 18px;
+}
+.erp-profile strong {
+  display: block;
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+.erp-profile small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  margin-top: 5px;
+}
+.erp-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-readable);
+  font-weight: 700;
+}
+/* 프로필의 이름·접속 상태·클릭 영역은 고정하고 사진/기본 사람 아이콘만 확대한다. */
+.erp-profile > .erp-avatar > svg {
+  scale: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .erp-profile > .erp-avatar {
+    transition: scale var(--interactive-hover-duration) ease;
+  }
+  .erp-profile:focus-visible:not(:disabled) > .erp-avatar {
+    scale: var(--interactive-avatar-scale);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .erp-profile:hover:not(:disabled) > .erp-avatar {
+    scale: var(--interactive-avatar-scale);
+  }
+}
+.erp-task-sidebar-body {
+  overflow-y: auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding-top: 14px;
+}
+.erp-task-sidebar-body h2 {
+  font-size: var(--text-body);
+}
+/* PC 접힘 선호는 작은 화면의 열린 서랍을 숨기지 않는다. */
+@media (min-width: 1024px) {
+  .admin-workspace:not(
+      [data-compact-navigation="true"]
+    )[data-tasks-collapsed="true"]
+    .erp-task-sidebar-body,
+  .admin-workspace:not(
+      [data-compact-navigation="true"]
+    )[data-tasks-collapsed="true"]
+    .erp-profile
+    > span:last-child {
+    display: none;
+  }
+  .admin-workspace:not(
+      [data-compact-navigation="true"]
+    )[data-tasks-collapsed="true"]
+    .erp-profile {
+    justify-content: center;
+    padding: 0;
+  }
+}
+[data-color-mode="dark"] .admin-brand > img {
+  background: var(--color-logo-background);
+}
+@media (max-width: 767px) {
+  .erp-form-grid,
+  .erp-module-options,
+  .erp-catalog {
+    grid-template-columns: 1fr;
+  }
+  .erp-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .erp-toolbar > .erp-field {
+    max-width: none;
+  }
+  .erp-company-picker > span {
+    display: none;
+  }
+  .erp-company-picker {
+    max-width: 65%;
+  }
+  .erp-task-sidebar-body {
+    padding-bottom: 24px;
+  }
+  .erp-table-scroll th,
+  .erp-table-scroll td {
+    padding: 12px;
+  }
+  .erp-card {
+    padding: 18px;
+  }
+  .erp-empty {
+    padding: 24px 12px;
+  }
+}

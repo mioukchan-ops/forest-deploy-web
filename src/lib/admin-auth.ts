@@ -42,10 +42,22 @@ function updateCookies(headers: Headers, current = ''): string {
   }
   return `bf-access=${jar.get('bf-access') ?? ''}; bf-refresh=${jar.get('bf-refresh') ?? ''}`;
 }
-export async function checkAdministrator(session: Session): Promise<Session | null> {
+async function administratorContext(session: Session) {
   const response = await fetch(upstream + '/api/admin/context', { headers: { Cookie: session.cookies }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10_000) });
-  if (!response.ok || !isSuperAdministrator(await response.json())) return null;
-  return { ...session, cookies: updateCookies(response.headers, session.cookies) };
+  if (!response.ok) return null;
+  const context: unknown = await response.json();
+  if (!isSuperAdministrator(context)) return null;
+  return { session: { ...session, cookies: updateCookies(response.headers, session.cookies) }, administrator: (context as { administrator: Record<string, unknown> }).administrator };
+}
+export async function checkAdministrator(session: Session): Promise<Session | null> {
+  return (await administratorContext(session))?.session ?? null;
+}
+/** Read only the signed-in administrator's display fields; never forward the provider context. */
+export async function readAdministratorProfile(session: Session): Promise<{ name: string; email: string } | null> {
+  const verified = await administratorContext(session);
+  if (!verified) return null;
+  const admin = verified.administrator;
+  return { name: typeof admin.display_name === 'string' ? admin.display_name : '관리자', email: typeof admin.email === 'string' ? admin.email : '' };
 }
 export async function loginAdministrator(email: string, password: string): Promise<Session | null> {
   const response = await fetch(upstream + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: upstreamOrigin },

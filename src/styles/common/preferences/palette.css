@@ -1,0 +1,26 @@
+/**
+ * @file vastForest-erp/src/styles/common/preferences/palette.css
+ * 역할: 공통 영역의 공통 개인 테마 선택 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: palette 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+.palette {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  padding: 16px 6px;
+  font-size: 11px;
+  background: var(--color-card-background);
+  color: var(--color-text);
+}
+.palette.selected {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.setting-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-caption);
+}

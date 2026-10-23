@@ -1,0 +1,24 @@
+/**
+ * @file vastForest-erp/src/styles/common/scroll/scroll-to-top.css
+ * 역할: 회사 사용자/관리자의 공통 스크롤/풍선말을 회사 테마와 프레임 위치에 연결한다.
+ * 입력: 현재 회사 팔레트와 공통 UI 토큰. 출력: 동일 나무 로고·버튼·풍선말.
+ * 실패·수정 주의: 회사 로고 원본과 다른 메뉴/폼 스타일은 바꾸지 않는다.
+ */
+.page-scroll-controls,
+.ui-tooltip {
+  --card: var(--color-card-background);
+  --border: var(--color-border);
+  --foreground: var(--color-text);
+  --primary-readable: var(--color-accent-readable);
+  --primary: var(--color-accent);
+  --accent: var(--color-accent-soft);
+  --ring: var(--color-focus);
+  --radius: var(--radius-field);
+  --form-control-radius: var(--radius-field);
+}
+.page-scroll-controls {
+  right: calc(
+    var(--workspace-native-scrollbar, 0px) + var(--scroll-controls-rail-inset)
+  );
+  bottom: 20px;
+}

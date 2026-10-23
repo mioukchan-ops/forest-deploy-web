@@ -1,0 +1,92 @@
+/** 경로: src/styles/common/layout/content-spacing.css. 역할: 안내·작업 버튼·결과 건수와 목록 사이의 공통 간격. 기존 폼/grid는 자기 gap을 유지하고 문장 사이에는 빈 줄을 넣지 않는다. */
+:is(p, .record-actions, .summary-cards, .help-disclosure, .result-count)
+  + :is(.record-list, .erp-table-scroll, .erp-card),
+:where(.button) + p[role="status"],
+.record-actions + :is(p, details),
+:is(p, .help-disclosure)
+  + :is(
+    .erp-inline,
+    .record-actions,
+    .master-tabs,
+    .button,
+    .erp-form-fields
+  ),
+.help-disclosure + * {
+  margin-block-start: var(--content-block-gap);
+}
+.record-list > p[role="status"],
+.result-count {
+  margin-block: var(--content-block-gap);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+.result-count strong {
+  color: var(--color-accent-readable);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.result-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+  box-shadow: var(--shadow-surface);
+}
+.result-count > svg {
+  flex: 0 0 auto;
+  color: var(--color-accent-readable);
+}
+.result-count strong {
+  font-size: var(--text-card);
+  margin-inline: 4px;
+}
+.result-count-detail {
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+.help-disclosure {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-detail-header);
+  margin-block: var(--content-block-gap);
+  color: var(--color-text);
+  font-size: var(--text-small);
+}
+.help-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.help-disclosure > summary::after {
+  content: "+";
+  margin-inline-start: auto;
+  font-size: var(--text-section);
+  line-height: 1;
+}
+.help-disclosure[open] > summary::after {
+  content: "−";
+}
+.help-disclosure > summary > svg {
+  flex-shrink: 0;
+  color: var(--color-accent-readable);
+}
+.help-disclosure-body {
+  padding: 0 16px 16px;
+  color: var(--color-text-muted);
+}
+.sentence-paragraph strong {
+  color: var(--color-text);
+  font-weight: 700;
+}
+.erp-form-fields > :is(p, .summary-cards, .record-actions) {
+  margin-block: 0;
+}

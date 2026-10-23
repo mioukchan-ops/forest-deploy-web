@@ -1,0 +1,56 @@
+/**
+ * @file vastForest-erp/src/styles/common/controls/interactive-buttons.css
+ * 역할: 홈페이지·관리자 버튼에 떠오름과 눌림의 공통 피드백을 제공한다.
+ * 입력: 버튼 상태·동작 줄이기·공통 움직임 토큰. 출력: 레이아웃을 밀지 않는 입체 반응.
+ * 실패·수정 주의: 메뉴 글자 회전과 충돌하지 않도록 translate·scale을 사용한다. 비활성 버튼과 화면 덮개는 제외한다.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, .button, .icon-button):not(
+    :disabled,
+    [aria-disabled="true"],
+    .erp-profile,
+    .workspace-scrim,
+    .dong-faq-question,
+    .monitor-view-button,
+    .monitor-restore-button
+  ) {
+    transition:
+      translate var(--button-hover-duration) ease,
+      scale var(--button-hover-duration) ease,
+      box-shadow var(--button-hover-duration) ease,
+      background-color var(--button-hover-duration) ease,
+      border-color var(--button-hover-duration) ease,
+      color var(--button-hover-duration) ease;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(button, .button, .icon-button):not(
+      :disabled,
+      [aria-disabled="true"],
+      .erp-profile,
+      .workspace-scrim,
+      .dong-faq-question,
+      .monitor-view-button,
+      .monitor-restore-button
+    ):hover {
+    translate: 0 var(--button-hover-rise);
+    box-shadow: var(--shadow-card);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 눌렀을 때는 빠르게 반응하고 놓았을 때는 기본 속도로 돌아온다. */
+  :is(button, .button, .icon-button):not(
+      :disabled,
+      [aria-disabled="true"],
+      .erp-profile,
+      .workspace-scrim,
+      .dong-faq-question,
+      .monitor-view-button,
+      .monitor-restore-button
+    ):active {
+    translate: 0 var(--button-press-depth);
+    scale: var(--button-press-scale);
+    box-shadow: var(--effect-shadow-rest);
+    transition-duration: var(--button-press-duration);
+  }
+}

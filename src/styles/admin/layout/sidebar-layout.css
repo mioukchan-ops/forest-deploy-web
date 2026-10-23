@@ -1,0 +1,299 @@
+/**
+ * @file vastForest-erp/src/styles/admin/layout/sidebar-layout.css
+ * 역할: 공통 관리자 사이드바의 펼침·아이콘 모음·작은 화면 열기를 배치한다.
+ * 입력: 관리자 레이아웃의 data 속성과 화면 폭. 출력: 반응형 배치와 라이트 모드의 큰 앱 아이콘형 로고.
+ * 실패·수정 주의: 접을 때 업무 자식을 제거하지 않으며 모달은 모니터 공통 포털에서 유지한다.
+ */
+.admin-workspace {
+  --sidebar-rail-width: 68px;
+  --sidebar-hover-background: var(--color-accent-soft);
+}
+.navigation-sidebar {
+  --sidebar-padding-inline: 14px;
+}
+.task-sidebar {
+  --sidebar-padding-inline: 20px;
+}
+.navigation-sidebar,
+.task-sidebar {
+  position: relative;
+  /* 가장자리에 걸친 버튼은 보이고 긴 목록은 각 내부 스크롤 영역에서 처리한다. */
+  overflow: visible;
+  padding-top: 20px;
+  padding-inline: var(--sidebar-padding-inline);
+}
+/* 접기 버튼과 구분선을 같은 컨테이너에 둬 글자·화면 크기가 바뀌어도 높이가 맞는다. */
+.sidebar-identity-section {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+.sidebar-identity-left {
+  margin-bottom: 22px;
+}
+@media (min-width: 1280px) and (not (any-pointer: coarse)) {
+  .sidebar-identity-section {
+    min-height: 120px;
+  }
+}
+.sidebar-chrome {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 100%;
+  height: 16px;
+}
+.sidebar-identity-section .sidebar-chrome {
+  margin-bottom: 20px;
+}
+.sidebar-chrome-left {
+  justify-content: flex-end;
+}
+.sidebar-chrome-right {
+  justify-content: flex-start;
+}
+.sidebar-window-lights {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sidebar-window-light {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--color-dot-border);
+}
+.sidebar-window-light.red {
+  background: var(--color-window-red);
+}
+.sidebar-window-light.yellow {
+  background: var(--color-window-yellow);
+}
+.sidebar-window-light.green {
+  background: var(--color-window-green);
+}
+.sidebar-edge-toggle {
+  position: absolute;
+  bottom: -18px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-accent);
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  z-index: 3;
+}
+.sidebar-chrome-left .sidebar-edge-toggle {
+  right: calc(-18px - var(--sidebar-padding-inline));
+}
+.sidebar-chrome-right .sidebar-edge-toggle {
+  left: calc(-18px - var(--sidebar-padding-inline));
+}
+.admin-workspace[data-has-tasks="false"] {
+  grid-template-columns:
+    var(--navigation-width, var(--navigation-expanded-width))
+    minmax(0, 1fr);
+}
+.topbar-actions {
+  margin-left: auto;
+}
+.sidebar-toggle,
+.nav-item svg {
+  flex-shrink: 0;
+}
+.task-icon-rail,
+.sidebar-overlay-close {
+  display: none;
+}
+.task-sidebar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+}
+/* 표시 이름은 오른쪽 프로필 링크에서 한 번만 표시한다. */
+/* 우측 프로필만 좌측 로고 크기에 맞추며 게시판·회원 아바타 크기는 독립적으로 관리한다. */
+/* 로고와 메뉴 사이를 오른쪽 프로필과 같은 경계선으로 구분한다. */
+.navigation-sidebar .admin-brand {
+  min-height: 42px;
+  padding-bottom: 0;
+}
+.admin-workspace .nav-item:is(:hover, :focus-visible) {
+  background: var(--sidebar-hover-background);
+  color: var(--color-accent-readable);
+}
+.sidebar-overlay-close {
+  align-self: flex-end;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-field);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  transition:
+    background 150ms,
+    border-color 150ms;
+}
+.admin-workspace
+  :is(.sidebar-overlay-close, .sidebar-edge-toggle):is(:hover, :focus-visible) {
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent-hover);
+}
+@media (min-width: 768px) {
+  /* 라이트에서 좌측 로고를 키우면 우측 프로필도 같은 크기로 맞춰 구분선 높이를 유지한다. */
+  :root:not([data-color-mode="dark"])
+    .admin-workspace[data-menu-collapsed="true"] {
+    --sidebar-identity-image-width: var(
+      --sidebar-identity-image-collapsed-size
+    );
+    --sidebar-identity-image-height: var(
+      --sidebar-identity-image-collapsed-size
+    );
+  }
+  .admin-workspace[data-menu-collapsed="true"] {
+    --navigation-width: var(--sidebar-rail-width);
+  }
+  [data-menu-collapsed="true"] .navigation-sidebar {
+    --sidebar-padding-inline: 8px;
+    padding-block: 20px 16px;
+  }
+  [data-menu-collapsed="true"] .sidebar-chrome-left {
+    justify-content: center;
+  }
+  [data-menu-collapsed="true"] .admin-brand {
+    padding: 0;
+    justify-content: center;
+  }
+  /* 라이트의 접힌 로고는 메뉴 칸에 맞춰 키운다. 다크는 공통 원본 로고 규칙을 따른다. */
+  :root:not([data-color-mode="dark"])
+    [data-menu-collapsed="true"]
+    .admin-brand
+    > img {
+    padding: 3px;
+    border-radius: var(--radius-field);
+    background: transparent;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  :root:not([data-color-mode="dark"])
+    [data-menu-collapsed="true"]
+    .admin-brand:is(:hover, :focus-visible)
+    > img {
+    background: var(--color-sidebar-logo-background);
+  }
+  [data-menu-collapsed="true"] .admin-brand > div,
+  [data-menu-collapsed="true"] .nav-item > span {
+    display: none;
+  }
+  [data-menu-collapsed="true"] .nav-item {
+    justify-content: center;
+    padding: 11px 0;
+    margin-left: 0;
+    min-height: 42px;
+  }
+}
+@media (min-width: 1024px) {
+  .admin-workspace[data-tasks-collapsed="true"] {
+    --tasks-width: var(--sidebar-rail-width);
+  }
+  [data-tasks-collapsed="true"] .task-sidebar {
+    --sidebar-padding-inline: 10px;
+    padding-block: 20px;
+    align-items: center;
+  }
+  [data-tasks-collapsed="true"] .sidebar-chrome-right {
+    justify-content: center;
+  }
+  [data-tasks-collapsed="true"] .task-sidebar-body {
+    display: none;
+  }
+  [data-tasks-collapsed="true"] .task-icon-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+  /* 접힌 할 일 도구의 호버 배경은 왼쪽 메뉴와 같은 사각형·색상 토큰을 쓴다. */
+  [data-tasks-collapsed="true"] .task-icon-rail .icon-button {
+    width: 100%;
+    height: 42px;
+    border-radius: var(--radius-field);
+  }
+  [data-tasks-collapsed="true"]
+    :is(.task-icon-rail .icon-button):is(:hover, :focus-visible) {
+    background: var(--sidebar-hover-background);
+    color: var(--color-accent-readable);
+  }
+}
+@media (min-width: 1600px) {
+  .task-sidebar {
+    --sidebar-padding-inline: 25px;
+  }
+}
+@media (max-width: 1270px) {
+  .navigation-sidebar {
+    --sidebar-padding-inline: 10px;
+  }
+  .task-sidebar {
+    --sidebar-padding-inline: 15px;
+  }
+}
+@media (max-width: 1023px) {
+  .desktop-tasks-toggle {
+    display: none;
+  }
+  .tasks-open .right-overlay-close {
+    display: inline-flex;
+  }
+  .task-sidebar {
+    gap: 10px;
+  }
+}
+@media (max-width: 767px) {
+  .admin-workspace,
+  .admin-workspace[data-has-tasks="false"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desktop-menu-toggle {
+    display: none;
+  }
+  .menu-open .left-overlay-close {
+    display: inline-flex;
+  }
+  .topbar-actions {
+    flex-shrink: 0;
+  }
+}
+/* 가로 휴대폰처럼 높이가 낮아도 로고·장식이 메뉴의 스크롤 공간을 모두 차지하지 않게 한다. */
+@container monitor (max-height: 30rem) {
+  .admin-workspace .navigation-sidebar,
+  .admin-workspace .task-sidebar {
+    padding-block: 12px;
+  }
+  .navigation-sidebar .sidebar-chrome {
+    margin-bottom: 10px;
+  }
+  .sidebar-identity-section {
+    padding-bottom: 10px;
+  }
+  .navigation-sidebar .navigation-footer {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .task-sidebar .task-sidebar-body {
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .task-sidebar .task-sidebar-body > * {
+    flex-shrink: 0;
+  }
+  .task-sidebar .task-sidebar-list {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+}

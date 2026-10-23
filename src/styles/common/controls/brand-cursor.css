@@ -1,0 +1,53 @@
+/** 경로: src/styles/common/controls/brand-cursor.css. 역할: 에듀의 모니터 안 마우스 배지를 Vast Forest 로고/공통색으로 재사용한다. 기본 커서·클릭은 유지하고 입력·팝업·터치·동작 줄이기에서는 장식을 숨긴다. */
+.monitor-portal-root > .brand-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 170px;
+  padding: 6px 11px 6px 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-card-background);
+  color: var(--color-text);
+  box-shadow: var(--shadow-surface);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 160ms ease,
+    visibility 160ms ease;
+}
+.brand-cursor[data-visible="true"] {
+  opacity: 0.9;
+  visibility: visible;
+}
+.brand-cursor > img {
+  object-fit: contain;
+  flex: none;
+}
+[data-color-mode="dark"] .brand-cursor > img {
+  background: var(--color-logo-background);
+  border-radius: 4px;
+}
+.monitor-portal-root:has([role="dialog"]) > .brand-cursor {
+  opacity: 0;
+  visibility: hidden;
+}
+.brand-cursor > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .monitor-portal-root > .brand-cursor {
+    display: none;
+  }
+}
