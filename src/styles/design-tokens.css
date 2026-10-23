@@ -1,0 +1,1297 @@
+/**
+ * @file vastForest-erp/src/styles/design-tokens.css
+ * 역할: 관리자 기본 스카이 블루·홈페이지 색상과 공통 글꼴·곡률·그림자를 중앙 관리한다.
+ * 입력: 루트 테마 속성. 초기 테마는 sky-blue다.
+ * 출력: 배경·사이드바·카드·버튼·글자·상태의 CSS 변수.
+ * 실패·수정 주의: 새 팔레트도 같은 토큰을 제공한다. 색상 변경 후 글자 대비와 상태 의미를 확인한다.
+ */
+:root,
+[data-theme],
+[data-homepage-theme="true"][data-theme="sky-blue"][data-color-mode="light"] {
+  color-scheme: light;
+  /* 왼쪽 분류·장면 버튼은 글자 수와 무관하게 동일 높이를 사용한다. */
+  --editor-picker-button-height: 44px;
+  /* 한 줄 입력·선택·달력·검색 버튼의 공통 정렬 높이다. */
+  --field-control-height: max(44px, calc(var(--field-font-size) * 1.5 + 20px));
+  --field-touch-height: max(48px, calc(var(--field-font-size) * 1.5 + 20px));
+  /* 문장 내부 줄바꿈과 구분하는 업무 블록 간격, 글자 수와 무관한 버튼 안쪽 여백이다. */
+  --content-block-gap: 16px;
+  --button-padding-inline: 16px;
+  --button-min-width: 80px;
+  /* shadcn 구성 요소는 기존 개인 팔레트에서 표면/초점/테두리를 파생한다. */
+  --shadow-control: 0 1px 2px
+    color-mix(in srgb, var(--color-text) 5%, transparent);
+  --color-detail-border: color-mix(
+    in srgb,
+    var(--color-border) 82%,
+    var(--color-text-muted)
+  );
+  --color-detail-background: color-mix(
+    in srgb,
+    var(--color-panel-background) 65%,
+    var(--color-card-background)
+  );
+  --color-detail-header: color-mix(
+    in srgb,
+    var(--color-accent-soft) 28%,
+    var(--color-card-background)
+  );
+  --color-table-header: color-mix(
+    in srgb,
+    var(--color-accent-soft) 72%,
+    var(--color-card-background)
+  );
+  --color-table-header-rule: color-mix(
+    in srgb,
+    var(--color-accent) 35%,
+    var(--color-border)
+  );
+  --dashboard-teal: #167b69;
+  --dashboard-violet: #7651b8;
+  --dashboard-amber: #a36b20;
+  --amount-total: #245cc7;
+  --amount-supply: var(--dashboard-teal);
+  --amount-tax: var(--dashboard-violet);
+  /* 전표는 인쇄 종이와 같은 고정 대비를 사용한다. 업무 팔레트와 분리한다. */
+  --document-paper: #ffffff;
+  --document-ink: #252b34;
+  --document-rule: #d8dde4;
+  /* 자유 편집의 빠른 팔레트는 테마와 무관한 실제 시안 색상이다. */
+  --editor-swatch-0: #252b34;
+  --editor-swatch-1: #ffffff;
+  --editor-swatch-2: #2563eb;
+  --editor-swatch-3: #168467;
+  --editor-swatch-4: #7c3aed;
+  --editor-swatch-5: #d84b70;
+  --editor-swatch-6: #d99a24;
+  --editor-swatch-7: #64748b;
+  /* 편집 팔레트의 색상환/명암은 실제 시안 색으로 테마와 독립적이다. */
+  --editor-picker-black: #000000;
+  --editor-picker-white: #ffffff;
+  --editor-picker-red: #ff0000;
+  --editor-picker-yellow: #ffff00;
+  --editor-picker-green: #00ff00;
+  --editor-picker-cyan: #00ffff;
+  --editor-picker-blue: #0000ff;
+  --editor-picker-magenta: #ff00ff;
+  /* 기존 랜딩의 브랜드 분위기를 유지하는 관리자 시안 전용 대비 팔레트다. */
+  --td-admin-paper: #f5f6f8;
+  --td-admin-white: #ffffff;
+  --td-admin-ink: #20252c;
+  --td-admin-muted: #68717e;
+  --td-admin-border: #e3e6eb;
+  --td-admin-ocean: #315b75;
+  --td-admin-ocean-soft: #e8eff4;
+  --td-admin-sand: #80664b;
+  --td-admin-sand-soft: #f1ece5;
+  --td-admin-rose: #895d6a;
+  --td-admin-rose-soft: #f3e8ed;
+  --td-admin-sage: #4a6b58;
+  --td-admin-sage-soft: #e8f0eb;
+  --td-admin-charcoal: #30343c;
+  --td-admin-ink-soft: #eceef1;
+  --td-admin-violet: #625ab3;
+  --td-admin-violet-soft: #eeecf9;
+  /* 공개 관리자 시안은 랜딩 브랜드별 탐색 바탕과 업무용 강조색을 함께 사용한다. */
+  --td-admin-ocean-nav: #182d3d;
+  --td-admin-sand-nav: #eee3d3;
+  --td-admin-rose-nav: #593244;
+  --td-admin-sage-nav: #293f35;
+  --td-admin-ink-nav: #20242c;
+  --td-admin-violet-nav: #332b50;
+  --td-admin-amber: #885522;
+  --td-admin-amber-soft: #f1e8da;
+  --td-admin-amber-nav: #272b30;
+  --td-admin-espresso: #684b39;
+  --td-admin-espresso-soft: #eee5dc;
+  --td-admin-espresso-nav: #392c27;
+  --td-admin-dark: #12161c;
+  --td-admin-dark-card: #1b2028;
+  --td-admin-dark-ink: #edf0f5;
+  --td-admin-dark-muted: #a4adba;
+  --td-admin-dark-border: #343b47;
+  --td-admin-dark-accent: #d4dae5;
+  /* 효과 갤러리 menu-float와 같은 8px·800ms 단일 부유 동작이다. */
+  --brand-menu-float-distance: -8px;
+  --brand-menu-float-duration: 800ms;
+  /* 운영 화면·로그인·팝업·인쇄가 같은 자체 제공 프리텐다드를 사용한다. */
+  --font-ui:
+    var(--font-pretendard), "Pretendard Korean Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  /* 입력창·콤보박스·메뉴·일반/아이콘/TOP 버튼의 공통 모서리다. */
+  --radius-field: 12px;
+  /* 양쪽 사이드바의 로고와 프로필은 같은 표시 크기를 공유한다. */
+  --sidebar-identity-image-width: 41px;
+  --sidebar-identity-image-height: 38px;
+  --sidebar-identity-image-collapsed-size: 48px;
+  --radius-card: 22px;
+  --radius-panel: 28px;
+  /* 완료 안내는 공통 헤더 아래에 표시한다. 모바일에서도 메뉴와 겹치지 않는다. */
+  --notice-top-offset: 88px;
+  --notice-top-offset-mobile: 72px;
+  --feedback-card-radius: 22px;
+  --feedback-entry-duration: 240ms;
+  --feedback-warning-text: #916400;
+  --feedback-warning-background: #fff6df;
+  --shadow-surface: 0 6px 24px #17354b08;
+  --color-logo-background: #ffffff;
+  /* 라이트 모드의 접힌 로고에 마우스·키보드 초점이 있으면 테마 바탕을 표시한다. */
+  --color-sidebar-logo-background: color-mix(
+    in srgb,
+    var(--color-logo-background) 82%,
+    var(--color-accent)
+  );
+  --custom-light-text: #ffffff;
+  --custom-dark-text: #000000;
+  --shadow-card: 0 10px 30px #17354b1a;
+  --interactive-icon-scale: 1.18;
+  --interactive-avatar-scale: 1.1;
+  --interactive-hover-duration: 280ms;
+  /* 공개 메뉴·효과 탭·양쪽 관리자 메뉴는 같은 느린 뒤집기 속도를 사용한다. */
+  --menu-flip-duration: 1400ms;
+  --button-hover-duration: 220ms;
+  --button-press-duration: 90ms;
+  --button-hover-rise: -3px;
+  --button-press-depth: 1px;
+  --button-press-scale: 0.975;
+  --effect-shadow-rest: 0 4px 12px #17354b0a;
+  --effect-shadow-raised: 0 22px 45px #17354b30;
+  /* 효과 체험은 기존 팔레트에서 공간·빛·선의 대비를 파생한다. */
+  --effect-studio-background: var(--color-panel-background);
+  --effect-studio-glow: color-mix(
+    in srgb,
+    var(--public-action-background) 18%,
+    transparent
+  );
+  --effect-studio-line: color-mix(
+    in srgb,
+    var(--public-action-background) 30%,
+    var(--color-border)
+  );
+  --effect-studio-grid: color-mix(in srgb, var(--color-text) 6%, transparent);
+  --effect-studio-surface: color-mix(
+    in srgb,
+    var(--public-action-background) 8%,
+    var(--color-card-background)
+  );
+  /* 사진 위 문구는 테마와 무관하게 검증된 밝은 글자/어두운 스크림을 사용한다. */
+  --effect-slide-photo-text: #ffffff;
+  --effect-slide-photo-scrim: #102324e0;
+  --effect-slide-photo-edge: #10232428;
+  --effect-slide-glass: color-mix(
+    in srgb,
+    var(--color-card-background) 92%,
+    transparent
+  );
+  --color-overlay: #0f233d80;
+  --color-dot-border: #00000018;
+  --color-window-red: #ff5f57;
+  --color-window-yellow: #febc2e;
+  --color-window-green: #28c840;
+  /* BEGIN SHARED PERSONAL PALETTE light */
+  /* 메모 종이는 기존 표시등 색상을 유지하고 내용 글자만 짙은 차콜로 읽는다. */
+  --color-note-progress: var(--color-window-yellow);
+  --color-note-urgent: var(--color-window-red);
+  --color-note-done: var(--color-window-green);
+  /* 회사 내부 공통 압정 채움색이며 종이색·흰색 외곽선과 독립적으로 관리한다. */
+  --color-note-pin-high: #ff101f;
+  --color-note-pin-medium: #fff05a;
+  --color-note-pin-normal: #3e8914;
+  /* 회사 메모 압정과 중립 게시판은 자체 공통 토큰으로만 관리한다. */
+  --note-pin-angle: 18deg;
+  --memo-board-surface: #f6f7f9;
+  --memo-board-border: #dfe3e8;
+  --memo-board-on-surface: var(--color-text);
+  --memo-board-radius: 16px;
+  --memo-board-frame-width: 8px;
+  --memo-board-gap: 10px;
+  --memo-board-scroll-cue-duration: 1600ms;
+  --memo-board-load-space: 36px;
+  /* 낮은 PC에서도 넓힌 메모 내부 간격과 5행을 함께 보존하는 게시판 바깥 여백이다. */
+  --memo-board-compact-inset: 12px;
+  --color-note-text: #ffffff;
+  --color-note-content: #1c2934;
+  --color-note-muted: var(--color-note-text);
+  --color-note-fold: #5a40231a;
+  --color-note-shadow: #25364724;
+  --color-note-danger: var(--color-note-text);
+  --note-action-size: 30px;
+  --note-action-gap: 4px;
+  /* 회사 메모의 손잡이/완료 박스 실간격·제목/본문/상태 글씨를 자체 관리한다. */
+  --note-drag-content-gap: 8px;
+  --memo-text-font-size: var(--text-small);
+  --memo-text-font-weight: 400;
+  --note-drag-drop-line-size: 4px;
+  --note-drag-preview-layer: 120;
+  --note-completion-size: 18px;
+  --note-status-gap: 8px;
+  --note-completion-radius: 3px;
+  /* 박스는 18px 그대로 두고 완료 표시만 박스 밖으로 살짝 나오게 키운다. */
+  --note-completion-mark-size: 32px;
+  --note-completion-mark-stroke: 3;
+  --note-completion-mark-outline: 1px;
+  --calendar-holiday-text: #c82a32;
+  --calendar-saturday-text: #245cc4;
+  --calendar-priority-high: #d53d42;
+  --calendar-priority-medium: #c18b00;
+  --calendar-priority-normal: #268246;
+  /* END SHARED PERSONAL PALETTE light */
+  --color-hero-text: #ffffff;
+  --login-hero-overlay: linear-gradient(180deg, #10271833 20%, #102718b8 100%);
+  --color-kakao: #fee500;
+  --color-kakao-text: #191919;
+  --color-naver: #03a94d;
+  /* 공식 PNG의 실제 sRGB 바탕색과 같게 확장해 이미지 양옆 경계를 없앤다. */
+  --color-naver-image-background: #05ac4f;
+  --color-naver-text: #ffffff;
+  --color-page-background: #f3f7fc;
+  --color-panel-background: #f7f9fc;
+  --color-card-background: #ffffff;
+  --color-accent: #0369a1;
+  --color-accent-readable: var(--color-accent);
+  --color-accent-hover: #075985;
+  --color-accent-soft: #dff2ff;
+  --color-on-accent: #ffffff;
+  --color-text: #40576b;
+  --color-text-muted: #607286;
+  --color-border: #d4e1ec;
+  --color-focus: #0284c7;
+  --color-urgent: var(--color-danger-text);
+  --color-in-progress: #eab308;
+  --color-completed: var(--color-success-text);
+  /* 상태색은 브랜드 강조색과 분리해 납부·미납 의미를 유지한다. */
+  --color-success-text: #2f6f3e;
+  --color-success-background: #eaf4e9;
+  --color-danger-text: #a63d32;
+  --color-danger-background: #fff0ec;
+}
+
+/* 공개 화면과 모니터 안의 공개 팝업은 같은 중립색·블루 팔레트를 사용한다. */
+[data-public-site="true"] {
+  color-scheme: light;
+  /* 홈페이지 전역의 검정 대신 사용하는 차콜 회색이다. 사진 영역도 같은 값을 공유한다. */
+  --public-charcoal-text: #41464f;
+  --color-page-background: #fbfbfd;
+  --color-panel-background: #f5f5f7;
+  --color-card-background: #ffffff;
+  --color-accent: #0071e3;
+  --color-accent-readable: #0066cc;
+  --color-accent-hover: #005bb5;
+  --color-accent-soft: #eaf3ff;
+  --color-on-accent: #ffffff;
+  --color-text: var(--public-charcoal-text);
+  --color-text-muted: #686e77;
+  --color-kakao-text: var(--public-charcoal-text);
+  --color-border: #d2d2d7;
+  --color-focus: #0071e3;
+  --public-header-background: #fbfbfde8;
+  --public-menu-background: transparent;
+  --public-menu-highlight: var(--color-accent-soft);
+  --public-highlight-text: var(--color-accent-readable);
+  /* 라이트 모드의 버튼과 선택 탭은 메뉴 호버와 같은 연한 블루를 공유한다. */
+  --public-action-background: var(--public-menu-highlight);
+  --public-action-text: var(--color-accent-readable);
+  --public-action-hover: color-mix(
+    in srgb,
+    var(--public-menu-highlight) 90%,
+    var(--color-accent)
+  );
+  --public-card-shadow: 0 8px 28px #1d1d1f0a;
+  --public-radius-small: 12px;
+  --public-radius-card: 24px;
+  --public-radius-large: 28px;
+  --showroom-image-background: #f0f0f2;
+  --showroom-preview-background: #eeeef0;
+  --showroom-preview-shadow: 0 16px 40px #1d1d1f14;
+  /* 기기 목업의 물리적인 금속·유리 색은 홈페이지 테마와 별개로 유지한다. */
+  --preview-device-silver: #d9dce0;
+  --preview-device-silver-light: #f1f3f5;
+  --preview-device-silver-dark: #a3a8ae;
+  --preview-device-glass: #181a1d;
+  --preview-device-edge: #63676d;
+  --preview-device-camera: #293b4f;
+  --preview-device-screen: #ffffff;
+  --preview-device-ink: #25282c;
+  --preview-device-shadow: 0 24px 48px #11182724;
+  --shadow-card: var(--showroom-preview-shadow);
+  --homepage-hero-background: #f3f5f7;
+  --homepage-mobile-image-mask: linear-gradient(
+    to bottom,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+  --homepage-hero-text: var(--public-charcoal-text);
+  --homepage-hero-link: #0066cc;
+  --homepage-hero-overlay: linear-gradient(
+    90deg,
+    #f5f6f866 0%,
+    #f5f6f826 45%,
+    #f5f6f800 65%
+  );
+  --homepage-hero-control: #ffffffc4;
+  --homepage-hero-border: #1d1d1f26;
+  --homepage-hero-button: var(--public-action-background);
+  --homepage-hero-button-text: var(--public-action-text);
+  /* 회사 이름을 표현하는 숲: 먼 세이지·중간 초록·가까운 소나무색을 구분한다. */
+  --forest-sky: #f1f4ef;
+  --forest-cloud: #f9fcfa;
+  --forest-star: #dfeee7;
+  --forest-stars-opacity: 0;
+  --forest-sun-opacity: 1;
+  --forest-beam-opacity: 0.5;
+  --forest-sun-light: #fff0b2;
+  --forest-sun-disc: #ffc450;
+  --forest-moon-light: #fffbea;
+  --forest-moon-shade: #e0e9e5;
+  --forest-moon-detail: #829ca3;
+  --forest-ground: #729772;
+  --forest-shadow: #233c2e;
+  --forest-caption: #21372b;
+  --forest-caption-halo: #f1f4ef;
+  --forest-control-border: #c9d5c9;
+  --forest-wordmark: #355648;
+  /* 회사 소개의 사진 숲 위 문구는 기존 벡터 숲과 별도로 충분한 대비를 둔다. */
+  --company-forest-copy: #fbfcf7;
+  --company-forest-shadow: #10251c;
+  --forest-sun: #f2d68c;
+  --forest-rain: #719db2;
+  --forest-rain-cloud: #93a9b5;
+  --forest-rain-cloud-light: #c6d4d9;
+  --forest-river-far: #a2c8bd;
+  --forest-river-water: #6baaa5;
+  --forest-river-near: #9ac8c0;
+  --forest-river-reflection: #e0f3dd;
+  --forest-rock-base: #879185;
+  --forest-rock-light: #b7bdac;
+  --forest-rock-shadow: #57685e;
+  --forest-rock-moss: #789466;
+  --forest-mountain-far: #89b995;
+  --forest-mountain-middle: #569867;
+  --forest-mountain-near: #357b51;
+  --forest-mountain-highlight: #d5e8ba;
+  --forest-bark-light: #8c8b66;
+  --forest-bark-dark: #46533d;
+  --forest-leaf-light: #acc384;
+  --forest-leaf-mid: #648c58;
+  --forest-leaf-dark: #2b5843;
+  --forest-sage-light: #c5cd9e;
+  --forest-sage-mid: #8aa372;
+  --forest-sage-dark: #476d50;
+  --forest-pine-light: #88b493;
+  --forest-pine-mid: #3c7d66;
+  --forest-pine-dark: #204d42;
+}
+
+/* 기존 선택 ID를 보존하면서 새 대표색과 표면을 적용한다. */
+[data-theme="sky-blue"][data-color-mode="light"] {
+  --color-page-background: #f4f5fb;
+  --color-panel-background: #f8f9fd;
+  --color-card-background: #ffffff;
+  --color-accent: #8e9dcc;
+  --color-accent-readable: #4c56a0;
+  --color-accent-hover: #7b8bc0;
+  --color-accent-soft: #e8eaf8;
+  --color-on-accent: #ffffff;
+  --color-text: #4d526b;
+  --color-text-muted: #666b82;
+  --color-border: #d6d8e9;
+  --color-focus: #4c56a0;
+}
+[data-theme="vintage-grape"][data-color-mode="light"] {
+  --color-page-background: #f6f3f8;
+  --color-panel-background: #faf8fb;
+  --color-card-background: #ffffff;
+  --color-accent: #4b3f72;
+  --color-accent-readable: #4b3f72;
+  --color-accent-hover: #625584;
+  --color-accent-soft: #eae5f2;
+  --color-on-accent: #ffffff;
+  --color-text: #514c60;
+  --color-text-muted: #6e6879;
+  --color-border: #ddd7e8;
+  --color-focus: #4b3f72;
+}
+[data-theme="dark-cyan"][data-color-mode="light"] {
+  --color-page-background: #f0f8f8;
+  --color-panel-background: #f8fcfc;
+  --color-card-background: #ffffff;
+  --color-accent: #119da4;
+  --color-accent-readable: #087078;
+  --color-accent-hover: #0b858c;
+  --color-accent-soft: #def3f2;
+  --color-on-accent: #ffffff;
+  --color-text: #425d60;
+  --color-text-muted: #5c7375;
+  --color-border: #cfe1e0;
+  --color-focus: #087078;
+}
+[data-theme="forest"] {
+  --color-page-background: #fff5f3;
+  --color-panel-background: #fff9f8;
+  --color-card-background: #ffffff;
+  --color-accent: #ef7674;
+  --color-accent-readable: #a7333f;
+  --color-accent-hover: #f69b99;
+  --color-accent-soft: #ffe8e5;
+  --color-on-accent: #ffffff;
+  --color-text: #614b4e;
+  --color-text-muted: #715d61;
+  --color-border: #ead6d3;
+  --color-focus: #a7333f;
+}
+[data-theme="lavender"] {
+  --color-page-background: #f8f4f6;
+  --color-panel-background: #fbf8fa;
+  --color-card-background: #ffffff;
+  --color-accent: #ae8799;
+  --color-accent-readable: #795269;
+  --color-accent-hover: #9e7289;
+  --color-accent-soft: #f1e5ea;
+  --color-on-accent: #ffffff;
+  --color-text: #5f515c;
+  --color-text-muted: #746773;
+  --color-border: #e5d5de;
+  --color-focus: #795269;
+}
+[data-theme="midnight"] {
+  --color-page-background: #1b1a2a;
+  --color-panel-background: #24223a;
+  --color-card-background: #2b2943;
+  --color-accent: #6761a8;
+  --color-accent-readable: #c5c0f4;
+  --color-accent-hover: #817bc1;
+  --color-accent-soft: #3c395b;
+  --color-on-accent: #ffffff;
+  --color-text: #eeeafa;
+  --color-text-muted: #c2bfd9;
+  --color-border: #514d71;
+  --color-focus: #a5a0d9;
+}
+/* 밝기와 팔레트를 별도 축으로 관리한다. 같은 팔레트도 두 모드에서 사용할 수 있다. */
+[data-theme="midnight"][data-color-mode="light"] {
+  --color-page-background: #f4f3fa;
+  --color-panel-background: #f8f7fc;
+  --color-card-background: #ffffff;
+  --color-accent: #6761a8;
+  --color-accent-readable: #514c93;
+  --color-accent-hover: #59539a;
+  --color-accent-soft: #ebe9f7;
+  --color-on-accent: #ffffff;
+  --color-text: #514d69;
+  --color-text-muted: #6d6884;
+  --color-border: #d8d4e8;
+  --color-focus: #514c93;
+}
+[data-color-mode="dark"],
+[data-homepage-theme="true"]:is(
+    [data-theme="sky-blue"],
+    [data-theme="forest"],
+    [data-theme="lavender"],
+    [data-theme="midnight"]
+  )[data-color-mode="dark"] {
+  --memo-board-surface: #20242a;
+  --memo-board-border: #3a414b;
+  color-scheme: dark;
+  --feedback-warning-text: #f3ce81;
+  --feedback-warning-background: #3b3323;
+  --shadow-surface: 0 6px 24px #0000001a;
+  /* BEGIN SHARED PERSONAL PALETTE dark */
+  /* 메모 종이는 다크에서도 같은 밝은 종이색을 유지하고 그림자만 조정한다. */
+  --color-note-shadow: #00000040;
+  --calendar-holiday-text: #ff9b9b;
+  --calendar-saturday-text: #91baff;
+  --calendar-priority-high: #ff969b;
+  --calendar-priority-medium: #f8cb49;
+  --calendar-priority-normal: #7bd99b;
+  /* END SHARED PERSONAL PALETTE dark */
+  --color-page-background: #10151d;
+  --color-panel-background: #181f29;
+  --color-card-background: #202935;
+  --color-accent: #7bc4ed;
+  --color-accent-hover: #a1d7f4;
+  --color-accent-soft: #2b455d;
+  --color-on-accent: #102536;
+  --color-text: #e8f2f9;
+  --color-text-muted: #b3c5d7;
+  --color-border: #41556c;
+  --color-focus: #7bc4ed;
+  --color-danger-text: #ffb0a1;
+  --color-danger-background: #452c2b;
+  --color-success-text: #a7d67a;
+  --color-success-background: #2c3a29;
+  --color-urgent: var(--color-danger-text);
+  --color-completed: var(--color-success-text);
+  --color-overlay: #030811aa;
+}
+[data-theme="sky-blue"][data-color-mode="dark"],
+[data-homepage-theme="true"][data-theme="sky-blue"][data-color-mode="dark"] {
+  --color-page-background: #171b2b;
+  --color-panel-background: #1f2538;
+  --color-card-background: #262c42;
+  --color-accent: #8e9dcc;
+  --color-accent-readable: #c8cff9;
+  --color-accent-hover: #a4b1db;
+  --color-accent-soft: #353e5a;
+  --color-on-accent: #ffffff;
+  --color-text: #eef0fa;
+  --color-text-muted: #bac0da;
+  --color-border: #4b5373;
+  --color-focus: #a6afe3;
+}
+[data-theme="midnight"][data-color-mode="dark"],
+[data-homepage-theme="true"][data-theme="midnight"][data-color-mode="dark"] {
+  --color-page-background: #1b1a2a;
+  --color-panel-background: #24223a;
+  --color-card-background: #2b2943;
+  --color-accent: #6761a8;
+  --color-accent-readable: #c5c0f4;
+  --color-accent-hover: #817bc1;
+  --color-accent-soft: #3c395b;
+  --color-on-accent: #ffffff;
+  --color-text: #eeeafa;
+  --color-text-muted: #c2bfd9;
+  --color-border: #514d71;
+  --color-focus: #a5a0d9;
+}
+[data-theme="forest"][data-color-mode="dark"],
+[data-homepage-theme="true"][data-theme="forest"][data-color-mode="dark"] {
+  --color-page-background: #231e23;
+  --color-panel-background: #2c252b;
+  --color-card-background: #342a30;
+  --color-accent: #ef7674;
+  --color-accent-readable: #ffaaa8;
+  --color-accent-hover: #f69b99;
+  --color-accent-soft: #4a3039;
+  --color-focus: #ef7674;
+  --color-border: #5d444c;
+  --color-on-accent: #ffffff;
+}
+[data-theme="vintage-grape"][data-color-mode="dark"],
+[data-homepage-theme="true"][data-theme="vintage-grape"][data-color-mode="dark"] {
+  --color-page-background: #1c1a26;
+  --color-panel-background: #252131;
+  --color-card-background: #2d293b;
+  --color-accent: #4b3f72;
+  --color-accent-readable: #c8b9ec;
+  --color-accent-hover: #65588c;
+  --color-accent-soft: #3c344e;
+  --color-on-accent: #ffffff;
+  --color-text: #eee9f5;
+  --color-text-muted: #c1b8cf;
+  --color-border: #504861;
+  --color-focus: #b29ee1;
+}
+[data-theme="dark-cyan"][data-color-mode="dark"],
+[data-homepage-theme="true"][data-theme="dark-cyan"][data-color-mode="dark"] {
+  --color-page-background: #102125;
+  --color-panel-background: #172b2f;
+  --color-card-background: #1e3337;
+  --color-accent: #119da4;
+  --color-accent-readable: #68d6d4;
+  --color-accent-hover: #22b5ba;
+  --color-accent-soft: #24474c;
+  --color-on-accent: #ffffff;
+  --color-text: #e8f5f3;
+  --color-text-muted: #b6d0ce;
+  --color-border: #3f6266;
+  --color-focus: #68d6d4;
+}
+
+/* 공개 홈페이지의 사진은 원본을 유지하고 본문·버튼·팝업의 밝기만 전환한다. */
+[data-public-site="true"][data-color-mode="dark"] {
+  color-scheme: dark;
+  --color-page-background: #0b0b0d;
+  --color-panel-background: #161618;
+  --color-card-background: #1c1c1e;
+  --color-text: #f5f5f7;
+  --color-text-muted: #b5b5bb;
+  --color-border: #38383c;
+  --color-accent: #2997ff;
+  --color-accent-readable: #70baff;
+  --color-accent-hover: #70baff;
+  --color-accent-soft: #172c43;
+  --color-on-accent: #ffffff;
+  --color-focus: #70baff;
+  --public-header-background: #0b0b0de8;
+  --public-menu-background: #1c1c1e;
+  --public-menu-highlight: #2a4058;
+  --public-highlight-text: var(--color-on-accent);
+  /* 다크 모드의 파란 배경 공지·선택 메뉴·탭·버튼에는 흰 글자를 사용한다. */
+  --public-action-background: var(--color-accent);
+  --public-action-text: var(--color-on-accent);
+  --public-action-hover: var(--color-accent-hover);
+  --homepage-hero-button: #0071e3;
+  --homepage-hero-button-text: #ffffff;
+  --public-card-shadow: 0 8px 28px #0000001a;
+  --showroom-image-background: #242426;
+  --showroom-preview-background: #111113;
+  --showroom-preview-shadow: 0 16px 40px #00000040;
+  /* 밤에는 숲의 배경과 글자만 밝기에 맞추고 잎의 자연스러운 색은 유지한다. */
+  --forest-sky: #152921;
+  --forest-cloud: #a6c0b4;
+  --forest-stars-opacity: 1;
+  --forest-sun-opacity: 0;
+  --forest-beam-opacity: 0.18;
+  --forest-ground: #406b52;
+  --forest-caption: #ffffff;
+  --forest-caption-halo: #152921;
+  --forest-wordmark: #e1ecde;
+  --forest-sun: #b6d3e3;
+  --forest-rain: #95bbc9;
+  --forest-rain-cloud: #526e78;
+  --forest-rain-cloud-light: #8ca9b2;
+  --forest-river-far: #456f68;
+  --forest-river-water: #4e958d;
+  --forest-river-near: #75aaa0;
+  --forest-river-reflection: #c4e8d6;
+  --forest-rock-base: #687f72;
+  --forest-rock-light: #9baa92;
+  --forest-rock-shadow: #3d5a4b;
+  --forest-rock-moss: #73916a;
+  --forest-mountain-far: #315f44;
+  --forest-mountain-middle: #3c794e;
+  --forest-mountain-near: #498e5c;
+  --forest-mountain-highlight: #a0c58a;
+}
+[data-theme="lavender"][data-color-mode="dark"],
+[data-homepage-theme="true"][data-theme="lavender"][data-color-mode="dark"] {
+  --color-page-background: #231e28;
+  --color-panel-background: #2d2632;
+  --color-card-background: #382e3b;
+  --color-accent: #ae8799;
+  --color-accent-readable: #e4c1d4;
+  --color-accent-hover: #bc97aa;
+  --color-accent-soft: #4a3947;
+  --color-on-accent: #ffffff;
+  --color-text: #f1e7ed;
+  --color-text-muted: #ceb9c5;
+  --color-border: #614c5c;
+  --color-focus: #d3aabd;
+}
+/* 사용자 배경의 밝기에 맞춘 글자색을 사이드바 안에서도 일관되게 적용한다. */
+[data-custom-panel="true"] .navigation-sidebar,
+[data-custom-panel="true"] .task-sidebar,
+.theme-preview[data-custom-panel="true"] .theme-preview-sidebar {
+  --color-text: var(--custom-panel-text);
+  --color-text-muted: var(--custom-panel-text);
+  --color-accent-readable: var(--custom-panel-text);
+  --color-card-background: var(--custom-panel-background);
+  --color-panel-background: var(--custom-panel-background);
+  --color-border: color-mix(
+    in srgb,
+    var(--custom-panel-text) 25%,
+    var(--custom-panel-background)
+  );
+  color: var(--color-text);
+  background: var(--custom-panel-background);
+}
+[data-palette="sky-blue"] {
+  --palette-one: #f4f5fb;
+  --palette-two: #c3cbed;
+  --palette-three: #8e9dcc;
+}
+[data-palette="forest"] {
+  --palette-one: #fff5f3;
+  --palette-two: #ffb4ae;
+  --palette-three: #ef7674;
+}
+[data-palette="lavender"] {
+  --palette-one: #f8f4f6;
+  --palette-two: #d4b7c5;
+  --palette-three: #ae8799;
+}
+[data-palette="midnight"] {
+  --palette-one: #1b1a2a;
+  --palette-two: #aca8d2;
+  --palette-three: #6761a8;
+}
+[data-palette="vintage-grape"] {
+  --palette-one: #f6f3f8;
+  --palette-two: #a195ba;
+  --palette-three: #4b3f72;
+}
+[data-palette="dark-cyan"] {
+  --palette-one: #f0f8f8;
+  --palette-two: #90d4d5;
+  --palette-three: #119da4;
+}
+
+/* 에듀의 9종을 2026-09-23 선별 이식한 회사 독립 팔레트다. 기존 4종 선택값은 그대로 둔다. */
+[data-theme="palette-sky"] {
+  --palette-primary: #0369a1;
+}
+[data-theme="palette-royal"] {
+  --palette-primary: #4062bb;
+}
+[data-theme="palette-lavender"] {
+  --palette-primary: #7450ac;
+}
+[data-theme="palette-midnight"] {
+  --palette-primary: #355575;
+}
+[data-theme="palette-forest"] {
+  --palette-primary: #4a7c59;
+}
+[data-theme="palette-sage"] {
+  --palette-primary: #ff8484;
+}
+[data-theme="palette-deep"] {
+  --palette-primary: #297045;
+}
+[data-theme="palette-grass"] {
+  --palette-primary: #49842f;
+}
+[data-theme="palette-vivid"] {
+  --palette-primary: #298436;
+}
+[data-theme^="palette-"][data-color-mode="light"],
+[data-theme^="palette-"][data-color-mode="dark"] {
+  --color-accent: var(--palette-primary);
+  --color-accent-readable: var(--palette-primary);
+  --color-on-accent: #ffffff;
+  --color-accent-hover: color-mix(
+    in srgb,
+    var(--palette-primary) 85%,
+    var(--color-text)
+  );
+  --color-accent-soft: color-mix(
+    in srgb,
+    var(--palette-primary) 10%,
+    var(--color-card-background)
+  );
+  --color-page-background: #f6f8fa;
+  --color-panel-background: #ffffff;
+  --color-card-background: #ffffff;
+  --color-text: #545c6b;
+  --color-text-muted: #65707d;
+  --color-border: color-mix(
+    in srgb,
+    var(--color-text) 22%,
+    var(--color-card-background)
+  );
+  --color-focus: var(--palette-primary);
+}
+[data-theme^="palette-"][data-color-mode="dark"] {
+  --color-page-background: #141922;
+  --color-panel-background: #1c2330;
+  --color-card-background: #1c2330;
+  --color-text: #dfe2e8;
+  --color-text-muted: #aab3c2;
+  --color-accent-readable: color-mix(
+    in srgb,
+    var(--palette-primary) 45%,
+    var(--color-text)
+  );
+}
+/* 기존 palette-sage 저장값을 보존하고 링크 대비와 흰색 버튼 문구를 분리한다. */
+[data-theme="palette-sage"][data-color-mode="light"] {
+  --color-accent-readable: #a41f48;
+  --color-on-accent: #ffffff;
+  --color-focus: #a41f48;
+}
+[data-theme="palette-sage"][data-color-mode="dark"] {
+  --color-on-accent: #ffffff;
+}
+/* 신규 스카이 블루의 라이트 오류색 지정은 기존 팔레트 변경과 별도로 보존한다. */
+[data-theme="palette-sky"][data-color-mode="light"] {
+  --color-danger-visual: #fa003f;
+  --color-danger-text: #b40937;
+  --color-danger-background: #ffe7ee;
+}
+/* 배지·차트·알림의 상태색은 테마 계열에 맞춘 독립 팔레트를 공유한다. */
+[data-theme="palette-lavender"][data-color-mode="light"] {
+  --color-success-text: #526c26;
+  --color-success-background: #f1f4e4;
+  --color-danger-text: #a13f31;
+  --color-danger-background: #fff0ea;
+}
+:is([data-theme="palette-forest"], [data-theme="palette-deep"], [data-theme="palette-grass"], [data-theme="palette-vivid"])[data-color-mode="light"] {
+  --color-success-text: #4a6c20;
+  --color-success-background: #f2f7e8;
+  --color-danger-text: #a23e3e;
+  --color-danger-background: #fff0ed;
+}
+[data-theme="palette-lavender"][data-color-mode="dark"] {
+  --color-success-text: #c1d980;
+  --color-success-background: #343a28;
+  --color-danger-text: #f2a99a;
+  --color-danger-background: #432c2d;
+}
+:is([data-theme="palette-forest"], [data-theme="palette-deep"], [data-theme="palette-grass"], [data-theme="palette-vivid"])[data-color-mode="dark"] {
+  --color-success-text: #c3de8c;
+  --color-success-background: #30432f;
+  --color-danger-text: #ffaa99;
+  --color-danger-background: #4b302d;
+}
+/* 분홍 브랜드색과 성공·오류를 구분한다. 글자와 막대의 색은 별도로 고른다. */
+[data-theme="palette-sage"][data-color-mode="light"] {
+  --color-success-text: #426a3a;
+  --color-success-background: #eef5e9;
+  --color-danger-text: #9d3040;
+  --color-danger-background: #fff0ec;
+  --color-danger-visual: #c72842;
+}
+[data-theme="palette-sage"][data-color-mode="dark"] {
+  --color-success-text: #c1dd9e;
+  --color-success-background: #323d2c;
+  --color-danger-text: #ffc0b0;
+  --color-danger-background: #493139;
+  --color-danger-visual: #ff4559;
+}
+[data-theme="forest"][data-color-mode="light"] {
+  --color-success-text: #2b6b4a;
+  --color-success-background: #eaf5ee;
+  --color-danger-text: #96313a;
+  --color-danger-background: #fff0e9;
+  --color-danger-visual: #bf273d;
+}
+[data-theme="forest"][data-color-mode="dark"] {
+  --color-success-text: #a7dbac;
+  --color-success-background: #2c3c34;
+  --color-danger-text: #ffc8b8;
+  --color-danger-background: #493037;
+  --color-danger-visual: #ff4b46;
+}
+/* 기존 팔레트 중 새 대표색을 고른 선택값은 별도 상태색을 사용한다. */
+[data-theme="sky-blue"][data-color-mode="light"] {
+  --color-success-text: #3d6b3e;
+  --color-success-background: #edf5e8;
+  --color-danger-text: #9b3444;
+  --color-danger-background: #fff0ed;
+  --color-danger-visual: #bf4350;
+}
+[data-theme="sky-blue"][data-color-mode="dark"] {
+  --color-success-text: #aeda97;
+  --color-success-background: #303b2d;
+  --color-danger-text: #ffc3b5;
+  --color-danger-background: #493038;
+  --color-danger-visual: #ff6674;
+}
+[data-theme="lavender"][data-color-mode="light"] {
+  --color-success-text: #4c6a36;
+  --color-success-background: #f0f5e9;
+  --color-danger-text: #9e3942;
+  --color-danger-background: #fff0f0;
+  --color-danger-visual: #bd3947;
+}
+[data-theme="lavender"][data-color-mode="dark"] {
+  --color-success-text: #bfdc9a;
+  --color-success-background: #333c2e;
+  --color-danger-text: #ffc1b2;
+  --color-danger-background: #4b303a;
+  --color-danger-visual: #fa6879;
+}
+[data-theme="midnight"][data-color-mode="light"] {
+  --color-success-text: #456b35;
+  --color-success-background: #eff4e6;
+  --color-danger-text: #9e3b39;
+  --color-danger-background: #fff0ea;
+  --color-danger-visual: #bf3c3f;
+}
+[data-theme="midnight"][data-color-mode="dark"] {
+  --color-success-text: #badb91;
+  --color-success-background: #313a2e;
+  --color-danger-text: #ffc3ae;
+  --color-danger-background: #4a3034;
+  --color-danger-visual: #ff7370;
+}
+[data-theme="vintage-grape"][data-color-mode="light"] {
+  --color-success-text: #4d6936;
+  --color-success-background: #f0f4e9;
+  --color-danger-text: #9a3741;
+  --color-danger-background: #fff0ed;
+  --color-danger-visual: #bc4050;
+}
+[data-theme="vintage-grape"][data-color-mode="dark"] {
+  --color-success-text: #bfdc9b;
+  --color-success-background: #323b31;
+  --color-danger-text: #ffc1b4;
+  --color-danger-background: #483038;
+  --color-danger-visual: #ff7280;
+}
+[data-theme="dark-cyan"][data-color-mode="light"] {
+  --color-success-text: #416b3c;
+  --color-success-background: #edf6e9;
+  --color-danger-text: #9d3d34;
+  --color-danger-background: #fff1e8;
+  --color-danger-visual: #ba503d;
+}
+[data-theme="dark-cyan"][data-color-mode="dark"] {
+  --color-success-text: #b5dc96;
+  --color-success-background: #2e3f36;
+  --color-danger-text: #ffbeaa;
+  --color-danger-background: #483433;
+  --color-danger-visual: #ff806a;
+}
+/* 공개 화면도 기존 팔레트의 읽기용 링크색을 그대로 사용한다. */
+[data-homepage-theme="true"][data-theme="sky-blue"][data-color-mode="light"] {
+  --color-accent-readable: #4c56a0;
+}
+[data-homepage-theme="true"][data-theme="sky-blue"][data-color-mode="dark"] {
+  --color-accent-readable: #c8cff9;
+}
+[data-homepage-theme="true"][data-theme="forest"][data-color-mode="light"] {
+  --color-accent-readable: #a7333f;
+}
+[data-homepage-theme="true"][data-theme="forest"][data-color-mode="dark"] {
+  --color-accent-readable: #ffaaa8;
+}
+[data-homepage-theme="true"][data-theme="lavender"][data-color-mode="light"] {
+  --color-accent-readable: #795269;
+}
+[data-homepage-theme="true"][data-theme="lavender"][data-color-mode="dark"] {
+  --color-accent-readable: #e4c1d4;
+}
+[data-homepage-theme="true"][data-theme="midnight"][data-color-mode="light"] {
+  --color-accent-readable: #514c93;
+}
+[data-homepage-theme="true"][data-theme="midnight"][data-color-mode="dark"] {
+  --color-accent-readable: #c5c0f4;
+}
+[data-homepage-theme="true"][data-theme="vintage-grape"][data-color-mode="light"] {
+  --color-accent-readable: #4b3f72;
+}
+[data-homepage-theme="true"][data-theme="vintage-grape"][data-color-mode="dark"] {
+  --color-accent-readable: #c8b9ec;
+}
+[data-homepage-theme="true"][data-theme="dark-cyan"][data-color-mode="light"] {
+  --color-accent-readable: #087078;
+}
+[data-homepage-theme="true"][data-theme="dark-cyan"][data-color-mode="dark"] {
+  --color-accent-readable: #68d6d4;
+}
+[data-homepage-theme="true"] {
+  --public-header-background: color-mix(
+    in srgb,
+    var(--color-page-background) 94%,
+    transparent
+  );
+  --public-menu-highlight: var(--color-accent-soft);
+  --public-highlight-text: var(--color-accent-readable);
+  --public-action-background: var(--color-accent);
+  --public-action-text: var(--color-on-accent);
+  --public-action-hover: var(--color-accent-hover);
+  --homepage-hero-button: var(--color-accent);
+  --homepage-hero-button-text: var(--color-on-accent);
+  --homepage-hero-link: var(--color-accent-readable);
+}
+[data-public-site="true"][data-homepage-theme="true"] {
+  --public-action-background: var(--color-accent);
+  --public-action-text: var(--color-on-accent);
+  --public-action-hover: var(--color-accent-hover);
+  --public-menu-highlight: var(--color-accent-soft);
+  --public-highlight-text: var(--color-accent-readable);
+  --homepage-hero-button: var(--color-accent);
+  --homepage-hero-button-text: var(--color-on-accent);
+}
+
+/* Edu Forest 공통 모니터의 원본 외형 토큰. */
+:root {
+  /* 입체 트리 로컬 시안 전용. 기존 홈페이지/관리자 팔레트를 바꾸지 않는다. */
+  --tree-night: #071713;
+  --tree-leaf: #56a68b;
+  --tree-bark: #88705a;
+  --tree-mint: #91e0c2;
+  --tree-gold: #d3bd85;
+  --tree-light: #f2f5e9;
+  --tree-muted: #9eafa6;
+  --tree-panel: #10281f;
+  --tree-panel-warm: #25291e;
+  /* 화면 밝기는 나무 재질/조명과 분리하여 전환 때 GPU와 선택 상태를 보존한다. */
+  --tree-background: var(--tree-night);
+  --tree-text: var(--tree-light);
+  --tree-caption: var(--tree-muted);
+  --tree-surface: var(--tree-panel);
+  --tree-surface-warm: var(--tree-panel-warm);
+  --tree-text-halo: var(--tree-night);
+  --tree-accent: var(--tree-gold);
+  --tree-interactive: var(--tree-mint);
+  --tree-sun-core: #fff9de;
+  --tree-sun-ray: #c39137;
+  --tree-sun-glow: #fff1be;
+  --tree-moon-core: #ecf4e3;
+  --tree-moon-glow: #c4e4d5;
+  /* 제주 풍경 시안의 원경→근경 색이다. 실제 사진이나 홈페이지 전체 테마와 분리한다. */
+  --tree-horizon-high: #102e32;
+  --tree-horizon-low: #668d90;
+  --tree-horizon-glow: #c8c9a8;
+  --tree-sea-far: #6b9592;
+  --tree-sea-near: #315957;
+  --tree-distant-ridge: #567575;
+  --tree-middle-ridge: #37595b;
+  --tree-near-ridge: #284645;
+  --tree-grove-far: #24423b;
+  --tree-grove-middle: #18372e;
+  --tree-grove-near: #10271f;
+  --tree-basalt: #171f21;
+  --tree-basalt-edge: #73836f;
+  --monitor-desk: #f5f5f5;
+  --monitor-company-text: #424242;
+  --monitor-bezel: #111111;
+  --monitor-edge: #000000;
+  --monitor-screen-off: #000000;
+  --monitor-shutdown-duration: 600ms;
+  --monitor-shutdown-reduced-duration: 1ms;
+  --monitor-button-edge: #4b5563;
+  --monitor-power-off: #ffffff80;
+  --monitor-power-glow:
+    0 0 8px #ffffff, 0 0 15px #ffffff99, 0 2px 6px #00000080;
+  --monitor-camera: #425e50;
+  --monitor-camera-ring: #242d29;
+  --monitor-control-text: #ffffff;
+  --monitor-control-muted: #9ca3af;
+  --monitor-control-hover: #33443b;
+  --monitor-shadow: 0 16px 34px #263d3026;
+  --monitor-bezel-width: 32px;
+  --monitor-bezel-top: 32px;
+  --monitor-radius: 16px;
+  --monitor-screen-radius: 12px;
+  --monitor-company-logo-height: 50px;
+  --monitor-control-height: 32px;
+  --monitor-compact-bezel-height: 24px;
+  --monitor-compact-camera-size: 4px;
+  --monitor-stand-height: 200px;
+  --background: var(--color-page-background);
+  --effect-color-step-1: var(--public-action-background);
+  --effect-color-step-2: var(--color-focus);
+  --effect-color-step-3: var(--color-card-background);
+  --effect-color-step-4: var(--public-action-text);
+  --effect-color-step-5: var(--color-panel-background);
+  /* 목록 목업 안의 전체 페이지 훑기만 빠르게 한다. 휠/탑·보텀 이동과 별개다. */
+  /* 고정 10초가 아니라 실제 표시 픽셀/초로 사용자·관리자 훑기 속도를 통일한다. */
+  --template-card-scan-speed: 110;
+  --template-card-scan-delay: 180ms;
+  --template-catalog-max-width: 1660px;
+}
+
+/* 공간 체험의 실제 재질/조명은 CSS와 WebGL이 함께 읽는다. 사이트 테마를 덮지 않는다. */
+:root {
+  --journey-plaster: #e4ded1;
+  --journey-stone: #c6bca8;
+  --journey-wood: #b4946c;
+  --journey-darkwood: #604b39;
+  --journey-linen: #f4ecdb;
+  --journey-fabric: #cec3b1;
+  --journey-ink: #253c43;
+  --journey-brass: #c2a16d;
+  --journey-leaf: #526549;
+  --journey-clay: #a97862;
+  --journey-sky: #6fabc1;
+  --journey-horizon: #acb9c4;
+  --journey-deep: #123c50;
+  --journey-shallow: #4c8e98;
+  --journey-cloud: #f0f5f0;
+  --journey-caption: #fffaf0;
+  --journey-caption-shadow: #182c34;
+  --journey-caption-scrim: #142932ad;
+  --journey-fallback-surface: #263c46;
+}
+
+/* 독립 시안 RAUM·MORA의 전용 팔레트다. */
+:root {
+  --td-palette-01: #0009;
+  --td-palette-02: #081820d9;
+  --td-palette-03: #0a1c2999;
+  --td-palette-04: #10232a2e;
+  --td-palette-05: #10232a98;
+  --td-palette-06: #10232ae6;
+  --td-palette-07: #141917;
+  --td-palette-08: #142127;
+  --td-palette-09: #14212788;
+  --td-palette-10: #14212b8a;
+  --td-palette-11: #171b178c;
+  --td-palette-12: #183c3a;
+  --td-palette-13: #1c3435;
+  --td-palette-14: #24362c;
+  --td-palette-15: #252d26;
+  --td-palette-16: #30281f99;
+  --td-palette-17: #30382e;
+  --td-palette-18: #364337;
+  --td-palette-19: #566058;
+  --td-palette-20: #59706f;
+  --td-palette-21: #5a655c;
+  --td-palette-22: #5e685d;
+  --td-palette-23: #617263;
+  --td-palette-24: #617474;
+  --td-palette-25: #637267;
+  --td-palette-26: #697566;
+  --td-palette-27: #6d816e;
+  --td-palette-28: #6e8985;
+  --td-palette-29: #778574;
+  --td-palette-30: #788577;
+  --td-palette-31: #7d897c;
+  --td-palette-32: #7e918d;
+  --td-palette-33: #837e7152;
+  --td-palette-34: #88a9a5;
+  --td-palette-35: #8e9d90;
+  --td-palette-36: #9aa89e;
+  --td-palette-37: #9bb4b3;
+  --td-palette-38: #9fa99c;
+  --td-palette-39: #a9b9b2;
+  --td-palette-40: #acb7af;
+  --td-palette-41: #adb8b0;
+  --td-palette-42: #aeb8a8;
+  --td-palette-43: #aec1bd;
+  --td-palette-44: #b1aaa0;
+  --td-palette-45: #b8c4b9;
+  --td-palette-46: #bed0cc;
+  --td-palette-47: #c0cdc1;
+  --td-palette-48: #c6d6a9;
+  --td-palette-49: #d9ded5;
+  --td-palette-50: #dae3df;
+  --td-palette-51: #e1e5df;
+  --td-palette-52: #ede9df;
+  --td-palette-53: #ede9dfed;
+  --td-palette-54: #f1f0e9;
+  --td-palette-55: #f1f2e7;
+  --td-palette-56: #f1f2ed;
+  --td-palette-57: #f2f0e9;
+  --td-palette-58: #f6f4e9;
+  --td-palette-59: #fff;
+  --td-palette-60: #ffffff50;
+  --td-palette-61: #ffffffa6;
+  --td-palette-62: #ffffffbd;
+  /* 신규 분류 시안의 실제 색상은 이곳에서만 변경한다. */
+  --td-tide-ink: #081a26;
+  --td-tide-light: #e5d0a5;
+  --td-canopy-ink: #14221a;
+  --td-canopy-mist: #c9d7c1;
+  --td-haze-ink: #102527;
+  --td-haze-mist: #d6e7dc;
+  --td-dawn-base: #f3e4db;
+  --td-dawn-rose: #d7948f;
+  --td-dawn-light: #f7deae;
+  --td-dusk-base: #081420;
+  --td-dusk-blue: #365b70;
+  --td-dusk-amber: #c88463;
+  --td-section-paper: #eee8df;
+  --td-section-ink: #292b29;
+  --td-section-rose: #c89d92;
+  --td-section-rust: #945e47;
+  --td-orbital-ink: #101416;
+  --td-orbital-paper: #d9dbd9;
+  --td-orbital-line: #768080;
+  --td-sabi-paper: #e9ddcd;
+  --td-sabi-ink: #3d342c;
+  --td-sabi-muted: #8c7565;
+  /* 자체 업종 랜딩: 사진과 타이포그래피에 맞춘 서로 다른 소재·브랜드 색이다. */
+  --td-market-paper: #f0ece5;
+  --td-market-ink: #252621;
+  --td-market-rust: #913e28;
+  --td-market-butter: #f7f0d5;
+  --td-market-olive: #374532;
+  --td-market-charcoal: #1b1a18;
+  --td-market-gold: #e8d5ac;
+  --td-market-wine: #291818;
+  --td-market-cream: #eee7db;
+  --td-market-white: #faf9f5;
+  --td-market-blue: #263b65;
+  --td-market-peach: #f6e3d8;
+  --td-market-plum: #493244;
+  /* 추가 랜딩의 소재별 팔레트다. 화면 CSS는 실제 색상 대신 이 토큰만 사용한다. */
+  --td-collection-sky: #d9e9f1;
+  --td-collection-sage: #dee3d6;
+  --td-collection-lime: #d5f067;
+  --td-collection-navy: #142637;
+  --td-collection-blush: #f1dcd7;
+  --td-collection-stone: #e3ddd3;
+  --td-collection-orange: #e66d2d;
+  --td-collection-teal: #073d42;
+  --td-collection-cobalt: #164aaa;
+  --td-mild-paper: #eef1eb;
+  --td-mild-ink: #203d38;
+  --td-mild-muted: #586b64;
+  --td-mild-soft: #d8e4dc;
+  --td-flour-paper: #f3e9d7;
+  --td-flour-ink: #42231f;
+  --td-flour-accent: #a9492c;
+  --td-flour-soft: #dfc9ae;
+  --td-pulse-ink: #101714;
+  --td-pulse-soft: #28332c;
+  --td-pulse-light: #f1f1e6;
+  --td-pulse-accent: #d6f36a;
+  --td-prism-base: #09202d;
+  --td-prism-cyan: #78d6c9;
+  --td-prism-lime: #d9e394;
+  --td-chalk-base: #e8e1d5;
+  --td-chalk-clay: #c8ac98;
+  --td-chalk-cream: #f5f0e7;
+  --td-verdant-ink: #081b1c;
+  --td-verdant-deep: #123b37;
+  --td-verdant-forest: #2a6555;
+  --td-verdant-light: #b8d86d;
+  --td-verdant-sky: #55b5a3;
+  /* 자체 로그인·모바일 시안의 업종별 표면색이다. 공통 홈페이지 버튼은 공개 테마를 따른다. */
+  --td-petal-paper: #f7eee4;
+  --td-petal-soft: #e3c8b5;
+  --td-petal-ink: #4a3530;
+  --td-petal-muted: #79655d;
+  --td-grid-paper: #efefea;
+  --td-grid-ink: #2e3033;
+  --td-grid-soft: #c9caca;
+  --td-night-paper: #111c2b;
+  --td-night-ink: #f1f1e9;
+  --td-night-muted: #b7c6d3;
+  --td-arch-paper: #f1ece3;
+  --td-arch-ink: #423c35;
+  --td-canvas-paper: #f2bb4b;
+  --td-canvas-ink: #452940;
+  --td-canvas-muted: #725b66;
+  --td-trail-paper: #eeede5;
+  --td-trail-accent: #c6d393;
+  --td-trail-ink: #29362d;
+  --td-forme-paper: #eee9f0;
+  --td-forme-accent: #695178;
+  --td-forme-soft: #d9ccdf;
+  --td-forme-ink: #32273a;
+  --td-penny-paper: #edf1f5;
+  --td-penny-accent: #3156bc;
+  --td-penny-soft: #dce5f7;
+  --td-penny-ink: #233248;
+  --td-gather-paper: #f5efe4;
+  --td-gather-accent: #a6462d;
+  --td-gather-soft: #edceaf;
+  --td-gather-ink: #492d24;
+  --td-aube-paper: #f2eee7;
+  --td-aube-soft: #ded8c9;
+  --td-aube-ink: #423c32;
+  --td-velvet-paper: #f6eeea;
+  --td-velvet-soft: #e1c9bf;
+  --td-velvet-ink: #563c3b;
+  --td-velvet-accent: #946064;
+  --td-smallworld-paper: #eee6db;
+  --td-smallworld-soft: #e0d1bb;
+  --td-smallworld-ink: #424b3b;
+  --td-smallworld-accent: #798e6b;
+  /* 자체 CSS/SVG 배경과 색면의 실제 색상이다. 홈페이지의 공개 테마 토큰과 분리한다. */
+  --td-atmosphere-night: #101d28;
+  --td-atmosphere-star: #ddd7b9;
+  --td-atmosphere-paper: #f1eee3;
+  --td-atmosphere-stone: #544d41;
+  --td-atmosphere-sand: #d8c5a7;
+  --td-atmosphere-water: #122c32;
+  --td-atmosphere-aqua: #a5c9bc;
+  --td-atmosphere-sage: #dbe0cf;
+  --td-atmosphere-leaf: #455c47;
+  --td-gradient-wine: #572e39;
+  --td-gradient-peach: #e3b899;
+  --td-gradient-copper-deep: #392b26;
+  --td-gradient-copper: #ae7857;
+  --td-gradient-metal-light: #e7c9a8;
+  --td-gradient-jade: #5eaa94;
+  --td-gradient-jade-light: #b9d5ac;
+  --td-gradient-porcelain: #e5e9e6;
+  --td-gradient-glaze: #a5b5b5;
+  --td-gradient-charcoal: #222726;
+  --td-gradient-stone-light: #8c897a;
+}
+
+/* 업무 지표 아이콘은 다크 바탕에서도 구분되는 밝기를 사용한다. */
+[data-color-mode="dark"] {
+  --dashboard-teal: #65d7be;
+  --dashboard-violet: #c1a2f3;
+  --dashboard-amber: #ebbd73;
+  --amount-total: #9ac4ff;
+}

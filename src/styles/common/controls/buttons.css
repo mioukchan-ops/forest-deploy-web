@@ -1,0 +1,74 @@
+/**
+ * @file vastForest-erp/src/styles/common/controls/buttons.css
+ * 역할: 공통 영역의 공통 버튼·입력 도구 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: buttons 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+/* 저장·취소·페이지 이동 버튼은 입력창과 같은 공통 모서리 값을 사용한다. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card-background);
+  color: var(--color-text);
+  padding: 10px var(--button-padding-inline);
+  min-width: var(--button-min-width);
+  min-height: var(--field-control-height);
+  border-radius: var(--radius-field);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: max(1.25rem, 1.4em);
+  white-space: nowrap;
+}
+.button > svg {
+  flex-shrink: 0;
+}
+.button:hover {
+  background: var(--color-accent-soft);
+}
+.button.primary {
+  background: var(--color-accent);
+  color: var(--color-button-text, var(--color-on-accent));
+  border-color: var(--color-accent);
+}
+.button.primary:hover {
+  background: var(--color-accent-hover);
+}
+.icon-button {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  padding: 4px;
+}
+.icon-button:hover {
+  color: var(--color-accent-readable);
+  background: var(--color-accent-soft);
+}
+.text-button {
+  border: 0;
+  background: transparent;
+  color: var(--color-accent-readable);
+  font-size: var(--text-caption);
+}
+/* 좁은 폭도 같은 좌우 여백을 사용하고 버튼 그룹이 줄바꿈/가로 탐색을 담당한다. */
+/* 터치 기기와 좁은 화면의 저장/취소도 목록 버튼과 같은 최소 조작 크기를 유지한다. */
+@media (pointer: coarse), (max-width: 767px) {
+  .button {
+    min-width: var(--button-min-width);
+    min-height: 44px;
+  }
+}
+@media (max-width: 767px) {
+  .button {
+    gap: 6px;
+  }
+}

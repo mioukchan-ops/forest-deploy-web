@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "scope": "production",
+  "adapter": "wsl-docker",
+  "backupRoot": "D:/운영 백업",
+  "statusRoot": "C:/ForestDeploy/state/database-backups",
+  "wsl": "C:/Windows/System32/wsl.exe",
+  "distribution": "ForestLocalOps",
+  "expectedImage": "supabase/postgres:17.6.1.136",
+  "projects": [
+    { "id": "vastForest", "profile": "vastForest", "container": "forest-local-production-vastforest-db" },
+    { "id": "vastForest-erp", "profile": "vastForest_ERP", "container": "forest-local-production-vastforest-erp-db" },
+    { "id": "dongMng-web", "profile": "dongMng", "container": "forest-local-production-dongmng-db" },
+    { "id": "edu-ai", "profile": "edu_ai", "container": "forest-local-production-edu-ai-db" }
+  ]
+}

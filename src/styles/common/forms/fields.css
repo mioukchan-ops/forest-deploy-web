@@ -1,0 +1,54 @@
+/**
+ * @file vastForest-erp/src/styles/common/forms/fields.css
+ * 역할: 공통 영역의 공통 입력·양식 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: fields 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+input,
+select,
+textarea {
+  min-height: var(--field-control-height);
+  font-size: var(--field-font-size);
+  line-height: 1.5;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-card-background);
+  color: var(--color-text);
+  padding: 9px 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+/* 체크/라디오·여러 줄 입력은 고유 크기를 유지하고 한 줄 입력끼리 높이를 맞춘다. */
+input:where(
+  :not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"])
+),
+select:where(:not([multiple], [size])) {
+  height: var(--field-control-height);
+}
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid var(--color-accent-soft);
+  border-color: var(--color-focus);
+}
+input[type="checkbox"] {
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+}
+textarea {
+  resize: vertical;
+}
+:is(input, textarea)[readonly] {
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-accent) 25%, var(--color-border));
+  color: var(--color-text);
+}
+label {
+  font-weight: 600;
+  font-size: var(--text-small);
+  display: flex;
+  gap: 7px;
+  flex-direction: column;
+}

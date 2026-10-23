@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { registerHooks } from "node:module";
+
+registerHooks({ resolve(specifier, context, nextResolve) {
+  return nextResolve(specifier === "./deploy-plan" ? "./deploy-plan.ts" : specifier, context);
+} });
+const { authorized, validateRunInput, enqueueJob, listJobs, enqueueRollback } = await import("../src/lib/deploy-runner.ts");
+
+const projects = [{ id: "sample", name: "sample", source: "C:/source/sample", stack: "Node.js", configured: true, status: "ready", target: "C:/runtime/sample" }];
+const secret = "a".repeat(40);
+const revision = "b".repeat(40);
+
+test("authentication rejects missing, short, and different byte-length tokens", () => {
+  assert.equal(authorized(null, secret), false);
+  assert.equal(authorized(secret, undefined), false);
+  assert.equal(authorized("a".repeat(32), secret), false);
+  assert.equal(authorized("\u00e9".repeat(40), secret), false);
+  assert.equal(authorized(secret, secret), true);
+});
+
+test("rollback derives its release from a completed server job and preserves who requested it", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "forest-deploy-queue-"));
+  try {
+    assert.equal((await enqueueRollback('../outside', 'web', root)).code, 'ROLLBACK_INPUT_INVALID');
+    const job = await enqueueJob({ projectId: 'sample', target: 'prod', revision }, projects, root);
+    assert.equal((await enqueueRollback(job.id, 'web', root)).code, 'ROLLBACK_NOT_ALLOWED');
+    await writeFile(path.join(root, 'jobs', job.id + '.json'), JSON.stringify({ ...job, status: 'deployed', release: '20261023-230000' }));
+    const result = await enqueueRollback(job.id, 'ai', root);
+    assert.equal(result.job.operation, 'rollback');
+    assert.equal(result.job.release, '20261023-230000');
+    assert.equal(result.job.rollbackOf, job.id);
+    assert.equal(result.job.requestSource, 'ai');
+  } finally {
+    assert.ok(path.resolve(root).startsWith(path.resolve(os.tmpdir()) + path.sep) && path.basename(root).startsWith('forest-deploy-queue-'));
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("request accepts only discovered IDs and SHA-1 revisions", () => {
+  assert.equal(validateRunInput({ projectId: "../sample", target: "prod", revision }, projects).code, "RUN_INPUT_INVALID");
+  assert.equal(validateRunInput({ projectId: "missing", target: "prod", revision }, projects).code, "PROJECT_UNKNOWN");
+  assert.equal(validateRunInput({ projectId: "sample", target: "prod", revision: "HEAD" }, projects).code, "REVISION_REQUIRED");
+  assert.equal(validateRunInput({ projectId: "sample", target: "prod", revision }, projects).revision, revision);
+});
+
+test("enqueue writes a read-only job record and status lists it", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "forest-deploy-queue-"));
+  try {
+    const job = await enqueueJob({ projectId: "sample", target: "prod", revision }, projects, root);
+    assert.equal(job.status, "queued");
+    assert.equal(job.revision, revision);
+    assert.equal(job.requestSource, "web");
+    const jobs = await listJobs(25, root);
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].id, job.id);
+    assert.equal((await enqueueJob({ projectId: "sample", target: "prod", revision, retryOf: job.id }, projects, root)).code, "RETRY_NOT_ALLOWED");
+  } finally { await rm(root, { recursive: true, force: true }); }
+});

@@ -1,0 +1,50 @@
+import type { Project } from "./projects";
+
+export type DeployTarget = "dev" | "prod";
+export type DeployCheck = { label: string; status: "pass" | "blocked" | "info"; detail: string };
+export type DeployPlan = {
+  projectId: string;
+  target: DeployTarget;
+  ready: boolean;
+  checks: DeployCheck[];
+  message: string;
+};
+
+const TEXT = {
+  source: "\uC18C\uC2A4 \uD3F4\uB354",
+  configured: "\uBC30\uD3EC \uC124\uC815",
+  runner: "\uBE4C\uB4DC \uC2E4\uD589\uAE30",
+  commit: "Git \uCEE4\uBC0B",
+  present: "\uC5F0\uACB0\uB41C \uAC1C\uBC1C \uD3F4\uB354\uAC00 \uD655\uC778\uB429\uB2C8\uB2E4.",
+  missingConfig: "\uC774 \uD504\uB85C\uC81D\uD2B8\uC758 \uBC30\uD3EC \uB300\uC0C1\uACFC \uBC29\uBC95\uC774 \uB4F1\uB85D\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.",
+  prodConfig: "\uC6B4\uC601 \uB4F1\uB85D\uC744 \uD655\uC778\uD588\uC2B5\uB2C8\uB2E4. \uC2E4\uC81C \uBC30\uD3EC \uC2B9\uC778\uC740 \uBCC4\uB3C4\uC785\uB2C8\uB2E4.",
+  devConfig: "\uAC1C\uBC1C \uD658\uACBD \uBC30\uD3EC \uB300\uC0C1\uC740 \uC544\uC9C1 \uB4F1\uB85D\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.",
+  runnerMissing: "\uC6B4\uC601 PC \uBE4C\uB4DC \uB300\uAE30\uC5F4\uC740 \uC788\uC9C0\uB9CC \uC2B9\uC778\uB41C \uC2E4\uD589 \uC124\uC815\uACFC \uBC31\uC5C5\uC774 \uD544\uC694\uD569\uB2C8\uB2E4.",
+  commitMissing: "\uBC30\uD3EC\uD560 Git \uCEE4\uBC0B \uBC88\uD638(40\uC790\uB9AC)\uB97C \uC9C0\uC815\uD574\uC57C \uD569\uB2C8\uB2E4.",
+  blocked: "\uBC30\uD3EC \uC900\uBE44\uAC00 \uB05D\uB098\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.",
+  invalid: "\uD504\uB85C\uC81D\uD2B8\uC640 \uBC30\uD3EC \uB300\uC0C1\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.",
+  unknown: "\uB4F1\uB85D\uB418\uC9C0 \uC54A\uC740 \uD504\uB85C\uC81D\uD2B8\uC785\uB2C8\uB2E4.",
+} as const;
+
+export function validatePlanInput(input: unknown): { projectId: string; target: DeployTarget } | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const value = input as Record<string, unknown>;
+  if (typeof value.projectId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(value.projectId)) return null;
+  if (value.target !== "dev" && value.target !== "prod") return null;
+  return { projectId: value.projectId, target: value.target };
+}
+
+export function createDeployPlan(input: unknown, projects: Project[]): DeployPlan | { error: string; status: 400 | 404 } {
+  const valid = validatePlanInput(input);
+  if (!valid) return { error: TEXT.invalid, status: 400 };
+  const project = projects.find((item) => item.id === valid.projectId);
+  if (!project) return { error: TEXT.unknown, status: 404 };
+  const checks: DeployCheck[] = [
+    { label: TEXT.source, status: "pass", detail: TEXT.present },
+    { label: TEXT.configured, status: valid.target === "prod" && project.configured ? "info" : "blocked",
+      detail: valid.target === "dev" ? TEXT.devConfig : project.configured ? TEXT.prodConfig : TEXT.missingConfig },
+    { label: TEXT.runner, status: "blocked", detail: TEXT.runnerMissing },
+    { label: TEXT.commit, status: "blocked", detail: TEXT.commitMissing },
+  ];
+  return { ...valid, ready: false, checks, message: TEXT.blocked };
+}

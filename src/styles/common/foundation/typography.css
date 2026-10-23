@@ -1,0 +1,92 @@
+/**
+ * @file vastForest-erp/src/styles/common/foundation/typography.css
+ * 역할: 공통 영역의 기본 요소 초기화·공통 서체 스타일을 관리한다.
+ * 입력: 디자인 토큰·해당 기능의 상태 클래스. 출력: typography 표시 규칙.
+ * 실패·수정 주의: 색상 원본은 design-tokens.css다. index.css의 적용 순서를 유지하고 업무 로직을 넣지 않는다.
+ */
+/* Pretendard v1.3.9는 루트 레이아웃의 next/font/local에서 미리 불러온다. */
+/* 한글은 Arial 보정 폰트에 없어 OS 대체 글꼴로 빠지므로, 로딩 중 폭을 맞춘다. */
+@font-face {
+  font-family: "Pretendard Korean Fallback";
+  src: local("Malgun Gothic"), local("Apple SD Gothic Neo"), local("Noto Sans CJK KR");
+  font-style: normal;
+  font-weight: 100 900;
+  size-adjust: 85.2%;
+  unicode-range: U+AC00-D7A3, U+1100-11FF, U+3130-318F;
+}
+/* rem 하한/상한은 사용자 글자 확대를 따르고, 중간값만 화면 폭에 맞춰 변한다. */
+:root,
+[data-theme] {
+  --text-caption: clamp(0.75rem, 0.7125rem + 0.1vw, 0.8125rem);
+  --text-small: clamp(0.8125rem, 0.775rem + 0.1vw, 0.875rem);
+  --text-body: clamp(0.875rem, 0.825rem + 0.125vw, 1rem);
+  --text-card: clamp(0.9375rem, 0.875rem + 0.25vw, 1.125rem);
+  --text-section: clamp(1rem, 0.9375rem + 0.25vw, 1.25rem);
+  --text-title: clamp(1.25rem, 1rem + 1.25vw, 1.75rem);
+  --text-metric: clamp(1.5rem, 1.25rem + 0.65vw, 1.875rem);
+  --field-font-size: var(--text-body);
+}
+/* 터치 입력은 읽기 크기를 보존하고, 제목/설명만 가용 공간에 맞춰 조절한다. */
+@media (max-width: 1279px), (any-pointer: coarse) {
+  :root,
+  [data-theme] {
+    --field-font-size: 1rem;
+  }
+}
+@media (orientation: landscape) and (max-width: 1279px),
+  (orientation: landscape) and (any-pointer: coarse) {
+  :root,
+  [data-theme] {
+    --text-body: clamp(0.875rem, 0.825rem + 0.1vw, 0.9375rem);
+    --text-title: clamp(1.375rem, 1.125rem + 0.8vw, 1.625rem);
+    --text-section: clamp(1rem, 0.9375rem + 0.2vw, 1.1875rem);
+  }
+}
+/* 낮은 가로 화면은 높이도 반영한다. 키보드가 열려도 입력 크기/상태는 유지한다. */
+@media (orientation: landscape) and (max-height: 480px) {
+  :root,
+  [data-theme] {
+    --text-caption: 0.75rem;
+    --text-small: 0.8125rem;
+    --text-body: clamp(0.8125rem, 0.75rem + 0.25vh, 0.875rem);
+    --text-card: 0.9375rem;
+    --text-section: clamp(1rem, 0.875rem + 0.5vh, 1.125rem);
+    --text-title: clamp(1.125rem, 0.9375rem + 1vh, 1.375rem);
+    --text-metric: clamp(1.25rem, 1rem + 2vh, 1.625rem);
+  }
+}
+/* 공통 모니터 외형은 유지하고 실제 업무 화면과 입력 팝업만 같은 글꼴로 표시한다. */
+.admin-workspace,
+.login-page,
+.modal-panel {
+  font-family: var(--font-ui);
+  letter-spacing: -0.2px;
+}
+.login-card > h2 {
+  font-weight: 650;
+}
+/* 안내 문장은 빈 줄 없이 다음 줄로 연결한다. 값·에디터 원문에는 적용하지 않는다. */
+.sentence-paragraph {
+  white-space: pre-line;
+}
+/* 연속 안내 문단은 붙여 읽고, 카드·조작 영역과는 별도 간격으로 구분한다. */
+.sentence-paragraph + .sentence-paragraph {
+  margin-block-start: 0;
+}
+.sentence-paragraph
+  + :is(
+    .search-panel,
+    .erp-card,
+    .record-list,
+    .erp-table-scroll,
+    .button,
+    .erp-inline,
+    .record-actions
+  ),
+:is(.button, .erp-inline, .record-actions) + .sentence-paragraph {
+  margin-block-start: var(--content-block-gap);
+}
+/* 입력 폼은 이미 grid gap을 제공하므로 설명 뒤에 간격을 더하지 않는다. */
+.erp-form-fields > .sentence-paragraph + * {
+  margin-block-start: 0;
+}

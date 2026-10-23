@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+// Run this process on the operating PC. It builds one approved revision at a time.
+// Builds and activates approved releases without stopping unrelated services or batches.
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { prepareOperatingRelease, executeRelease } from "./operating-release.mjs";
+
+const queueRoot = process.env.FOREST_DEPLOY_QUEUE_ROOT ?? "C:/ForestDeploy/queue";
+const buildsRoot = process.env.FOREST_DEPLOY_BUILDS_ROOT ?? "D:/ForestFiles/ForestDeploy/builds";
+const configFile = process.env.FOREST_DEPLOY_WORKER_CONFIG ?? "C:/ForestDeploy/config/projects.json";
+const git = "C:/ForestServer/runtime/mingit/cmd/git.exe";
+const buildModule = "C:/ForestDeploy/tools/build-runtime.mjs";
+const jobPattern = /^[0-9a-f-]{36}\.json$/;
+const reasonText = {
+  DATABASE_BACKUP_FAILED: "운영 DB 백업에 실패해 배포를 중지했습니다.",
+  DB_BACKUP_BUSY: "다른 DB 백업이 실행 중이어서 배포를 중지했습니다. 완료 후 다시 요청해 주세요.",
+  SOURCE_BACKUP_HASH_MISMATCH: "운영 소스 백업의 검증값이 달라 배포를 중지했습니다.",
+  RELEASE_COMMAND_FAILED: "운영 전환 단계에서 중지됐습니다. 배포 기록을 확인해 주세요.",
+  ACTIVATION_FAILED_RESTORED: "운영 전환에 실패해 이전 버전으로 복구했습니다.",
+  RECOVERY_REQUIRES_OPERATOR: "자동 복구를 끝내지 못했습니다. 운영 상태를 확인해야 합니다.",
+  ROLLBACK_NOT_ALLOWED: "현재 배포 상태에서 이전 버전 복구를 요청할 수 없습니다.",
+  JOB_INVALID: "\uC791\uC5C5 \uC815\uBCF4\uAC00 \uC798\uBABB\uB418\uC5B4 \uC2E4\uD589\uC744 \uBA48\uCDB0\uC2B5\uB2C8\uB2E4.",
+  WORKER_CONFIG_MISSING: "\uBE4C\uB4DC \uC2E4\uD589 \uC124\uC815 \uD30C\uC77C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.",
+  WORKER_CONFIG_INVALID: "\uBE4C\uB4DC \uC2E4\uD589 \uC124\uC815\uC744 \uC77D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.",
+  TARGET_NOT_APPROVED: "\uC774 \uD504\uB85C\uC81D\uD2B8\uC758 \uBC30\uD3EC \uB300\uC0C1\uC774 \uB4F1\uB85D\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.",
+  SOURCE_NOT_APPROVED: "\uC18C\uC2A4 \uD3F4\uB354\uAC00 \uC2B9\uC778\uB41C \uACF5\uC720 \uBC94\uC704 \uBC16\uC785\uB2C8\uB2E4.",
+  BUILD_ADAPTER_MISSING: "\uBE4C\uB4DC \uB3C4\uAD6C\uAC00 \uC5F0\uACB0\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.",
+  SOURCE_CHECKOUT_FAILED: "\uC9C0\uC815\uD55C Git \uBC84\uC804\uC744 \uAC00\uC838\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.",
+  REVISION_MISMATCH: "\uAC00\uC838\uC628 Git \uBC84\uC804\uC774 \uC9C0\uC815\uD55C \uBC88\uD638\uC640 \uB2E4\uB985\uB2C8\uB2E4.",
+  LOCAL_BUILD_STEP_FAILED: "\uD615\uC2DD \uAC80\uC0AC \uB610\uB294 Next.js \uBE4C\uB4DC\uAC00 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4.",
+  BUILD_FAILED: "\uBE4C\uB4DC\uAC00 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4.",
+  WORKER_INTERRUPTED: "\uC2E4\uD589\uAE30\uAC00 \uC885\uB8CC\uB418\uC5B4 \uBE4C\uB4DC\uAC00 \uC911\uB2E8\uB410\uC2B5\uB2C8\uB2E4.",
+};
+
+function assertRoot(root) {
+  const resolved = path.resolve(root).toLowerCase();
+  if (!resolved.startsWith("c:\\forestdeploy\\") || resolved.includes("..")) throw Error("WORK_ROOT_INVALID");
+  return path.resolve(root);
+}
+
+export function assertBuildRoot(root) {
+  const resolved = path.resolve(root);
+  if (resolved.toLowerCase() !== path.resolve("D:/ForestFiles/ForestDeploy/builds").toLowerCase())
+    throw Error("BUILD_ROOT_INVALID");
+  return resolved;
+}
+
+export function approvedSource(id, source) {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || typeof source !== "string") return false;
+  return source.toLowerCase() === `\\\\192.168.0.2\\forestsource\\${id}`.toLowerCase() ||
+    source.toLowerCase() === `\\\\192.168.0.2\\forestsource-${id}`.toLowerCase();
+}
+
+function update(file, job, status, code, extra = {}) {
+  const next = { ...job, ...extra, status, updatedAt: new Date().toISOString() };
+  delete next.availableMemoryGiB;
+  delete next.requiredMemoryGiB;
+  if (status === "building") next.startedAt = next.updatedAt;
+  if (["built", "deployed", "rolled_back", "blocked_configuration", "failed"].includes(status)) next.finishedAt = next.updatedAt;
+  if (code) { next.reasonCode = code; next.message = reasonText[code] ?? reasonText.BUILD_FAILED; }
+  else { delete next.reasonCode; delete next.message; }
+  const temporary = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, JSON.stringify(next));
+  fs.renameSync(temporary, file);
+  return next;
+}
+
+function command(exe, args, cwd) {
+  const env = Object.fromEntries(["SystemRoot", "WINDIR", "TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH"]
+    .filter((name) => process.env[name]).map((name) => [name, process.env[name]]));
+  env.PATH = `${path.dirname(git)};${process.env.PATH ?? ""}`;
+  env.GIT_TERMINAL_PROMPT = "0";
+  const result = spawnSync(exe, args, {
+    cwd, encoding: "utf8", windowsHide: true, timeout: 10 * 60_000,
+    env, maxBuffer: 1024 * 1024,
+  });
+  if (result.error || result.status !== 0) throw Error("SOURCE_CHECKOUT_FAILED");
+  return result.stdout.trim();
+}
+
+function approvedProject(job) {
+  if (!fs.existsSync(configFile)) throw Error("WORKER_CONFIG_MISSING");
+  const config = JSON.parse(fs.readFileSync(configFile, "utf8").replace(/^\uFEFF/, ""));
+  const project = config.projects?.find((item) => item.id === job.projectId);
+  if (!project || project.source !== job.source || project.targets?.[job.target]?.enabled !== true)
+    throw Error("TARGET_NOT_APPROVED");
+  if (!approvedSource(job.projectId, project.source))
+    throw Error("SOURCE_NOT_APPROVED");
+  return project;
+}
+
+export async function processNext() {
+  const root = assertRoot(queueRoot);
+  const jobsFolder = path.join(root, "jobs");
+  if (!fs.existsSync(jobsFolder)) return { status: "empty" };
+  const lock = path.join(root, "worker.lock");
+  let lockFd;
+  try { lockFd = fs.openSync(lock, "wx"); fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() })); }
+  catch { return { status: "busy" }; }
+  try {
+    const entries = fs.readdirSync(jobsFolder).filter((name) => jobPattern.test(name)).flatMap((name) => {
+      try { return [{ name, job: JSON.parse(fs.readFileSync(path.join(jobsFolder, name), "utf8")) }]; }
+      catch { return []; }
+    }).sort((a, b) => String(a.job.createdAt ?? "").localeCompare(String(b.job.createdAt ?? "")));
+    for (const { name, job: initialJob } of entries) {
+      const file = path.join(jobsFolder, name);
+      let job = initialJob;
+      if (!(["queued", "waiting_memory"].includes(job.status))) continue;
+      if (!/^[a-f0-9]{40}$/.test(job.revision) || !/^[A-Za-z0-9_-]{1,80}$/.test(job.projectId) ||
+        !["dev", "prod"].includes(job.target) || job.id + ".json" !== name) {
+        update(file, job, "failed", "JOB_INVALID");
+        return { status: "failed", code: "JOB_INVALID" };
+      }
+      let project;
+      try {
+        project = approvedProject(job);
+        if (job.operation === 'rollback') {
+          if (!/^[0-9a-f-]{36}$/.test(job.rollbackOf ?? '')) throw Error('ROLLBACK_NOT_ALLOWED');
+          const previous = JSON.parse(fs.readFileSync(path.join(jobsFolder, `${job.rollbackOf}.json`), 'utf8'));
+          if (previous.status !== 'deployed' ||
+            previous.projectId !== job.projectId || previous.release !== job.release || job.target !== 'prod') throw Error('ROLLBACK_NOT_ALLOWED');
+          job = update(file, job, 'activating');
+          executeRelease('Rollback', job.release, path.join(root, `${job.id}.log`));
+          update(path.join(jobsFolder, `${previous.id}.json`), previous, 'rolled_back');
+          update(file, job, 'rolled_back');
+          return { status: 'rolled_back', id: job.id };
+        }
+        if (job.operation && job.operation !== 'deploy') throw Error('JOB_INVALID');
+        if (!fs.existsSync(git) || !fs.existsSync(buildModule)) throw Error("BUILD_ADAPTER_MISSING");
+      } catch (error) {
+        update(file, job, "blocked_configuration", /^[A-Z_]+$/.test(error.message) ? error.message : "WORKER_CONFIG_INVALID");
+        return { status: "blocked_configuration", id: job.id };
+      }
+      const approvedBuildsRoot = assertBuildRoot(buildsRoot);
+      const work = path.join(approvedBuildsRoot, job.id);
+      const source = path.join(work, "source");
+      const output = path.join(work, "runtime");
+      try {
+        fs.mkdirSync(approvedBuildsRoot, { recursive: true });
+        fs.mkdirSync(work, { recursive: false });
+        job = update(file, job, "building");
+        command(git, ["clone", "--no-checkout", "--", project.source, source], work);
+        command(git, ["-C", source, "cat-file", "-e", `${job.revision}^{commit}`], work);
+        command(git, ["-C", source, "checkout", "--detach", job.revision], work);
+        if (command(git, ["-C", source, "rev-parse", "HEAD"], work).toLowerCase() !== job.revision)
+          throw Error("REVISION_MISMATCH");
+        const { buildRuntime } = await import(pathToFileURL(buildModule).href);
+        const result = buildRuntime({ root: source, destination: output,
+          publicEnv: project.publicEnv ?? {}, log: path.join(work, "build.log"), verify: true });
+        if (job.target === "prod" && project.targets.prod.activate === true) {
+          const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
+          const release = `${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}`;
+          job = update(file, job, "packaging", undefined, { buildPath: output, buildId: result.buildId, release });
+          await prepareOperatingRelease(job, output, release, { onProgress: status => { job = update(file, job, status); } });
+          job = update(file, job, "staging");
+          executeRelease('Stage', release, path.join(work, 'release.log'));
+          job = update(file, job, "activating");
+          executeRelease('Activate', release, path.join(work, 'release.log'));
+          update(file, job, "deployed");
+          return { status: "deployed", id: job.id };
+        }
+        update(file, job, "built", undefined, { buildPath: output, buildId: result.buildId });
+        return { status: "built", id: job.id };
+      } catch (error) {
+        update(file, job, "failed", /^[A-Z_]+$/.test(error.message) ? error.message : "BUILD_FAILED");
+        return { status: "failed", id: job.id };
+      }
+    }
+    return { status: "empty" };
+  } finally { fs.closeSync(lockFd); fs.unlinkSync(lock); }
+}
+
+// On startup, report interrupted jobs as failed. A live PID is never overridden.
+export function repairStaleWorker() {
+  const root = assertRoot(queueRoot);
+  const lock = path.join(root, "worker.lock");
+  if (fs.existsSync(lock)) {
+    let owner;
+    try { owner = JSON.parse(fs.readFileSync(lock, "utf8")); }
+    catch { throw Error("LOCK_REVIEW_REQUIRED"); }
+    if (!Number.isInteger(owner.pid) || owner.pid <= 0 || !owner.startedAt) throw Error("LOCK_REVIEW_REQUIRED");
+    try { process.kill(owner.pid, 0); throw Error("WORKER_STILL_RUNNING"); }
+    catch (error) { if (error.code !== "ESRCH") throw error; }
+    fs.unlinkSync(lock);
+  }
+  let fd;
+  try { fd = fs.openSync(lock, "wx"); }
+  catch { throw Error("WORKER_STILL_RUNNING"); }
+  let interrupted = 0;
+  try {
+    const jobsFolder = path.join(root, "jobs");
+    if (fs.existsSync(jobsFolder)) for (const name of fs.readdirSync(jobsFolder).filter((value) => jobPattern.test(value))) {
+      const file = path.join(jobsFolder, name);
+      const job = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (["building", "packaging", "backing_up", "staging", "activating"].includes(job.status)) { update(file, job, "failed", "WORKER_INTERRUPTED"); interrupted++; }
+    }
+    return { status: "repaired", interrupted };
+  } finally { fs.closeSync(fd); fs.unlinkSync(lock); }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const once = process.argv[2] === "--once";
+  const repair = process.argv[2] === "--repair-stale";
+  if (process.argv.length > (once || repair ? 3 : 2) || (process.argv[2] && !once && !repair)) {
+    console.error("USAGE: build-worker.mjs [--once|--repair-stale]"); process.exitCode = 2;
+  } else if (repair) {
+    try { console.log(JSON.stringify(repairStaleWorker())); }
+    catch (error) { console.log(JSON.stringify({ status: "failed", code: /^[A-Z_]+$/.test(error.message) ? error.message : "REPAIR_FAILED" })); process.exitCode = 1; }
+  }
+  else {
+    if (fs.existsSync(assertRoot(queueRoot))) {
+      try { repairStaleWorker(); }
+      catch (error) { console.error(/^[A-Z_]+$/.test(error.message) ? error.message : 'REPAIR_FAILED'); process.exit(1); }
+    }
+    do {
+    try { console.log(JSON.stringify(await processNext())); }
+    catch { console.log(JSON.stringify({ status: "failed", code: "WORKER_ERROR" })); process.exitCode = 1; }
+    if (!once) await new Promise((resolve) => setTimeout(resolve, 15_000));
+    } while (!once);
+  }
+}

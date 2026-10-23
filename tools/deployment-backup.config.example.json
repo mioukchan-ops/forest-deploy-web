@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "projects": [
+    { "id": "vastForest", "databaseProjectId": "vastForest" },
+    { "id": "vastForest-erp", "databaseProjectId": "vastForest-erp" },
+    { "id": "dongMng-web", "databaseProjectId": "dongMng-web" },
+    { "id": "edu-ai-admin-web", "databaseProjectId": "edu-ai" },
+    { "id": "edu-ai-student-web", "databaseProjectId": "edu-ai" },
+    { "id": "edu-ai-academy-web", "databaseProjectId": "edu-ai" },
+    { "id": "edu-ai-parent-web", "databaseProjectId": "edu-ai" }
+  ]
+}
