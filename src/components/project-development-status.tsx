@@ -33,7 +33,7 @@ export function ProjectDevelopmentStatus({ projectId, configured }: { projectId:
     finally { setLoading(false); }
   }
   return <div className="deploy-project-status">
-    <div className="deploy-project-status__heading"><h3>개발·배포 상태</h3><Button type="button" disabled={loading} onClick={() => void inspect()}>{loading ? "확인 중…" : "상태 확인"}</Button></div>
+    <div className="deploy-project-status__heading"><h3>개발·배포 상태</h3></div>
     {error && <p role="alert" className="deploy-project-status__error">{error}</p>}
     {status && <dl className="deploy-key-values" aria-live="polite">
       <div><dt>개발 Git</dt><dd>{targetLabels[status.source.state]}{status.source.changedFileCount !== null ? ` · ${status.source.changedFileCount}개 파일` : ""}</dd></div>
@@ -42,10 +42,11 @@ export function ProjectDevelopmentStatus({ projectId, configured }: { projectId:
       <div><dt>확인 시각</dt><dd>{new Date(status.checkedAt).toLocaleString("ko-KR")}</dd></div>
     </dl>}
     {!configured && <p className="deploy-project-status__unconfigured">배포 설정 후 빠른 배포를 사용할 수 있습니다.</p>}
-    {configured &&
-    <div className="deploy-project-status__links">
-      {projectId !== "forest-deploy-web" && <Link href={`/deploy?project=${encodeURIComponent(projectId)}&target=dev`} prefetch={false} className="button secondary">개발 배포</Link>}
-      <Link href={`/deploy?project=${encodeURIComponent(projectId)}&target=prod`} prefetch={false} className="button secondary">운영 배포</Link>
-    </div>}
+    {!status && !error && <p className="deploy-project-status__hint">상태 확인을 누르면 변경 내용과 배포 상태를 조회합니다.</p>}
+    <div className="deploy-project-status__links" role="group" aria-label="프로젝트 작업">
+      <Button type="button" disabled={loading} onClick={() => void inspect()}>{loading ? "확인 중…" : "상태 확인"}</Button>
+      {configured && projectId !== "forest-deploy-web" && <Link href={`/deploy?project=${encodeURIComponent(projectId)}&target=dev`} prefetch={false} className="button secondary">개발 배포</Link>}
+      {configured && <Link href={`/deploy?project=${encodeURIComponent(projectId)}&target=prod`} prefetch={false} className="button secondary">운영 배포</Link>}
+    </div>
   </div>;
 }

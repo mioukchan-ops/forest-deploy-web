@@ -101,3 +101,12 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 # 2026-10-24 진행률·검색·빠른 배포 보완
 
 배포/백업 카드의 제목 띠와 본문 간격은 동관리 패턴을 재사용한다. 정기 백업 옵션은 PC/태블릿 한 줄, 600px 이하에서는 1열이다. 배포 기록은 공통 SearchPanel/SearchDates, 프로젝트/백업은 같은 SearchPanel을 사용한다. 대시보드와 프로젝트 목록은 ProjectDevelopmentStatus를 함께 사용한다. 실제 위치·원본 비교·검증 증거는 [DESIGN_PROGRESS_QUICK_DEPLOY.md](DESIGN_PROGRESS_QUICK_DEPLOY.md)에 기록한다.
+
+## 2026-10-24 대시보드 프로젝트 카드·내부 스크롤
+
+- `src/app/page.tsx`, `src/styles/dashboard.css`: 기존 줄 목록을 프로젝트별 `erp-card/dong-query-card`로 교체했다. 제목 띠, 항목명 왼쪽/값 오른쪽 본문, 하단 작업 버튼 순서다. 기존 목록용 li 스타일은 제거했다.
+- 공통 `RecordPagination`을 재사용해 한 페이지에 5개씩 표시한다. 목록 발견 API는 기존 전체 목록과 요약 집계를 유지하며, 페이지 전환은 추가 인증/조회 없이 표시 범위만 바꾼다. 전 프로젝트가 이전/다음으로 접근 가능하다.
+- 목록만 높이를 제한해 내부 스크롤하고 세로 스크롤바는 숨긴다. 기존 동관리 `DialogScrollCue`의 대상 ref를 연결해 `전체 보기` 버튼 옆에 넘침 안내를 표시한다. 넘침이 없으면 숨기고, 끝에서는 위쪽 방향으로 바뀐다. 휠·터치·키보드 이동은 유지한다. 하단 오버레이보다 버튼/내용을 가리지 않는 제목 옆 배치를 선택했다.
+- `src/components/project-development-status.tsx`, `src/styles/projects.css`: 기존 상태 조회 버튼을 빠른 배포 버튼과 같은 하단 작업 영역에 모았다. 프로젝트 화면도 같은 공통 컴포넌트를 사용한다. 조회·배포 API와 권한은 변경하지 않는다.
+- 동작 없는 `조회 전용` 문구/버튼은 최신 요청에 따라 제거했다. `전체 보기`는 기존 `/projects` 이동 링크에 공통 버튼 디자인을 적용했다.
+- 검증: Browser plugin not available로 설치된 Chrome/Playwright 사용. 320/390/820/844/1180/1440 폭과 밝기 모드 2종, 5개 페이징/전 프로젝트 도달, 빈 목록, 긴 이름, 실제 상태 조회, 빠른 배포 링크, 휠·키보드·CDP 터치 스와이프 검사. 인증 제공자만 격리 검증 세션이며 실계정 인증 검증이 아니다. 원시 로그/화면: `C:/ForestDeploy/staging/dashboard-cards/`. 운영 반영 결과는 같은 폴더에 별도 보존한다.
