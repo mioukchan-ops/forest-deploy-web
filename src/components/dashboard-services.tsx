@@ -6,7 +6,7 @@ import { query } from "@/lib/query-repository";
 import { serviceGroups, type ServiceSummary } from "@/lib/service-overview";
 
 export function DashboardServices({ refreshKey, onLoadingChange }: { refreshKey: number; onLoadingChange: (loading: boolean) => void }) {
-  const [data, setData] = useState<{ checkedAt: string; groups: ServiceSummary[] } | null>(null);
+  const [data, setData] = useState<{ groups: ServiceSummary[] } | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -29,7 +29,6 @@ export function DashboardServices({ refreshKey, onLoadingChange }: { refreshKey:
     return () => { controller.abort(); if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
   }, [refreshKey, onLoadingChange]);
   return <section className="deploy-dashboard__services" aria-label="개발·운영 서버 및 DB 상태">
-    <p className="deploy-dashboard__service-checked" role="status">{error ? "상태 확인에 실패했습니다. 다시 확인해 주세요." : data ? `최근 확인 ${new Date(data.checkedAt).toLocaleTimeString("ko-KR")}` : "서버·DB 상태를 확인합니다."}</p>
     {serviceGroups.map(group => {
       const row = data?.groups.find(item => item.resource === group.resource && item.target === group.target);
       const title = `${group.target === "dev" ? "개발" : "운영"} ${group.resource === "server" ? "서버" : "DB"}`;

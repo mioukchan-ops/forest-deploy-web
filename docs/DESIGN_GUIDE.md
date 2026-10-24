@@ -212,3 +212,11 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - 사용자 지적에 따라 `src/components/dashboard-services.tsx`의 별도 새로고침 버튼과 전용 클릭 상태/import를 제거했다. 최근 확인 시각만 남긴다. `src/styles/dashboard.css`에서도 불필요한 버튼 도구막대 스타일을 제거했다.
 - `src/app/page.tsx`의 기존 상단 새로고침 하나로 프로젝트·배치·서버·DB 조회를 함께 갱신한다. 상태 영역의 조회 진행을 상단 버튼에 연결해 서버·DB 조회가 끝나기 전에 버튼이 다시 활성화되지 않게 했다. 실패 후 재시도도 같은 버튼을 사용한다.
 - 타입 검사와 변경 TSX 린트 exit 0. 소스 브라우저에서 버튼 1개, 강제 상태 조회 1회, 프로젝트/배치 동시 갱신, 서버·DB 대기 중 비활성, 실패/재시도, 5개 화면 크기의 넘침 없음 등 8개 검사 PASS. 원시 증거 `C:/ForestDeploy/staging/single-refresh`. UI 검사는 합성 관리자/자료이며 업무 제어 요청 0건이다.
+
+## 2026-10-25 대시보드 카드 정렬·배포 백업 스위치 순서
+
+- `src/components/dashboard-services.tsx`: 카드 영역의 최근 확인 시각 문구와 사용하지 않는 checkedAt 표시 타입을 제거했다. 영역에는 네 상태 카드만 직접 배치한다. 각 카드의 조회 중/실패 안내와 상단 새로고침은 유지한다.
+- `src/styles/dashboard.css`: 제거한 확인 시각 전용 스타일도 삭제했다.
+- `src/styles/deploy.css`: 배포 카드의 기존 백업 선택 스위치만 문구 → 스위치 순서로 표시한다. 소스 백업·DB 백업 문구, 선택값, 기능, 다른 화면의 공통 스위치는 유지한다.
+- 타입/변경 컴포넌트 린트 exit 0. 소스 브라우저에서 새로고침/실패·재시도, 5개 화면 크기의 카드 같은 행 상단·높이 정렬, 확인 시각 없음, 가로 넘침 없음 PASS. 배포 카드 4개 화면 크기의 문구/스위치 좌우 순서·수직 중심, 선택 독립성, DB 없음 비활성, 운영/개발 요청 값 및 재요청 회귀 검사 PASS.
+- Browser plugin이 없어 설치된 Playwright/Chrome으로 확인했다. 합성 로그인/데이터 및 브라우저 화면 크기 검사이며 실제 업무 실행은 0건이다. 원시 결과: `C:/ForestDeploy/staging/dashboard-alignment`.
