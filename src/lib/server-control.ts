@@ -73,14 +73,16 @@ export async function readServerSnapshot(file = snapshotFile): Promise<{ checked
     return { checkedAt: value.checkedAt!, servers: value.servers };
   } catch { return null; }
 }
-async function responds(url: string): Promise<boolean> {
+// At most 15 registered environment/server keys; never let an older worker snapshot erase a failed manual check.
+const connectionMismatches = new Map<string, { checkedAt: string; reason: string }>();
+export async function probeServerResponse(url: string): Promise<boolean> {
   try {
     const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(2500) });
     await response.body?.cancel();
     return response.status > 0 && response.status < 500;
   } catch { return false; }
 }
-export async function listServerCards(target: ServerTarget, configFile = catalog, snapshotPath = snapshotFile, probe = responds): Promise<ServerCard[]> {
+export async function listServerCards(target: ServerTarget, configFile = catalog, snapshotPath = snapshotFile, probe?: typeof probeServerResponse): Promise<ServerCard[]> {
   const rows = await registeredServers(target, configFile);
   const snapshot = await readServerSnapshot(snapshotPath);
   const available = Boolean(snapshot) && existsSync(worker) && existsSync(node);
@@ -88,12 +90,18 @@ export async function listServerCards(target: ServerTarget, configFile = catalog
     const recorded = snapshot?.servers.find(item => item.target === target && item.id === row.id);
     let state = recorded && ["running", "stopped", "unknown", "unavailable"].includes(recorded.state) ? recorded.state : "unavailable";
     let reason = recorded?.reason;
-    if (state === "running" || state === "stopped") {
+    const key = `${target}:${row.id}`;
+    const mismatch = connectionMismatches.get(key);
+    if (mismatch && mismatch.checkedAt !== snapshot?.checkedAt) connectionMismatches.delete(key);
+    if (probe && (state === "running" || state === "stopped")) {
       const reachable = await probe(`http://${target === "prod" ? "127.0.0.1" : "192.168.0.2"}:${row.port}${row.healthPath}`).catch(() => false);
       if (reachable !== (state === "running")) {
         reason = reachable ? "SERVER_STATE_CONFLICT" : "SERVER_HEALTH_FAILED";
         state = "unknown";
-      }
+        connectionMismatches.set(key, { checkedAt: snapshot!.checkedAt, reason });
+      } else connectionMismatches.delete(key);
+    } else if (mismatch && mismatch.checkedAt === snapshot?.checkedAt) {
+      state = "unknown"; reason = mismatch.reason;
     }
     const stopAllowed = !(target === "prod" && ["forest-deploy-web", "vastForest"].includes(row.id));
     return { id: row.id, name: row.name, state, projects: [row.id],

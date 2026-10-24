@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authorizeServerRequest, listServerCards, listServerJobs, parseTarget } from "@/lib/server-control";
+import { authorizeServerRequest, listServerCards, listServerJobs, parseTarget, probeServerResponse } from "@/lib/server-control";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +10,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401, headers });
   const target = parseTarget(new URL(request.url).searchParams.get("target"));
   if (!target) return NextResponse.json({ error: "SERVER_TARGET_INVALID" }, { status: 400, headers });
-  try { return NextResponse.json({ target, servers: await listServerCards(target), jobs: await listServerJobs() }, { headers }); }
+  const force = new URL(request.url).searchParams.get("refresh") === "1";
+  try { return NextResponse.json({ target, servers: await listServerCards(target, undefined, undefined, force ? probeServerResponse : undefined), jobs: await listServerJobs() }, { headers }); }
   catch { return NextResponse.json({ error: "SERVER_STATUS_UNAVAILABLE" }, { status: 503, headers }); }
 }

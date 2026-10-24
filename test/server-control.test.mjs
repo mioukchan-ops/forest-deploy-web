@@ -95,7 +95,9 @@ test('live response checks reject stale running states without enabling unverifi
   save('prod','running');let calls=0;
   const failed=(await listServerCards('prod',file,snapshot,async url=>{calls++;assert.equal(url,'http://127.0.0.1:3620/login');return false;}))[0];
   assert.equal(failed.state,'unknown');assert.equal(failed.reason,'SERVER_HEALTH_FAILED');assert.ok(Object.values(failed.actions).every(value=>!value));assert.equal(calls,1);
+  assert.equal((await listServerCards('prod',file,snapshot))[0].state,'unknown','automatic read cannot restore stale healthy status');
   assert.equal((await listServerCards('prod',file,snapshot,async()=>true))[0].state,'running');
+  assert.equal((await listServerCards('prod',file,snapshot))[0].state,'running');
   save('dev','stopped');
   const changed=(await listServerCards('dev',file,snapshot,async url=>{assert.equal(url,'http://192.168.0.2:4720/login');return true;}))[0];
   assert.equal(changed.state,'unknown');assert.equal(changed.reason,'SERVER_STATE_CONFLICT');assert.ok(Object.values(changed.actions).every(value=>!value));
