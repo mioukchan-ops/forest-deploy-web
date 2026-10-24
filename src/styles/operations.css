@@ -2,3 +2,6 @@
 .deploy-operations__list{display:grid;gap:.75rem}
 .deploy-operations__card h2{overflow-wrap:anywhere}
 .deploy-operations__empty{color:var(--color-text-muted)}
+.deploy-operations__search{margin-bottom:.75rem}
+.deploy-operations__count{margin:0 0 .75rem}
+.deploy-operations__search .search-actions{margin-inline-start:auto}

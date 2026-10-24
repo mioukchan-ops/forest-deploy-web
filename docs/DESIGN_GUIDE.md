@@ -98,3 +98,6 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - 검증: `test/deploy-plan.test.mjs` 4개 통과, TypeScript와 ESLint 통과. 격리 개발 서버 브라우저 백업 선택/일정 검증은 `C:/ForestDeploy/staging/backup-controls/development/results.json`에 12개 검사와 10개 화면 결과로 남겼다. 실제 개발 대상 활성화와 운영 배포는 이 작업에서 수행하지 않았다.
 
 - 개발 배포 추가 검증(2026-10-24): src/app/deploy/page.tsx의 전환 상태 문구는 배포 대상 공통으로 표시한다. 수동 이전 버전 복구는 현재 지원되는 운영 배포만 표시하며 개발 배포의 전환 실패 자동 복구는 실행기가 담당한다. 최종 컴파일 fixture에서 대상별 버튼과 취소 시 요청0을 확인했다.
+# 2026-10-24 진행률·검색·빠른 배포 보완
+
+배포/백업 카드의 제목 띠와 본문 간격은 동관리 패턴을 재사용한다. 정기 백업 옵션은 PC/태블릿 한 줄, 600px 이하에서는 1열이다. 배포 기록은 공통 SearchPanel/SearchDates, 프로젝트/백업은 같은 SearchPanel을 사용한다. 대시보드와 프로젝트 목록은 ProjectDevelopmentStatus를 함께 사용한다. 실제 위치·원본 비교·검증 증거는 [DESIGN_PROGRESS_QUICK_DEPLOY.md](DESIGN_PROGRESS_QUICK_DEPLOY.md)에 기록한다.

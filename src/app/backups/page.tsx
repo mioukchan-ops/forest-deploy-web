@@ -1,6 +1,8 @@
 "use client";
 import { DatabaseBackup } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { SearchPanel } from "@/shared/components/search-panel";
 import { SwitchField } from "@/shared/components/switch-field";
 import { useInteraction } from "@/shared/components/interaction-provider";
 
@@ -53,6 +55,8 @@ export default function BackupsPage() {
   const [backups, setBackups] = useState<Backup[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [searchDraft, setSearchDraft] = useState("");
+  const [searchApplied, setSearchApplied] = useState("");
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [savedSchedule, setSavedSchedule] = useState<ScheduleResponse | null>(null);
   const [scheduleLoading, setScheduleLoading] = useState(true);
@@ -87,32 +91,39 @@ export default function BackupsPage() {
     finally { setLoading(false); }
   }
 
+  const visibleBackups = backups.filter(backup => backup.projectId.toLocaleLowerCase("ko").includes(searchApplied.toLocaleLowerCase("ko")));
+
   return <div className="deploy-backups">
     <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>운영 백업</span></h1><p>프로젝트별 DB와 소스 파일의 마지막 백업 기록을 조회합니다. 새 백업 저장 위치는 운영 PC D 드라이브입니다.</p></div></header>
-    <section className="erp-card deploy-backups__schedule" aria-labelledby="backup-schedule-title">
+    <section className="erp-card dong-query-card deploy-backups__schedule" aria-labelledby="backup-schedule-title">
       <h2 id="backup-schedule-title">정기 DB 백업 일정</h2>
       <p className="deploy-backups__hint">운영 DB 전체를 한 번에 하나씩 순서대로 백업하는 공통 일정입니다. 배포할 때 선택하는 백업 옵션과 별개입니다. 시간은 한국시간입니다.</p>
       {scheduleLoading ? <p role="status">일정을 불러오는 중입니다.</p> : schedule ? <>
         <div className="deploy-backups__schedule-fields">
-          <SwitchField label="정기 백업" checked={schedule.enabled} disabled={scheduleSaving} onChange={enabled => setSchedule(current => current && { ...current, enabled })} description={schedule.enabled ? "설정한 일정에 따라 실행합니다." : "정기 실행을 중지합니다."} />
+          <SwitchField label="정기 백업" checked={schedule.enabled} disabled={scheduleSaving} onChange={enabled => setSchedule(current => current && { ...current, enabled })} />
           <label className="erp-field"><span>반복</span><select value={schedule.frequency} disabled={scheduleSaving} onChange={event => setSchedule(current => current && { ...current, frequency: event.target.value as Schedule["frequency"] })}><option value="daily">매일</option><option value="weekly">매주</option><option value="monthly">매월</option></select></label>
           <label className="erp-field"><span>실행 시간 (한국시간)</span><input type="time" value={schedule.time} disabled={scheduleSaving} onChange={event => setSchedule(current => current && { ...current, time: event.target.value })} /></label>
           {schedule.frequency === "weekly" && <label className="erp-field"><span>요일</span><select value={schedule.weekday} disabled={scheduleSaving} onChange={event => setSchedule(current => current && { ...current, weekday: Number(event.target.value) })}>{weekdays.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>}
           {schedule.frequency === "monthly" && <label className="erp-field"><span>날짜</span><select value={schedule.dayOfMonth} disabled={scheduleSaving} onChange={event => setSchedule(current => current && { ...current, dayOfMonth: Number(event.target.value) })}>{Array.from({ length: 31 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}일</option>)}</select></label>}
         </div>
+        <p className="deploy-backups__hint deploy-backups__schedule-help">{schedule.enabled ? "설정한 일정에 따라 실행합니다." : "정기 실행을 중지합니다."}</p>
         {schedule.frequency === "monthly" && <p className="deploy-backups__hint">선택한 날짜가 없는 달에는 그 달의 마지막 날에 실행합니다.</p>}
-        <dl className="deploy-key-values"><div><dt>저장된 다음 예정</dt><dd>{savedSchedule?.nextRunAt ? dateLabel(savedSchedule.nextRunAt) : "예정 없음"}</dd></div>{savedSchedule?.updatedAt && <div><dt>마지막 설정 변경</dt><dd>{dateLabel(savedSchedule.updatedAt)}</dd></div>}{savedSchedule?.lastRun && <><div><dt>마지막 정기 실행</dt><dd>{dateLabel(savedSchedule.lastRun.startedAt)}</dd></div><div><dt>실행 결과</dt><dd>{savedSchedule.lastRun.state === "running" ? "실행 중" : savedSchedule.lastRun.state === "success" ? "성공" : "실패"}{savedSchedule.lastRun.failureCode ? ` · ${savedSchedule.lastRun.failureCode}` : ""}</dd></div></>}</dl>
+        <div className="deploy-backups__saved"><h3>저장된 일정</h3><dl className="deploy-key-values"><div><dt>다음 예정</dt><dd>{savedSchedule?.nextRunAt ? dateLabel(savedSchedule.nextRunAt) : "예정 없음"}</dd></div>{savedSchedule?.updatedAt && <div><dt>마지막 설정 변경</dt><dd>{dateLabel(savedSchedule.updatedAt)}</dd></div>}{savedSchedule?.lastRun && <><div><dt>마지막 정기 실행</dt><dd>{dateLabel(savedSchedule.lastRun.startedAt)}</dd></div><div><dt>실행 결과</dt><dd>{savedSchedule.lastRun.state === "running" ? "실행 중" : savedSchedule.lastRun.state === "success" ? "성공" : "실패"}{savedSchedule.lastRun.failureCode ? ` · ${savedSchedule.lastRun.failureCode}` : ""}</dd></div></>}</dl></div>
         <div className="deploy-backups__schedule-actions"><Button variant="primary" disabled={scheduleSaving || !savedSchedule || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(schedule.time) || JSON.stringify(schedule) === JSON.stringify(savedSchedule.schedule)} onClick={() => void saveSchedule()}>{scheduleSaving ? "저장 중" : "일정 저장"}</Button></div>
       </> : <p role="status">예약 일정을 표시할 수 없습니다.</p>}
       {scheduleError && <p className="deploy-backups__error" role="alert">{scheduleError}</p>}
       {scheduleNotice && <p role="status">{scheduleNotice}</p>}
     </section>
+    <SearchPanel aria-label="백업 프로젝트 검색" className="deploy-backups__search" onSubmit={event => { event.preventDefault(); setSearchApplied(searchDraft.trim()); }}
+      keyword={<Input type="search" aria-label="프로젝트명" placeholder="프로젝트명 검색" value={searchDraft} onChange={event => setSearchDraft(event.target.value)} />}
+      actions={(searchDraft || searchApplied) && <Button type="button" onClick={() => { setSearchDraft(""); setSearchApplied(""); }}>검색 초기화</Button>} />
     <form className="deploy-backups__form" onSubmit={(event) => { event.preventDefault(); void refresh(); }}>
       <Button type="submit" disabled={loading}>{loading ? "확인 중…" : "상태 조회"}</Button>
     </form>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
-    {backups.length > 0 && <section className="dong-card-grid deploy-backups__list" aria-label="프로젝트별 백업 상태">
-      {backups.map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
+    {backups.length > 0 && visibleBackups.length === 0 && <p className="erp-card deploy-backups__empty">검색 결과가 없습니다.</p>}
+    {visibleBackups.length > 0 && <section className="dong-card-grid deploy-backups__list" aria-label="프로젝트별 백업 상태">
+      {visibleBackups.map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
         <h2>{backup.projectId}</h2>
         {backup.hasDatabase && <><div className="deploy-backups__card-head"><h3>DB 백업</h3><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></div>
         <dl className="deploy-key-values">

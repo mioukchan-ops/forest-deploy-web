@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { BatchStatus } from "@/lib/batch-status";
 import { query } from "@/lib/query-repository";
+import { ProjectDevelopmentStatus } from "@/components/project-development-status";
 import "../styles/dashboard.css";
 
 type Project = { id: string; name?: string; stack?: string; configured?: boolean; status?: string };
@@ -69,7 +70,7 @@ export default function DashboardPage() {
       <header className="page-heading deploy-dashboard__header">
         <div>
           <h1><span className="page-title-icon"><LayoutDashboard size={22} aria-hidden="true" /></span><span>대시보드</span></h1>
-          <p>프로젝트와 문제 생성 작업의 현재 상태를 확인합니다.</p>
+          <p>프로젝트 변경 상태를 확인하고 개발·운영 배포를 시작합니다.</p>
         </div>
         <Button type="button" className="deploy-dashboard__refresh" onClick={() => void refresh(true)} disabled={loading}>
           {loading ? "확인 중…" : "새로고침"}
@@ -87,7 +88,7 @@ export default function DashboardPage() {
           <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트</h2><Link href="/projects" prefetch={false}>전체 보기</Link></div>
           {projectsError ? <p role="alert" className="deploy-dashboard__error">{projectsError}</p> : loading && !projects.length ? <p>불러오는 중…</p> : projects.length ? (
             <ul className="deploy-dashboard__project-list">
-              {projects.slice(0, 5).map((project) => <li key={project.id}><span><strong>{label(project.name, project.id)}</strong><small>{label(project.stack, "유형 미확인")}</small></span><span className={project.configured ? "deploy-dashboard__badge" : "deploy-dashboard__badge deploy-dashboard__badge--warning"}>{project.configured ? "배포 설정됨" : "설정 필요"}</span></li>)}
+              {projects.map((project) => <li key={project.id}><span><strong>{label(project.name, project.id)}</strong><small>{label(project.stack, "유형 미확인")}</small></span><span className={project.configured ? "deploy-dashboard__badge" : "deploy-dashboard__badge deploy-dashboard__badge--warning"}>{project.configured ? "배포 설정됨" : "설정 필요"}</span><ProjectDevelopmentStatus projectId={project.id} configured={Boolean(project.configured)} /></li>)}
             </ul>
           ) : <p>발견한 프로젝트가 없습니다.</p>}
         </section>

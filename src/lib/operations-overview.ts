@@ -15,7 +15,7 @@ const parseJson = (value: string): unknown => JSON.parse(value.replace(/^\uFEFF/
 export async function readReleaseHistory() {
   try {
     const jobs = await listJobs(100);
-    const names = (await readdir(stateRoot)).filter((name) => /^release-[\d-]+\.json$/.test(name)).sort().reverse().slice(0, 20);
+    const names = (await readdir(stateRoot)).filter((name) => /^release-[\d-]+\.json$/.test(name)).sort().reverse();
     const entries = await Promise.all(names.map(async (name) => {
       try {
         const value = object(parseJson(await readFile(join(stateRoot, name), "utf8")));

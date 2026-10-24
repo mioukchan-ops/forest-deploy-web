@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Project } from "./projects";
 import { validatePlanInput } from "./deploy-plan";
 import { deploymentDatabases, parseBackupSelection, type BackupSelection } from "./backup-selection";
+import { estimatedDurationSeconds, progressForJob } from "./deploy-progress";
 
 export type DeployJob = {
   id: string;
@@ -15,6 +16,9 @@ export type DeployJob = {
   backupSelection?: BackupSelection;
   retryOf?: string;
   status: "queued" | "waiting_memory" | "building" | "built" | "packaging" | "backing_up" | "staging" | "activating" | "deployed" | "rolled_back" | "blocked_configuration" | "failed";
+  progressPercent?: number;
+  progressStage?: string;
+  estimatedDurationSeconds?: number | null;
   release?: string;
   operation?: "deploy" | "rollback";
   rollbackOf?: string;
@@ -80,7 +84,7 @@ export async function enqueueJob(input: unknown, projects: Project[], root = que
     revision: valid.revision, source: valid.project.source, requestSource: valid.requestSource,
     backupSelection: valid.backupSelection,
     ...(valid.retryOf ? { retryOf: valid.retryOf } : {}),
-    status: "queued", createdAt: now, updatedAt: now };
+    status: "queued", progressPercent: 0, progressStage: "queued", createdAt: now, updatedAt: now };
   await writeFile(path.join(root, "jobs", `${job.id}.json`), JSON.stringify(job), { flag: "wx" });
   return job;
 }
@@ -91,10 +95,14 @@ export async function listJobs(limit = 25, root = queueRoot()): Promise<DeployJo
   try { names = await readdir(folder); } catch { return []; }
   const jobs: DeployJob[] = [];
   for (const name of names.filter((item) => JOB_ID.test(item.slice(0, -5)) && item.endsWith(".json"))) {
-    try { jobs.push(JSON.parse(await readFile(path.join(folder, name), "utf8")) as DeployJob); }
+    try {
+      const job = JSON.parse(await readFile(path.join(folder, name), "utf8")) as DeployJob;
+      jobs.push({ ...job, ...progressForJob(job) });
+    }
     catch { /* Ignore a partial or invalid job without modifying it. */ }
   }
-  return jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+  const recent = jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, Math.max(50, limit));
+  return recent.slice(0, limit).map(job => ({ ...job, estimatedDurationSeconds: estimatedDurationSeconds(job, recent) }));
 }
 
 export async function enqueueRollback(id: unknown, requestSource: "web" | "ai", root = queueRoot()) {
@@ -107,7 +115,7 @@ export async function enqueueRollback(id: unknown, requestSource: "web" | "ai", 
   const now = new Date().toISOString();
   const job: DeployJob = { id: randomUUID(), projectId: previous.projectId, source: previous.source, revision: previous.revision,
     target: "prod", operation: "rollback", rollbackOf: previous.id, release: previous.release, requestSource,
-    status: "queued", createdAt: now, updatedAt: now };
+    status: "queued", progressPercent: 0, progressStage: "queued", createdAt: now, updatedAt: now };
   await writeFile(path.join(root, "jobs", `${job.id}.json`), JSON.stringify(job), { flag: "wx" });
   return { job };
 }

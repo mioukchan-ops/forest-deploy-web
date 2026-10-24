@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { prepareOperatingRelease, executeRelease, selectionForJob } from "./operating-release.mjs";
 import { fetchDevelopmentPublicEnv, prepareDevelopmentRelease, reuseVerifiedDevelopmentBuild } from "./development-release.mjs";
+import { progressForJob } from "../src/lib/deploy-progress.ts";
 
 const queueRoot = process.env.FOREST_DEPLOY_QUEUE_ROOT ?? "C:/ForestDeploy/queue";
 const buildsRoot = process.env.FOREST_DEPLOY_BUILDS_ROOT ?? "D:/ForestFiles/ForestDeploy/builds";
@@ -93,10 +94,11 @@ export function buildPublicEnvironment(target, project, developmentEnv) {
 }
 
 function update(file, job, status, code, extra = {}) {
-  const next = { ...job, ...extra, status, updatedAt: new Date().toISOString() };
+  const next = { ...job, ...progressForJob(job), ...extra, status, updatedAt: new Date().toISOString() };
+  Object.assign(next, progressForJob(next));
   delete next.availableMemoryGiB;
   delete next.requiredMemoryGiB;
-  if (status === "building") next.startedAt = next.updatedAt;
+  if ((status === "building" || job.operation === "rollback" && status === "activating") && !next.startedAt) next.startedAt = next.updatedAt;
   if (["built", "deployed", "rolled_back", "blocked_configuration", "failed"].includes(status)) next.finishedAt = next.updatedAt;
   if (code) { next.reasonCode = code; next.message = reasonText[code] ?? reasonText.BUILD_FAILED; }
   else { delete next.reasonCode; delete next.message; }

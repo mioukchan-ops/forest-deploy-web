@@ -1,6 +1,10 @@
 import { FolderKanban } from "lucide-react";
 import { RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { discoverProjects } from "@/lib/projects";
+import { ProjectDevelopmentStatus } from "@/components/project-development-status";
+import { SearchPanel } from "@/shared/components/search-panel";
+import { Input } from "@/shared/components/ui/input";
 import "@/styles/projects.css";
 
 export const dynamic = "force-dynamic";
@@ -21,9 +25,14 @@ const LABEL = {
   unregistered: "\uBBF8\uB4F1\uB85D",
 } as const;
 
-export default async function ProjectsPage() {
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; setup?: string | string[] }> }) {
+  const params = await searchParams;
+  const keyword = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const setup = params.setup === "configured" || params.setup === "unconfigured" ? params.setup : "all";
   const projects = await discoverProjects();
   const ready = projects.filter((item) => item.configured).length;
+  const visible = projects.filter(project => project.name.toLocaleLowerCase("ko").includes(keyword.toLocaleLowerCase("ko")) &&
+    (setup === "all" || project.configured === (setup === "configured")));
   return <div className="deploy-projects">
     <header className="page-heading deploy-projects__header">
       <div><h1><span className="page-title-icon"><FolderKanban size={22} aria-hidden="true" /></span><span>{LABEL.title}</span></h1><p>{LABEL.description}</p></div>
@@ -34,13 +43,19 @@ export default async function ProjectsPage() {
       <div className="erp-card deploy-metric"><span>{LABEL.ready}</span><strong data-align="right">{ready}</strong></div>
       <div className="erp-card deploy-metric"><span>{LABEL.setup}</span><strong data-align="right">{projects.length - ready}</strong></div>
     </section>
+    <SearchPanel action="/projects" method="get" aria-label="프로젝트 검색" className="deploy-projects__search"
+      filters={<label className="erp-field"><span>배포 설정</span><select name="setup" defaultValue={setup}><option value="all">전체</option><option value="configured">설정 완료</option><option value="unconfigured">설정 필요</option></select></label>}
+      keyword={<Input type="search" name="q" aria-label="프로젝트명" placeholder="프로젝트명 검색" defaultValue={keyword} />}
+      actions={(keyword || setup !== "all") && <Link href="/projects" prefetch={false} className="button secondary">검색 초기화</Link>} />
     <section className="dong-card-grid deploy-projects__list" aria-label={LABEL.list}>
       {projects.length === 0 ? <p className="erp-card dong-query-card deploy-projects__empty">{LABEL.empty}</p> :
-        projects.map((project) => <article className="erp-card dong-query-card deploy-projects__card" key={project.id}>
+        visible.length === 0 ? <p className="erp-card dong-query-card deploy-projects__empty">검색 결과가 없습니다.</p> :
+        visible.map((project) => <article className="erp-card dong-query-card deploy-projects__card" key={project.id}>
           <div className="deploy-projects__identity"><h2>{project.name}</h2><p>{project.source}</p></div>
           <dl className="deploy-key-values"><div><dt>{LABEL.kind}</dt><dd>{project.stack}</dd></div>
             <div><dt>{LABEL.status}</dt><dd><span className={project.configured ? "deploy-projects__badge deploy-projects__badge--ready" : "deploy-projects__badge"}>{project.status}</span></dd></div>
             <div><dt>{LABEL.target}</dt><dd>{project.target ?? LABEL.unregistered}</dd></div></dl>
+          <ProjectDevelopmentStatus projectId={project.id} configured={project.configured} />
         </article>)}
     </section>
   </div>;

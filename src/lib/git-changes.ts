@@ -23,11 +23,11 @@ export function validToken(header: string | null, secret = process.env.FOREST_DE
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-async function git(root: string, args: string[], env?: Partial<NodeJS.ProcessEnv>): Promise<string> {
+async function git(root: string, args: string[], env?: Partial<NodeJS.ProcessEnv>, timeout = 30_000): Promise<string> {
   try {
     const result = await exec(gitExe, ["-C", root, ...args], {
       env: { ...process.env, ...env }, encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
-      windowsHide: true, timeout: 30_000,
+      windowsHide: true, timeout,
     });
     return result.stdout;
   } catch { throw new GitRequestError("GIT_COMMAND_FAILED", 409); }
@@ -40,10 +40,11 @@ export function requireProject(projectId: unknown, projects: { id: string; sourc
   return project.source;
 }
 
-async function verifiedRoot(root: string): Promise<string> {
-  const top = (await git(root, ["rev-parse", "--show-toplevel"])).trim();
+async function verifiedRoot(root: string, timeout = 30_000): Promise<string> {
+  const [top, head] = (await git(root, ["rev-parse", "--show-toplevel", "HEAD"], undefined, timeout)).trim().split(/\r?\n/);
   if (resolve(top).toLowerCase() !== resolve(root).toLowerCase()) throw new GitRequestError("PROJECT_NOT_GIT_ROOT", 409);
-  return (await git(root, ["rev-parse", "HEAD"])).trim();
+  if (!/^[a-f0-9]{40,64}$/i.test(head ?? "")) throw new GitRequestError("GIT_COMMAND_FAILED", 409);
+  return head;
 }
 
 type GitFile = { path: string; status: string; blocked: boolean };
@@ -77,6 +78,23 @@ async function state(root: string) {
 }
 
 export async function getGitChanges(root: string) { return state(root); }
+
+/** Lightweight read-only overview. Git ignores are respected; file contents are never read. */
+export async function getGitSummary(root: string) {
+  const head = await verifiedRoot(root, 3_000);
+  const porcelain = await git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=normal"], undefined, 3_000);
+  const parts = porcelain.split("\0");
+  let changedFileCount = 0;
+  let groupedUntracked = false;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const entry = parts[i];
+    if (entry.length < 4) continue;
+    changedFileCount++;
+    if (entry.startsWith("?? ") && entry.endsWith("/")) groupedUntracked = true;
+    if (entry.slice(0, 2).includes("R") || entry.slice(0, 2).includes("C")) i++;
+  }
+  return { head, changedFileCount: groupedUntracked ? null : changedFileCount, changed: changedFileCount > 0 };
+}
 
 export async function commitSelected(root: string, input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new GitRequestError("INPUT_INVALID");

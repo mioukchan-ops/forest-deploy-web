@@ -6,7 +6,7 @@ import path from "node:path";
 import { registerHooks } from "node:module";
 
 registerHooks({ resolve(specifier, context, nextResolve) {
-  return nextResolve(["./deploy-plan", "./backup-selection"].includes(specifier) ? specifier + ".ts" : specifier, context);
+  return nextResolve(["./deploy-plan", "./backup-selection", "./deploy-progress"].includes(specifier) ? specifier + ".ts" : specifier, context);
 } });
 const { authorized, validateRunInput, enqueueJob, listJobs, enqueueRollback } = await import("../src/lib/deploy-runner.ts");
 
@@ -53,6 +53,7 @@ test("enqueue writes a read-only job record and status lists it", async () => {
   try {
     const job = await enqueueJob({ projectId: "sample", target: "prod", revision, backupSelection }, projects, root);
     assert.equal(job.status, "queued");
+    assert.equal(job.progressPercent, 0);
     assert.equal(job.revision, revision);
     assert.equal(job.requestSource, "web");
     const jobs = await listJobs(25, root);
@@ -60,6 +61,33 @@ test("enqueue writes a read-only job record and status lists it", async () => {
     assert.equal(jobs[0].id, job.id);
     assert.deepEqual(jobs[0].backupSelection, backupSelection);
     assert.equal((await enqueueJob({ projectId: "sample", target: "prod", revision, backupSelection, retryOf: job.id }, projects, root)).code, "RETRY_NOT_ALLOWED");
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("status normalizes legacy job progress without implying success", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "forest-deploy-queue-"));
+  try {
+    const job = await enqueueJob({ projectId: "sample", target: "prod", revision, backupSelection }, projects, root);
+    await writeFile(path.join(root, "jobs", `${job.id}.json`), JSON.stringify({ ...job, status: "packaging", progressPercent: undefined, progressStage: undefined }));
+    assert.equal((await listJobs(25, root))[0].progressPercent, 65);
+    await writeFile(path.join(root, "jobs", `${job.id}.json`), JSON.stringify({ ...job, status: "failed", progressPercent: undefined, progressStage: undefined }));
+    assert.equal((await listJobs(25, root))[0].progressPercent, 0);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("status estimates from three matching completed jobs within the latest fifty", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "forest-deploy-queue-"));
+  try {
+    const job = await enqueueJob({ projectId: "sample", target: "prod", revision, backupSelection }, projects, root);
+    for (const [index, seconds] of [60, 90, 120].entries()) {
+      const prior = await enqueueJob({ projectId: "sample", target: "prod", revision, backupSelection }, projects, root);
+      await writeFile(path.join(root, "jobs", `${prior.id}.json`), JSON.stringify({ ...prior, status: "deployed",
+        createdAt: `2026-10-23T0${index}:00:00Z`, startedAt: `2026-10-23T0${index}:00:00Z`,
+        finishedAt: new Date(Date.parse(`2026-10-23T0${index}:00:00Z`) + seconds * 1000).toISOString() }));
+    }
+    await writeFile(path.join(root, "jobs", `${job.id}.json`), JSON.stringify({ ...job, status: "building", startedAt: job.createdAt }));
+    assert.equal((await listJobs(1, root))[0].id, job.id);
+    assert.equal((await listJobs(1, root))[0].estimatedDurationSeconds, 90);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 

@@ -3,6 +3,7 @@
 .deploy-projects__summary strong{font-size:clamp(1.35rem,2vw,1.75rem);font-variant-numeric:tabular-nums}
 .deploy-projects__summary span,.deploy-projects__card dt{font-size:.8125rem;color:var(--color-text-muted)}
 .deploy-projects__list{display:grid;gap:.75rem}
+.deploy-projects__search{margin-bottom:var(--content-block-gap)}
 .deploy-projects__identity p{font-size:.8125rem;color:var(--color-text-muted);overflow-wrap:anywhere;margin:0}
 .deploy-projects__card dl{display:grid;gap:.75rem;margin:0}
 .deploy-projects__card dd{font-size:.875rem;overflow-wrap:anywhere;text-align:right}
@@ -10,3 +11,14 @@
 .deploy-projects__badge--ready{background:var(--color-success-background);color:var(--color-success-text)}
 .deploy-projects__empty{color:var(--color-text-muted)}
 @media(max-width:38rem){.deploy-projects__summary{grid-template-columns:1fr}}
+.deploy-project-status{border-top:1px solid var(--color-border);padding-top:14px}
+.deploy-project-status__heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.deploy-project-status__heading h3{margin:0;font-size:var(--text-section)}
+.deploy-project-status__heading .button{min-height:40px}
+.deploy-project-status .deploy-key-values{margin:14px 0 0}
+.deploy-project-status{width:100%;min-width:0}
+.deploy-project-status .deploy-key-values dd small{display:block;color:var(--color-text-muted);font-size:var(--text-caption);margin-top:3px}
+.deploy-project-status__links{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.deploy-project-status__links .button{min-height:44px}
+.deploy-project-status__error{color:var(--color-danger-text);margin:10px 0 0}
+.deploy-project-status__unconfigured{color:var(--color-text-muted);font-size:var(--text-small)}
