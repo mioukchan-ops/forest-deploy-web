@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { checkedArchive, digestPublicEnv, publicEnvironment, validateArchiveEntries, validateManifest } from '../tools/development-receiver.mjs';
+
+test('public environment uses the development loopback DB and scoped app origin', () => {
+  const selected = {
+    FOREST_ENVIRONMENT: 'development',
+    NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:58100',
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'public-fixture',
+    FOREST_EXPECTED_SUPABASE_URL: 'http://127.0.0.1:58100',
+    APP_ORIGIN: 'http://127.0.0.1:4610',
+    SUPABASE_SERVICE_ROLE_KEY: 'private-fixture',
+  };
+  const result = publicEnvironment('vastForest-erp', selected);
+  assert.equal(result.publicEnv.APP_ORIGIN, 'http://127.0.0.1:4710');
+  assert.equal(result.publicEnv.NEXT_PUBLIC_SUPABASE_URL, 'http://127.0.0.1:58100');
+  assert.equal(result.publicEnv.SUPABASE_SERVICE_ROLE_KEY, undefined);
+  assert.match(result.digest, /^[a-f0-9]{64}$/);
+  assert.equal(result.digest, digestPublicEnv(Object.fromEntries(Object.entries(result.publicEnv).reverse())));
+  assert.throws(() => publicEnvironment('forest-deploy-web', selected), /DEV_PROJECT_UNSUPPORTED/);
+  assert.throws(() => publicEnvironment('vastForest-erp', { ...selected, FOREST_ENVIRONMENT: 'local-production' }), /DEV_PROFILE_REQUIRED/);
+});
+
+test('manifest and archive reject mismatched identity, paths, links, and dotenv files', () => {
+  const id = 'vastForest-erp';
+  const release = 'e45fd213-74ac-4b4d-91fd-63b9ecf26b4e';
+  const digest = 'a'.repeat(64);
+  const base = { projectId: id, revision: 'b'.repeat(40), buildId: 'build-1', sha256: 'c'.repeat(64), publicEnvDigest: digest };
+  assert.equal(validateManifest(base, id, release, digest), base);
+  assert.throws(() => validateManifest({ ...base, publicEnvDigest: 'd'.repeat(64) }, id, release, digest), /DEV_MANIFEST_INVALID/);
+  assert.throws(() => validateManifest(base, id, '../bad', digest), /DEV_RELEASE_INVALID/);
+  validateArchiveEntries(['server.js', '.next/BUILD_ID'], ['-rw-r--r-- server.js', '-rw-r--r-- .next/BUILD_ID']);
+  assert.throws(() => validateArchiveEntries(['../escape'], ['-rw-r--r-- ../escape']), /DEV_ARCHIVE_PATH_REJECTED/);
+  assert.throws(() => validateArchiveEntries(['.env.local'], ['-rw-r--r-- .env.local']), /DEV_ARCHIVE_PATH_REJECTED/);
+  assert.throws(() => validateArchiveEntries(['public/link'], ['lrwxrwxrwx public/link']), /DEV_ARCHIVE_LINK_REJECTED/);
+  for (const name of ['public/file:stream', 'CON.txt', 'images/aux', 'folder./file', 'folder/file ', 'C:/file']) {
+    assert.throws(() => validateArchiveEntries([name], ['-rw-r--r-- ' + name]), /DEV_ARCHIVE_PATH_REJECTED/, name);
+  }
+  validateArchiveEntries(['./', './server.js'], ['drwxr-xr-x ./', '-rw-r--r-- ./server.js']);
+});
+
+test('real tar archive accepts a standalone build and rejects dotenv', () => {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-dev-receiver-'));
+  try {
+    const source = path.join(temporary, 'source');
+    fs.mkdirSync(path.join(source, '.next'), { recursive: true });
+    fs.writeFileSync(path.join(source, 'server.js'), 'console.log("fixture")');
+    fs.writeFileSync(path.join(source, '.next', 'BUILD_ID'), 'fixture-build');
+    const valid = path.join(temporary, 'valid.tgz');
+    const created = spawnSync('tar.exe', ['-czf', valid, '-C', source, '.'], { encoding: 'utf8' });
+    assert.equal(created.status, 0, created.stderr);
+    assert.doesNotThrow(() => checkedArchive(valid));
+    fs.writeFileSync(path.join(source, '.env.local'), 'fixture=private');
+    const invalid = path.join(temporary, 'invalid.tgz');
+    const createdInvalid = spawnSync('tar.exe', ['-czf', invalid, '-C', source, '.'], { encoding: 'utf8' });
+    assert.equal(createdInvalid.status, 0, createdInvalid.stderr);
+    assert.throws(() => checkedArchive(invalid), /DEV_ARCHIVE_PATH_REJECTED/);
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
+});

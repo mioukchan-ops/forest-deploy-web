@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { deploymentDatabases } from "./backup-selection";
 
-const databaseIds = new Set(["dongMng-web", "edu-ai", "vastForest", "vastForest-erp"]);
+const databaseIds = new Set(Object.values(deploymentDatabases).filter((id): id is string => id !== null));
 const defaultDir = "C:/ForestDeploy/state/database-backups";
 const defaultFileDir = "C:/ForestDeploy/state/file-backups";
 const defaultProjectsFile = "C:/ForestServer/config/projects.json";

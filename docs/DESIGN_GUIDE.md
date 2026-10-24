@@ -88,3 +88,11 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - 대시보드·배포·백업·프로필·장애 알림의 GET은 `src/lib/query-repository.ts`를 공유한다. 진행 중인 동일 조회를 합치고 운영 상태의 완료 결과만 1초 공유한다. 수동 새로고침은 완료 캐시를 건너뛴다. 배포/커밋/복구 성공과 로그아웃/로그인 화면/인증 실패 시 조회 데이터를 비운다.
 - 프로젝트 목록과 배치 상태를 각각 도착하는 즉시 표시한다. 운영 메뉴의 자동 사전 조회를 끄고 클릭 시 조회해, 대시보드 접속 때 다른 6개 화면의 인증·파일 조회가 반복되지 않게 한다.
 - 실제 화면·호출 수·인증·장애 알림 회귀 검증은 `QUERY_PERFORMANCE_VERIFICATION.md`에 기록한다.
+
+## 2026-10-24 배포 백업 선택과 개발 배포 준비 표시
+
+- `src/app/deploy/page.tsx`, `src/styles/deploy.css`: 원본 `SwitchField`로 운영 소스/DB 백업 선택을 표시한다. 기본값은 둘 다 꺼짐이고 프로젝트 또는 대상 변경 시 초기화한다. 개발 배포에서는 두 선택을 사용할 수 없다. 요청 상태에는 선택/미선택을, 정책 도입 전 기록에는 `이전 정책`을 표시한다.
+- `src/app/history/page.tsx`, `src/lib/operations-overview.ts`: 운영 배포 기록에도 같은 백업 선택을 표시한다. 과거 기록에 선택값을 추정하지 않는다.
+- `src/app/backups/page.tsx`, `src/styles/backups.css`: 운영 DB 전체의 공통 정기 백업 일정(매일/매주/매월, 한국시간)을 편집한다. 저장 전 확인, 충돌 시 입력 보존, 다음 예정 시각과 마지막 실행 상태를 표시한다. 기존 조회 버튼과 백업 카드 간격은 유지한다.
+- `src/lib/deploy-plan.ts`: 승인된 프로젝트 설정의 대상 `enabled`와 `activate`, 운영 PC 빌드 실행기를 확인한다. 개발 대상은 7개 업무 웹만 허용하고, 주소는 개발 PC에서 여는 `127.0.0.1:4700/4710/4720/4730~4733`으로 안내한다. `forest-deploy-web` 개발 대상은 미설정 상태다. 이 안내는 실제 개발 서비스를 실행했다는 뜻이 아니다.
+- 검증: `test/deploy-plan.test.mjs` 4개 통과, TypeScript와 ESLint 통과. 격리 개발 서버 브라우저 백업 선택/일정 검증은 `C:/ForestDeploy/staging/backup-controls/development/results.json`에 12개 검사와 10개 화면 결과로 남겼다. 실제 개발 대상 활성화와 운영 배포는 이 작업에서 수행하지 않았다.

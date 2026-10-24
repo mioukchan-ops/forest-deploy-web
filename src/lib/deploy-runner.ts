@@ -3,6 +3,7 @@ import { mkdir, writeFile, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import type { Project } from "./projects";
 import { validatePlanInput } from "./deploy-plan";
+import { deploymentDatabases, parseBackupSelection, type BackupSelection } from "./backup-selection";
 
 export type DeployJob = {
   id: string;
@@ -11,6 +12,7 @@ export type DeployJob = {
   revision: string;
   source: string;
   requestSource: "web" | "ai";
+  backupSelection?: BackupSelection;
   retryOf?: string;
   status: "queued" | "waiting_memory" | "building" | "built" | "packaging" | "backing_up" | "staging" | "activating" | "deployed" | "rolled_back" | "blocked_configuration" | "failed";
   release?: string;
@@ -44,7 +46,7 @@ export function authorized(token: string | null, expected: string | undefined): 
 }
 
 export function validateRunInput(input: unknown, projects: Project[]):
-  { project: Project; target: "dev" | "prod"; revision: string; requestSource: "web" | "ai"; retryOf?: string } | { code: string } {
+  { project: Project; target: "dev" | "prod"; revision: string; requestSource: "web" | "ai"; backupSelection: BackupSelection; retryOf?: string } | { code: string } {
   const base = validatePlanInput(input);
   if (!base || !input || typeof input !== "object" || Array.isArray(input)) return { code: "RUN_INPUT_INVALID" };
   const revision = (input as Record<string, unknown>).revision;
@@ -55,7 +57,11 @@ export function validateRunInput(input: unknown, projects: Project[]):
   if (retryOf !== undefined && (typeof retryOf !== "string" || !JOB_ID.test(retryOf))) return { code: "RUN_INPUT_INVALID" };
   const project = projects.find((item) => item.id === base.projectId);
   if (!project) return { code: "PROJECT_UNKNOWN" };
-  return { project, target: base.target, revision: revision.toLowerCase(), requestSource: requestSource ?? "web", retryOf };
+  const backupSelection = parseBackupSelection((input as Record<string, unknown>).backupSelection);
+  if (!backupSelection) return { code: "BACKUP_SELECTION_REQUIRED" };
+  if (base.target === "dev" && (backupSelection.source || backupSelection.database)) return { code: "BACKUP_PRODUCTION_ONLY" };
+  if (backupSelection.database && !deploymentDatabases[project.id]) return { code: "DATABASE_BACKUP_NOT_AVAILABLE" };
+  return { project, target: base.target, revision: revision.toLowerCase(), requestSource: requestSource ?? "web", backupSelection, retryOf };
 }
 
 export async function enqueueJob(input: unknown, projects: Project[], root = queueRoot()): Promise<DeployJob | { code: string }> {
@@ -72,6 +78,7 @@ export async function enqueueJob(input: unknown, projects: Project[], root = que
   const now = new Date().toISOString();
   const job: DeployJob = { id: randomUUID(), projectId: valid.project.id, target: valid.target,
     revision: valid.revision, source: valid.project.source, requestSource: valid.requestSource,
+    backupSelection: valid.backupSelection,
     ...(valid.retryOf ? { retryOf: valid.retryOf } : {}),
     status: "queued", createdAt: now, updatedAt: now };
   await writeFile(path.join(root, "jobs", `${job.id}.json`), JSON.stringify(job), { flag: "wx" });

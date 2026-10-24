@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readBackupStatuses } from "../src/lib/backup-status.ts";
+import { registerHooks } from "node:module";
+registerHooks({ resolve(specifier, context, nextResolve) {
+  return nextResolve(specifier === "./backup-selection" ? "./backup-selection.ts" : specifier, context);
+} });
+const { readBackupStatuses } = await import("../src/lib/backup-status.ts");
 import { writeBackupStatus } from "../tools/file-backup.mjs";
 
 test("only verified metadata fields are returned; missing projects remain unconfigured", async () => {

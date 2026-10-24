@@ -5,7 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { prepareOperatingRelease, executeRelease } from "./operating-release.mjs";
+import { prepareOperatingRelease, executeRelease, selectionForJob } from "./operating-release.mjs";
+import { fetchDevelopmentPublicEnv, prepareDevelopmentRelease } from "./development-release.mjs";
 
 const queueRoot = process.env.FOREST_DEPLOY_QUEUE_ROOT ?? "C:/ForestDeploy/queue";
 const buildsRoot = process.env.FOREST_DEPLOY_BUILDS_ROOT ?? "D:/ForestFiles/ForestDeploy/builds";
@@ -14,6 +15,35 @@ const git = "C:/ForestServer/runtime/mingit/cmd/git.exe";
 const buildModule = "C:/ForestDeploy/tools/build-runtime.mjs";
 const jobPattern = /^[0-9a-f-]{36}\.json$/;
 const reasonText = {
+  DEVELOPMENT_TARGET_INVALID: "개발 배포 대상이 승인되지 않았습니다.",
+  DEVELOPMENT_TARGET_NOT_APPROVED: "이 프로젝트의 개발 서버 배포 설정이 아직 완료되지 않았습니다.",
+  DEVELOPMENT_ENV_UNAVAILABLE: "개발 서버의 빌드 설정을 가져오지 못했습니다.",
+  DEVELOPMENT_PUBLIC_ENV_INVALID: "개발 서버의 공개 빌드 설정 검증에 실패했습니다.",
+  DEVELOPMENT_TRANSFER_FAILED: "개발 서버로 배포 파일을 전송하지 못했습니다.",
+  DEVELOPMENT_PACKAGE_INVALID: "개발 서버용 배포 파일 검증에 실패했습니다.",
+  DEVELOPMENT_ACTIVATION_FAILED: "개발 서버 전환 또는 상태 확인에 실패했습니다.",
+  DEV_DATABASE_NOT_READY: "개발 서버의 DB가 실행 중이지 않아 배포를 시작하지 않았습니다.",
+  DEV_HOST_REQUIRED: "개발 서버의 실행 위치가 승인된 PC와 다릅니다.",
+  DEV_PROJECT_UNSUPPORTED: "이 프로젝트는 개발 서버 배포 대상이 아닙니다.",
+  DEV_RELEASE_INVALID: "개발 서버가 배포 번호를 거부했습니다.",
+  DEV_ARCHIVE_INVALID: "개발 서버가 배포 압축 파일을 거부했습니다.",
+  DEV_ARCHIVE_PATH_REJECTED: "배포 파일 내부 경로가 안전하지 않아 개발 서버가 거부했습니다.",
+  DEV_ARCHIVE_LINK_REJECTED: "배포 파일에 허용되지 않은 링크가 있어 개발 서버가 거부했습니다.",
+  DEV_RECEIVER_FAILED: "개발 서버 배포 수신기가 실패했습니다.",
+  DEV_PROFILE_REQUIRED: "개발 서버 환경 설정을 확인할 수 없어 배포를 중지했습니다.",
+  DEV_HEALTH_FAILED: "개발 서버 전환 후 웹 상태 확인에 실패했습니다.",
+  DEV_RECOVERY_REQUIRES_OPERATOR: "개발 서버 자동 복구가 완료되지 않아 운영자 확인이 필요합니다.",
+  DEV_ARCHIVE_HASH_MISMATCH: "개발 서버에 전송한 배포 파일의 검증값이 다릅니다.",
+  DEV_BUILD_ID_MISMATCH: "개발 서버 배포 파일의 빌드 번호가 다릅니다.",
+  DEV_MANIFEST_INVALID: "개발 서버가 배포 정보의 유효성을 거부했습니다.",
+  DEV_RELEASE_EXISTS: "개발 서버에 같은 배포 번호가 이미 있습니다.",
+  DEV_CURRENT_INVALID: "개발 서버의 현재 배포 상태를 확인할 수 없습니다.",
+  DEV_PREVIOUS_INVALID: "개발 서버의 이전 배포 상태를 확인할 수 없습니다.",
+  DEV_PORT_STILL_OWNED: "개발 서버의 기존 웹 포트가 사용 중이어서 전환하지 못했습니다.",
+  DEV_COMMAND_FAILED: "개발 서버의 승인된 배포 명령이 실패했습니다.",
+  DEV_TASK_ACTION_INVALID: "개발 서버 자동 시작 작업의 설정이 달라 배포를 중지했습니다.",
+  BACKUP_SELECTION_INVALID: "선택한 백업 항목이 올바르지 않아 배포를 중지했습니다.",
+  DATABASE_BACKUP_NOT_CONFIGURED: "이 프로젝트에는 DB 백업 설정이 없어 DB 선택을 사용할 수 없습니다.",
   DATABASE_BACKUP_FAILED: "운영 DB 백업에 실패해 배포를 중지했습니다.",
   DB_BACKUP_BUSY: "다른 DB 백업이 실행 중이어서 배포를 중지했습니다. 완료 후 다시 요청해 주세요.",
   SOURCE_BACKUP_HASH_MISMATCH: "운영 소스 백업의 검증값이 달라 배포를 중지했습니다.",
@@ -53,6 +83,14 @@ export function approvedSource(id, source) {
     source.toLowerCase() === `\\\\192.168.0.2\\forestsource-${id}`.toLowerCase();
 }
 
+export function buildPublicEnvironment(target, project, developmentEnv) {
+  if (target === "dev") {
+    if (!developmentEnv?.publicEnv) throw Error("DEVELOPMENT_PUBLIC_ENV_INVALID");
+    return developmentEnv.publicEnv;
+  }
+  return project.publicEnv ?? {};
+}
+
 function update(file, job, status, code, extra = {}) {
   const next = { ...job, ...extra, status, updatedAt: new Date().toISOString() };
   delete next.availableMemoryGiB;
@@ -86,6 +124,8 @@ function approvedProject(job) {
   const project = config.projects?.find((item) => item.id === job.projectId);
   if (!project || project.source !== job.source || project.targets?.[job.target]?.enabled !== true)
     throw Error("TARGET_NOT_APPROVED");
+  if (job.target === "dev" && (job.projectId === "forest-deploy-web" || project.targets.dev.activate !== true))
+    throw Error("DEVELOPMENT_TARGET_NOT_APPROVED");
   if (!approvedSource(job.projectId, project.source))
     throw Error("SOURCE_NOT_APPROVED");
   return project;
@@ -128,6 +168,7 @@ export async function processNext() {
           return { status: 'rolled_back', id: job.id };
         }
         if (job.operation && job.operation !== 'deploy') throw Error('JOB_INVALID');
+        if (job.target === 'prod') selectionForJob(job);
         if (!fs.existsSync(git) || !fs.existsSync(buildModule)) throw Error("BUILD_ADAPTER_MISSING");
       } catch (error) {
         update(file, job, "blocked_configuration", /^[A-Z_]+$/.test(error.message) ? error.message : "WORKER_CONFIG_INVALID");
@@ -141,6 +182,7 @@ export async function processNext() {
         fs.mkdirSync(approvedBuildsRoot, { recursive: true });
         fs.mkdirSync(work, { recursive: false });
         job = update(file, job, "building");
+        const developmentEnv = job.target === "dev" ? fetchDevelopmentPublicEnv(job.projectId) : null;
         command(git, ["clone", "--no-checkout", "--", project.source, source], work);
         command(git, ["-C", source, "cat-file", "-e", `${job.revision}^{commit}`], work);
         command(git, ["-C", source, "checkout", "--detach", job.revision], work);
@@ -148,7 +190,8 @@ export async function processNext() {
           throw Error("REVISION_MISMATCH");
         const { buildRuntime } = await import(pathToFileURL(buildModule).href);
         const result = buildRuntime({ root: source, destination: output,
-          publicEnv: project.publicEnv ?? {}, log: path.join(work, "build.log"), verify: true });
+          publicEnv: buildPublicEnvironment(job.target, project, developmentEnv),
+          log: path.join(work, "build.log"), verify: true });
         if (job.target === "prod" && project.targets.prod.activate === true) {
           const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
           const release = `${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}`;
@@ -158,6 +201,13 @@ export async function processNext() {
           executeRelease('Stage', release, path.join(work, 'release.log'));
           job = update(file, job, "activating");
           executeRelease('Activate', release, path.join(work, 'release.log'));
+          update(file, job, "deployed");
+          return { status: "deployed", id: job.id };
+        }
+        if (job.target === "dev") {
+          job = update(file, job, "packaging", undefined, { buildPath: output, buildId: result.buildId, release: job.id });
+          prepareDevelopmentRelease(job, output, result.buildId, developmentEnv.digest,
+            { onProgress: status => { job = update(file, job, status); } });
           update(file, job, "deployed");
           return { status: "deployed", id: job.id };
         }

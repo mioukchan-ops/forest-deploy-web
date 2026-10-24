@@ -6,13 +6,14 @@ import path from "node:path";
 import { registerHooks } from "node:module";
 
 registerHooks({ resolve(specifier, context, nextResolve) {
-  return nextResolve(specifier === "./deploy-plan" ? "./deploy-plan.ts" : specifier, context);
+  return nextResolve(["./deploy-plan", "./backup-selection"].includes(specifier) ? specifier + ".ts" : specifier, context);
 } });
 const { authorized, validateRunInput, enqueueJob, listJobs, enqueueRollback } = await import("../src/lib/deploy-runner.ts");
 
 const projects = [{ id: "sample", name: "sample", source: "C:/source/sample", stack: "Node.js", configured: true, status: "ready", target: "C:/runtime/sample" }];
 const secret = "a".repeat(40);
 const revision = "b".repeat(40);
+const backupSelection = { source: false, database: false };
 
 test("authentication rejects missing, short, and different byte-length tokens", () => {
   assert.equal(authorized(null, secret), false);
@@ -26,7 +27,7 @@ test("rollback derives its release from a completed server job and preserves who
   const root = await mkdtemp(path.join(os.tmpdir(), "forest-deploy-queue-"));
   try {
     assert.equal((await enqueueRollback('../outside', 'web', root)).code, 'ROLLBACK_INPUT_INVALID');
-    const job = await enqueueJob({ projectId: 'sample', target: 'prod', revision }, projects, root);
+    const job = await enqueueJob({ projectId: 'sample', target: 'prod', revision, backupSelection }, projects, root);
     assert.equal((await enqueueRollback(job.id, 'web', root)).code, 'ROLLBACK_NOT_ALLOWED');
     await writeFile(path.join(root, 'jobs', job.id + '.json'), JSON.stringify({ ...job, status: 'deployed', release: '20261023-230000' }));
     const result = await enqueueRollback(job.id, 'ai', root);
@@ -44,19 +45,33 @@ test("request accepts only discovered IDs and SHA-1 revisions", () => {
   assert.equal(validateRunInput({ projectId: "../sample", target: "prod", revision }, projects).code, "RUN_INPUT_INVALID");
   assert.equal(validateRunInput({ projectId: "missing", target: "prod", revision }, projects).code, "PROJECT_UNKNOWN");
   assert.equal(validateRunInput({ projectId: "sample", target: "prod", revision: "HEAD" }, projects).code, "REVISION_REQUIRED");
-  assert.equal(validateRunInput({ projectId: "sample", target: "prod", revision }, projects).revision, revision);
+  assert.equal(validateRunInput({ projectId: "sample", target: "prod", revision, backupSelection }, projects).revision, revision);
 });
 
 test("enqueue writes a read-only job record and status lists it", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "forest-deploy-queue-"));
   try {
-    const job = await enqueueJob({ projectId: "sample", target: "prod", revision }, projects, root);
+    const job = await enqueueJob({ projectId: "sample", target: "prod", revision, backupSelection }, projects, root);
     assert.equal(job.status, "queued");
     assert.equal(job.revision, revision);
     assert.equal(job.requestSource, "web");
     const jobs = await listJobs(25, root);
     assert.equal(jobs.length, 1);
     assert.equal(jobs[0].id, job.id);
-    assert.equal((await enqueueJob({ projectId: "sample", target: "prod", revision, retryOf: job.id }, projects, root)).code, "RETRY_NOT_ALLOWED");
+    assert.deepEqual(jobs[0].backupSelection, backupSelection);
+    assert.equal((await enqueueJob({ projectId: "sample", target: "prod", revision, backupSelection, retryOf: job.id }, projects, root)).code, "RETRY_NOT_ALLOWED");
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('backup choices must be explicit booleans and match the target/database capability', () => {
+  const projectId='dongMng-web', supported=[{...projects[0],id:projectId}];
+  for(const source of [false,true])for(const database of [false,true]){
+    const result=validateRunInput({projectId,target:'prod',revision,backupSelection:{source,database}},supported);
+    assert.deepEqual(result.backupSelection,{source,database});
+  }
+  for(const invalid of [undefined,null,{},true,{source:'false',database:false},{source:false,database:false,extra:true}])
+    assert.equal(validateRunInput({projectId,target:'prod',revision,backupSelection:invalid},supported).code,'BACKUP_SELECTION_REQUIRED');
+  assert.equal(validateRunInput({projectId:'sample',target:'prod',revision,backupSelection:{source:false,database:true}},projects).code,'DATABASE_BACKUP_NOT_AVAILABLE');
+  assert.equal(validateRunInput({projectId,target:'dev',revision,backupSelection:{source:true,database:false}},supported).code,'BACKUP_PRODUCTION_ONLY');
+  assert.deepEqual(validateRunInput({projectId,target:'dev',revision,backupSelection},supported).backupSelection,backupSelection);
 });

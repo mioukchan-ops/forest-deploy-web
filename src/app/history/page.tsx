@@ -28,6 +28,8 @@ export default async function HistoryPage() {
               <dl className="deploy-key-values">
                 <div><dt>릴리스</dt><dd>{entry.release}</dd></div>
                 <div><dt>상태</dt><dd>{entry.status}</dd></div>
+                <div><dt>소스 백업</dt><dd>{entry.backupSelection === null ? "이전 정책" : entry.backupSelection.source ? "선택" : "미선택"}</dd></div>
+                <div><dt>DB 백업</dt><dd>{entry.backupSelection === null ? "이전 정책" : entry.backupSelection.database ? "선택" : "미선택"}</dd></div>
                 <div><dt>시작 시각</dt><dd>{entry.started ? new Date(entry.started).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "확인 필요"}</dd></div>
                 <div><dt>요청 경로</dt><dd>{entry.requestSource === "web" ? "웹" : entry.requestSource === "ai" ? "AI" : "이전 기록 · 확인 불가"}</dd></div>
                 {entry.reasonCode && <div><dt>중단 사유</dt><dd>{entry.reasonCode}</dd></div>}

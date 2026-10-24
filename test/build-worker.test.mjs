@@ -9,7 +9,7 @@ process.env.FOREST_DEPLOY_QUEUE_ROOT = root;
 process.env.FOREST_DEPLOY_WORKER_CONFIG = path.join(root, "config.json");
 // Stop before any checkout/build while proving legacy memory-wait jobs advance.
 process.env.FOREST_DEPLOY_BUILDS_ROOT = path.join(root, "not-an-approved-build-root");
-const { processNext, repairStaleWorker, approvedSource, assertBuildRoot } = await import("../tools/build-worker.mjs");
+const { processNext, repairStaleWorker, approvedSource, assertBuildRoot, buildPublicEnvironment } = await import("../tools/build-worker.mjs");
 
 test("accepts only the mapped project's own source share and fixed D build root", () => {
   assert.equal(approvedSource("forest-deploy-web", "\\\\192.168.0.2\\ForestSource-forest-deploy-web"), true);
@@ -20,6 +20,14 @@ test("accepts only the mapped project's own source share and fixed D build root"
   assert.equal(assertBuildRoot("D:/ForestFiles/ForestDeploy/builds"), path.resolve("D:/ForestFiles/ForestDeploy/builds"));
   assert.throws(() => assertBuildRoot("C:/ForestDeploy/builds"), /BUILD_ROOT_INVALID/);
   assert.throws(() => assertBuildRoot("D:/ForestFiles/ForestDeploy/builds/other"), /BUILD_ROOT_INVALID/);
+});
+
+test("development builds use receiver settings and never fall back to production public env", () => {
+  const project = { publicEnv: { APP_ORIGIN: 'https://production.example.invalid' } };
+  const development = { publicEnv: { APP_ORIGIN: 'http://127.0.0.1:4701' } };
+  assert.equal(buildPublicEnvironment('dev', project, development).APP_ORIGIN, 'http://127.0.0.1:4701');
+  assert.equal(buildPublicEnvironment('prod', project, development).APP_ORIGIN, 'https://production.example.invalid');
+  assert.throws(() => buildPublicEnvironment('dev', project, null), /DEVELOPMENT_PUBLIC_ENV_INVALID/);
 });
 
 test("legacy memory-wait jobs advance and interrupted jobs retain their failure reason", async () => {
@@ -46,5 +54,44 @@ test("legacy memory-wait jobs advance and interrupted jobs retain their failure 
     assert.ok(interrupted.finishedAt);
     assert.equal(interrupted.requiredMemoryGiB, undefined);
     assert.equal(interrupted.availableMemoryGiB, undefined);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test("invalid or unavailable backup selection stops before checkout and keeps a safe reason", async () => {
+  const id = randomUUID();
+  const source = "\\\\192.168.0.2\\ForestSource-forest-deploy-web";
+  const job = { id, projectId: "forest-deploy-web", target: "prod", revision: "a".repeat(40),
+    source, requestSource: "web", backupSelection: { source: false, database: true },
+    status: "queued", createdAt: "2026-10-24T00:00:00.000Z", updatedAt: "2026-10-24T00:00:00.000Z" };
+  try {
+    fs.mkdirSync(path.join(root, "jobs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "jobs", `${id}.json`), JSON.stringify(job));
+    fs.writeFileSync(path.join(root, "config.json"), JSON.stringify({ projects: [{ id: job.projectId,
+      source, targets: { prod: { enabled: true, activate: true } } }] }));
+    const result = await processNext();
+    assert.equal(result.status, "blocked_configuration");
+    const recorded = JSON.parse(fs.readFileSync(path.join(root, "jobs", `${id}.json`), "utf8"));
+    assert.equal(recorded.reasonCode, "DATABASE_BACKUP_NOT_CONFIGURED");
+    assert.equal(recorded.message.includes("DB 백업 설정"), true);
+    assert.equal(fs.existsSync(path.join(root, "worker.lock")), false);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test("development target without explicit enabled activation is blocked before checkout", async () => {
+  const id = randomUUID();
+  const source = "\\\\192.168.0.2\\ForestSource-edu-ai-admin-web";
+  const job = { id, projectId: "edu-ai-admin-web", target: "dev", revision: "a".repeat(40),
+    source, backupSelection: { source: false, database: false }, requestSource: "web",
+    status: "queued", createdAt: "2026-10-24T00:00:00.000Z", updatedAt: "2026-10-24T00:00:00.000Z" };
+  try {
+    fs.mkdirSync(path.join(root, "jobs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "jobs", `${id}.json`), JSON.stringify(job));
+    fs.writeFileSync(path.join(root, "config.json"), JSON.stringify({ projects: [{ id: job.projectId,
+      source, targets: { prod: { enabled: true, activate: true }, dev: { enabled: true } },
+      publicEnv: { APP_ORIGIN: 'https://production.example.invalid' } }] }));
+    assert.equal((await processNext()).status, "blocked_configuration");
+    assert.equal(JSON.parse(fs.readFileSync(path.join(root, "jobs", `${id}.json`), "utf8")).reasonCode,
+      "DEVELOPMENT_TARGET_NOT_APPROVED");
+    assert.equal(fs.existsSync(path.join(root, "not-an-approved-build-root")), false);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

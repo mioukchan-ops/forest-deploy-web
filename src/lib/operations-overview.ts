@@ -1,6 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { listJobs } from "./deploy-runner";
+import type { BackupSelection } from "./backup-selection";
 
 const stateRoot = "C:/ForestServer/state";
 const configFile = "C:/ForestServer/config/projects.json";
@@ -24,6 +25,7 @@ export async function readReleaseHistory() {
         return {
           release,
           requestSource: job?.requestSource ?? null,
+          backupSelection: (job?.backupSelection as BackupSelection | undefined) ?? null,
           reasonCode: job?.reasonCode ?? null,
           status: string(value.status) ?? "unknown",
           started: string(value.started),
