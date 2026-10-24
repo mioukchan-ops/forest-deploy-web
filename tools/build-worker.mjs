@@ -200,6 +200,7 @@ export async function processNext() {
           const { buildRuntime } = await import(pathToFileURL(buildModule).href);
           result = buildRuntime({ root: source, destination: output,
             publicEnv: buildPublicEnvironment(job.target, project, developmentEnv),
+            dependencySource: job.projectId === "forest-deploy-web" ? "D:/ForestFiles/ForestDeploy/source" : undefined,
             log: path.join(work, "build.log"), verify: true });
         }
         if (job.target === "prod" && project.targets.prod.activate === true) {
