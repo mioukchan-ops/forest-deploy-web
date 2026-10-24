@@ -1,38 +1,35 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Database, RefreshCw, Server } from "lucide-react";
-import { Button } from "@/shared/components/ui/button";
+import { ArrowUpRight, Database, Server } from "lucide-react";
 import { query } from "@/lib/query-repository";
 import { serviceGroups, type ServiceSummary } from "@/lib/service-overview";
 
-export function DashboardServices({ refreshKey }: { refreshKey: number }) {
+export function DashboardServices({ refreshKey, onLoadingChange }: { refreshKey: number; onLoadingChange: (loading: boolean) => void }) {
   const [data, setData] = useState<{ checkedAt: string; groups: ServiceSummary[] } | null>(null);
   const [error, setError] = useState(false);
-  const [manualRefresh, setManualRefresh] = useState(0);
-  const [refreshing, setRefreshing] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined, inFlight = false;
-    let force = refreshKey > 0 || manualRefresh > 0;
+    let force = refreshKey > 0;
     const poll = async () => {
       if (controller.signal.aborted || inFlight || document.hidden) return;
-      if (!navigator.onLine) { setError(true); setRefreshing(false); return; }
+      if (!navigator.onLine) { setError(true); onLoadingChange(false); return; }
       inFlight = true;
-      setRefreshing(true);
+      onLoadingChange(true);
       try {
         const result = await query<NonNullable<typeof data>>(`/api/service-overview${force ? "?refresh=1" : ""}`, { fresh: true, signal: controller.signal });
         force = false;
         if (!controller.signal.aborted) { setData(result); setError(false); }
       } catch { if (!controller.signal.aborted) setError(true); }
-      finally { inFlight = false; if (!controller.signal.aborted) { setRefreshing(false); if (!document.hidden) timer = setTimeout(poll, 15000); } }
+      finally { inFlight = false; if (!controller.signal.aborted) { onLoadingChange(false); if (!document.hidden) timer = setTimeout(poll, 15000); } }
     };
     const resume = () => { if (timer) clearTimeout(timer); void poll(); };
     void poll(); document.addEventListener("visibilitychange", resume); window.addEventListener("online", resume);
     return () => { controller.abort(); if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
-  }, [refreshKey, manualRefresh]);
+  }, [refreshKey, onLoadingChange]);
   return <section className="deploy-dashboard__services" aria-label="개발·운영 서버 및 DB 상태">
-    <div className="deploy-dashboard__service-toolbar"><p role="status">{error ? "상태 확인에 실패했습니다. 다시 확인해 주세요." : data ? `최근 확인 ${new Date(data.checkedAt).toLocaleTimeString("ko-KR")}` : "서버·DB 상태를 확인합니다."}</p><Button icon={RefreshCw} disabled={refreshing} aria-label="서버·DB 상태 새로고침" onClick={() => { setRefreshing(true); setManualRefresh(value => value + 1); }}>{refreshing ? "확인 중…" : "새로고침"}</Button></div>
+    <p className="deploy-dashboard__service-checked" role="status">{error ? "상태 확인에 실패했습니다. 다시 확인해 주세요." : data ? `최근 확인 ${new Date(data.checkedAt).toLocaleTimeString("ko-KR")}` : "서버·DB 상태를 확인합니다."}</p>
     {serviceGroups.map(group => {
       const row = data?.groups.find(item => item.resource === group.resource && item.target === group.target);
       const title = `${group.target === "dev" ? "개발" : "운영"} ${group.resource === "server" ? "서버" : "DB"}`;

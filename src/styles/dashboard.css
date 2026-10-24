@@ -32,9 +32,7 @@
 .deploy-dashboard__batch dl > div {border-top: 1px solid var(--color-border);padding-top: 12px}
 .deploy-dashboard__error {color: var(--feedback-warning-text);overflow-wrap: anywhere}
 .deploy-dashboard__services {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
-.deploy-dashboard__service-toolbar {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.deploy-dashboard__service-toolbar p {margin:0}
-.deploy-dashboard__service-toolbar .button {margin-left:auto}
+.deploy-dashboard__service-checked {grid-column:1/-1;margin:0}
 .deploy-dashboard__service {min-width:0;display:flex;flex-direction:column;gap:16px}
 .deploy-dashboard__service h2 {margin:0;font-size:var(--text-body);line-height:1.5}
 .deploy-dashboard__service dl {margin:0}
