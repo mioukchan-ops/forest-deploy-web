@@ -162,3 +162,9 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - 화면 증거: `C:/ForestDeploy/staging/backup-three-columns/results.json`, `manual-backups/transfer-project-cards-aligned/results.json`, `empty-values-ui/results.json`, `manual-backup-ui/results.json`. 이관 UI는 모의 요청으로 대상 프로젝트/백업 선택을 검증했으며 실제 DB 이관은 실행하지 않았다.
 - 회귀 검사 원시 로그: `C:/ForestDeploy/staging/manual-backups/unified-final-tests.log` (146/146 PASS), `unified-final-typecheck.log`, `unified-final-lint.log` (각 exit 0).
 - 이전 통합 빌드의 PowerShell 문법 검사 자식 프로세스 5초 제한이 부하 상황에서 초과했다. `test/database-control.test.mjs`의 해당 검사 제한만 15초로 조정하고 동일 검증을 통과했다. 제품 실행 로직이나 검증 조건은 바꾸지 않았다. 운영 반영 결과는 별도 최종 증거에 기록한다.
+
+## 2026-10-24 프로젝트별 배포 카드
+
+- `src/app/deploy/page.tsx`와 `src/styles/deploy.css`: 단일 프로젝트 선택 영역을 공통 `erp-card dong-query-card` 프로젝트 카드 목록으로 바꿨다. 헤더는 Server 아이콘과 프로젝트명, 본문은 공통 `deploy-key-values`, 푸터는 공통 selection-switch를 우측 한 줄(좁으면 자연 줄바꿈)로 놓고 그 아래 운영·개발 배포 버튼을 우측 정렬한다. 카드 목록은 PC 3열, 태블릿 2열, 휴대폰 1열이다.
+- 배포 버튼은 기존 Git 변경 파일 선택·커밋·plan·요청 흐름을 공통 `Modal`에서 연다. 선택하지 않은 변경 파일은 배포에서 제외하며 기존 HEAD를 배포할 수 있다. 선택한 파일이 커밋 대기 중이면 요청 버튼을 잠근다. 개발 배포에는 DB 백업을 적용하지 않는다. 딥링크와 실패 재요청은 해당 프로젝트의 검토창을 연다.
+- 프로젝트 목록은 기존 `/api/projects`를 한 번 조회하고 Git은 카드 선택 시 조회한다. 활성 요청 중 카드 중복 조작을 막으며 plan 결과를 프로젝트·환경·버전 키와 대조한다. 요청 접수 성공 뒤 상태 조회가 실패해도 재접수하지 않고 지연 안내를 보인다.
