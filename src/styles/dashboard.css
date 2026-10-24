@@ -1,11 +1,10 @@
 .deploy-dashboard {width:100%;min-width:0;color:var(--color-text);container:deploy-dashboard / inline-size}
-.deploy-dashboard__panel-heading {display: flex;justify-content: space-between;align-items: flex-start;gap: 16px}
 .deploy-dashboard__summary {display: grid;grid-template-columns: repeat(3, minmax(0, 1fr));gap: 16px;margin-bottom: 24px}
 .deploy-dashboard__stat span {color: var(--color-text-muted);font-size: .875rem}
 .deploy-dashboard__stat strong {font-size: var(--text-title)}
 .deploy-dashboard__grid {display: grid;grid-template-columns: minmax(0, 1fr);gap: 24px}
 .deploy-dashboard__panel {min-width: 0}
-.deploy-dashboard__panel-heading {align-items: center;margin-bottom: 20px}
+.deploy-dashboard__panel > .deploy-dashboard__panel-heading {display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:calc(var(--field-control-height) + 29px);margin-bottom:20px}
 .deploy-dashboard__panel-heading h2 {margin: 0;font-size: var(--text-section)}
 .deploy-dashboard__project-actions {display:flex;align-items:center;justify-content:flex-end;gap:10px}
 .deploy-dashboard__project-actions .dialog-scroll-cue {margin:0}
@@ -26,7 +25,6 @@
 .deploy-dashboard__badge--warning, .deploy-dashboard__batch-state--warning {color: var(--feedback-warning-text);background: var(--feedback-warning-background)}
 .deploy-dashboard__batch-state {display: inline-block;margin: 0 0 16px;padding: 8px 12px;border-radius: 999px;background: var(--color-accent-soft);color: var(--color-accent);font-weight: 700}
 .deploy-dashboard__batch-reason {margin: 0 0 18px;padding: 12px 14px;border-left: 4px solid var(--feedback-warning-text);border-radius: var(--radius-field);background: var(--feedback-warning-background);color: var(--feedback-warning-text);line-height: 1.5;overflow-wrap: anywhere}
-.deploy-dashboard__batch code {font: inherit;font-weight: 700;overflow-wrap: anywhere}
 .deploy-dashboard__batch dl {margin: 0}
 .workspace-content .deploy-dashboard__batch dd {font-variant-numeric:tabular-nums}
 .deploy-dashboard__batch dl > div {border-top: 1px solid var(--color-border);padding-top: 12px}
@@ -40,5 +38,5 @@
 .deploy-dashboard__service footer {display:flex;justify-content:flex-end;margin-top:auto;padding-top:12px;border-top:1px solid var(--color-border)}
 @container deploy-dashboard (min-width:44rem) { .deploy-dashboard__services {grid-template-columns:repeat(4,minmax(0,1fr))} }
 @media (max-width:560px) { .deploy-dashboard__services {grid-template-columns:1fr} }
-@container deploy-dashboard (min-width: 44rem) { .deploy-dashboard__grid {grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);align-items:start} }
+@container deploy-dashboard (min-width: 44rem) { .deploy-dashboard__grid {grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);align-items:stretch} }
 @media (max-width: 560px) { .deploy-dashboard__summary {grid-template-columns: 1fr} }

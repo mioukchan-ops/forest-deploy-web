@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { BatchStatus } from "@/lib/batch-status";
+import { batchLabel } from "@/constants/batch-labels";
 import { query } from "@/lib/query-repository";
 import { ProjectDevelopmentStatus } from "@/components/project-development-status";
 import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
@@ -90,7 +91,10 @@ export default function DashboardPage() {
   const batchStateLabel = { running: "실행 중", stopped: "중지", error: "중지", stale: "최근 활동 없음", unknown: "상태 확인 필요" }[batchState];
   const batchNeedsCheck = batchState !== "running";
   const lastWork = batch?.lastWork;
-  const lastWorkLabel = [lastWork?.subject ?? batch?.subject, lastWork?.year ?? batch?.year, lastWork?.stage ?? lastWork?.phase ?? batch?.stage ?? batch?.phase].filter((value) => value !== null && value !== undefined && value !== "").join(" · ");
+  const lastSubject = lastWork?.subject ?? batch?.subject;
+  const lastYear = lastWork?.year ?? batch?.year;
+  const lastStage = lastWork?.stage ?? lastWork?.phase ?? batch?.stage ?? batch?.phase;
+  const lastWorkLabel = [lastSubject && batchLabel(lastSubject), lastYear && `${lastYear}년`, lastStage && batchLabel(lastStage)].filter(Boolean).join(" · ");
   const batchReason = batch?.reasonKo || (batch?.failureCode === "PDF_QUESTION_BOUNDARY_AMBIGUOUS" ? "PDF의 문제 경계를 확인해야 합니다. 오류를 해결한 뒤 별도 절차로 다시 실행하세요." : null);
 
   return (
@@ -113,8 +117,8 @@ export default function DashboardPage() {
 
       <DashboardServices refreshKey={serviceRefresh} onLoadingChange={setServicesLoading} />
       <div className="dong-card-grid deploy-dashboard__grid">
-        <section className="deploy-dashboard__panel" aria-labelledby="dashboard-projects">
-          <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트 관리</h2><div className="deploy-dashboard__project-actions"><Link href="/projects" prefetch={false} className="button secondary"><FolderKanban size={16} aria-hidden="true" /><span>전체 보기</span></Link><DialogScrollCue label="프로젝트 목록을 위아래로 스크롤하세요" targetRef={projectListRef} /></div></div>
+        <section className="erp-card dong-query-card deploy-dashboard__panel" aria-labelledby="dashboard-projects">
+          <header className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트 관리</h2><div className="deploy-dashboard__project-actions"><Link href="/projects" prefetch={false} className="button secondary"><FolderKanban size={16} aria-hidden="true" /><span>전체 보기</span></Link><DialogScrollCue label="프로젝트 목록을 위아래로 스크롤하세요" targetRef={projectListRef} /></div></header>
           <div ref={projectListRef} className="scroll-card-list" role="region" aria-label="전체 프로젝트 목록" tabIndex={0}>
           {jobsError && <p role="alert" className="deploy-dashboard__error">{jobsError}</p>}
           {projectsError ? <p role="alert" className="deploy-dashboard__error">{projectsError}</p> : loading && !projects.length ? <p>불러오는 중…</p> : projects.length ? (
@@ -140,7 +144,7 @@ export default function DashboardPage() {
         </section>
 
         <section className="erp-card dong-query-card deploy-dashboard__panel" aria-labelledby="dashboard-batch">
-          <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-batch">문제 생성 배치</h2></div>
+          <header className="deploy-dashboard__panel-heading"><h2 id="dashboard-batch">문제 생성 배치</h2></header>
           {batchError ? <p role="alert" className="deploy-dashboard__error">{batchError}</p> : loading && !batch ? <p>상태를 확인하는 중…</p> : batch?.available === false ? <p>현재 배치 상태를 확인할 수 없습니다.</p> : batch ? (
             <div className="deploy-dashboard__batch">
               <p className={batchNeedsCheck ? "deploy-dashboard__batch-state deploy-dashboard__batch-state--warning" : "deploy-dashboard__batch-state"}>{batchStateLabel}</p>
@@ -148,10 +152,10 @@ export default function DashboardPage() {
               <dl className="deploy-key-values">
                 {lastWorkLabel && <div><dt>마지막 작업</dt><dd>{lastWorkLabel}</dd></div>}
                 {(batchState === "error" || batchState === "stopped") && <div><dt>중단 시각</dt><dd>{time(batch.stoppedAt ?? undefined)}</dd></div>}
-                {batch.failureCode && <div><dt>원시 오류 코드</dt><dd><code>{batch.failureCode}</code></dd></div>}
-                <div><dt>현재 작업</dt><dd>{[batch.subject, batch.year, batch.ordinal].filter(Boolean).join(" · ") || "확인되지 않음"}</dd></div>
-                <div><dt>진행 단계</dt><dd>{label(batch.stage || batch.phase)}</dd></div>
-                <div><dt>분석 상태</dt><dd>{label(batch.analysisStatus)}</dd></div>
+                {batch.failureCode && <div><dt>오류 내용</dt><dd title={batch.failureCode}>{batchLabel(batch.failureCode)}</dd></div>}
+                <div><dt>현재 작업</dt><dd title={batch.subject ?? undefined}>{[batch.subject && batchLabel(batch.subject), batch.year && `${batch.year}년`, batch.ordinal && `${batch.ordinal}번`].filter(Boolean).join(" · ") || "확인되지 않음"}</dd></div>
+                <div><dt>진행 단계</dt><dd title={batch.stage || batch.phase || undefined}>{batchLabel(batch.stage || batch.phase)}</dd></div>
+                <div><dt>분석 상태</dt><dd title={batch.analysisStatus ?? undefined}>{batchLabel(batch.analysisStatus)}</dd></div>
                 <div><dt>마지막 활동</dt><dd>{time(batch.lastActivityAt)}</dd></div>
                 <div><dt>생성한 문제</dt><dd>{typeof batch.insertedQuestions === "number" ? `${batch.insertedQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>
                 <div><dt>보류한 문제</dt><dd>{typeof batch.deferredQuestions === "number" ? `${batch.deferredQuestions.toLocaleString("ko-KR")}개` : "확인되지 않음"}</dd></div>

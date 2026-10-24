@@ -220,3 +220,9 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/styles/deploy.css`: 배포 카드의 기존 백업 선택 스위치만 문구 → 스위치 순서로 표시한다. 소스 백업·DB 백업 문구, 선택값, 기능, 다른 화면의 공통 스위치는 유지한다.
 - 타입/변경 컴포넌트 린트 exit 0. 소스 브라우저에서 새로고침/실패·재시도, 5개 화면 크기의 카드 같은 행 상단·높이 정렬, 확인 시각 없음, 가로 넘침 없음 PASS. 배포 카드 4개 화면 크기의 문구/스위치 좌우 순서·수직 중심, 선택 독립성, DB 없음 비활성, 운영/개발 요청 값 및 재요청 회귀 검사 PASS.
 - Browser plugin이 없어 설치된 Playwright/Chrome으로 확인했다. 합성 로그인/데이터 및 브라우저 화면 크기 검사이며 실제 업무 실행은 0건이다. 원시 결과: `C:/ForestDeploy/staging/dashboard-alignment`.
+## 2026-10-25 프로젝트 관리 카드 헤더·배치 한글 표시
+
+- `src/app/page.tsx`, `src/styles/dashboard.css`: 프로젝트 관리도 기존 erp-card/dong-query-card 표면을 사용하고 전체 보기·기존 스크롤 안내를 header에 배치했다. 두 패널 헤더는 같은 입력 높이 토큰과 패딩으로 최소 높이를 공유하고, PC 같은 행의 카드 전체 높이도 일치시킨다. 내부 스크롤·추가 목록 표시·전체 보기 이동은 유지한다.
+- `src/constants/batch-labels.ts`: 화면용 배치 문구를 한곳에서 관리한다. 실제 운영값 LIFE_SCIENCE, SUBJECT_ANALYSIS_PDF_STARTED, PDF_QUESTION_BOUNDARY_AMBIGUOUS 등 과목·단계·분석·오류를 한글로 표시하고 연도/문항에 년/번을 붙인다. 알 수 없는 영문 코드는 성공으로 오해하지 않도록 상태 확인 필요로 표시한다. 원본 API·작업자 코드는 변경하지 않으며 상세 원본은 해당 값의 title에 보존한다.
+- `test/batch-labels.test.mjs`: 실제 운영 코드, 누락값, 새 코드, 기존 한글, 대소문자 처리를 검사한다. 기존 batch-status 검사와 합계 5개 PASS. 타입 검사는 검사용 Next 서버 시작과 동시에 실행되어 생성 중인 타입 파일 누락으로 한 차례 실패했으며 서버 준비 후 재검사 exit 0. 변경 파일 린트 exit 0.
+- 소스 브라우저: 1440×900, 820×1180, 1180×820, 390×844, 844×390, 320×800에서 헤더 안의 버튼·스크롤 안내, PC 같은 행 헤더·카드 높이 오차 1px 이내, 한글 상태·오류, 문서 가로 넘침 없음 PASS. 실제 휠 내부 스크롤, 전체 보기 이동, 빈 목록 스크롤 안내 숨김, 기존 새로고침/오류·재시도 동작 PASS. 합성 로그인/자료, 업무 쓰기 0건. 증거: `C:/ForestDeploy/staging/dashboard-panels`.
