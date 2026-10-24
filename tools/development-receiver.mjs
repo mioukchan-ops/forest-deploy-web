@@ -61,6 +61,13 @@ export function publicEnvironment(id, selected) {
   for (const name of publicNames) if (typeof selected[name] === 'string' && selected[name]) {
     result[name] = selected[name];
   }
+  if (id === 'dongMng-web') {
+    demand(typeof selected.SUPABASE_URL === 'string' && selected.SUPABASE_URL &&
+      typeof selected.SUPABASE_ANON_KEY === 'string' && selected.SUPABASE_ANON_KEY &&
+      !selected.SUPABASE_ANON_KEY.startsWith('sb_secret_'), 'DEV_PROFILE_REQUIRED');
+    result.NEXT_PUBLIC_SUPABASE_URL = selected.SUPABASE_URL;
+    result.NEXT_PUBLIC_SUPABASE_ANON_KEY = selected.SUPABASE_ANON_KEY;
+  }
   if (id === 'vastForest' || id === 'vastForest-erp') result.APP_ORIGIN = `http://127.0.0.1:${spec.port}`;
   if (spec.profile === 'edu_ai') {
     for (const [name, port] of Object.entries({ ADMIN_APP_URL: 4730, STUDENT_APP_URL: 4731, ACADEMY_APP_URL: 4732, PARENT_APP_URL: 4733 }))

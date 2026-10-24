@@ -25,6 +25,18 @@ test('public environment uses the development loopback DB and scoped app origin'
   assert.throws(() => publicEnvironment('vastForest-erp', { ...selected, FOREST_ENVIRONMENT: 'local-production' }), /DEV_PROFILE_REQUIRED/);
 });
 
+test('dongMng legacy profile maps only the public URL and anon key required by its Next web', () => {
+  const selected = { FOREST_ENVIRONMENT: 'development', SUPABASE_URL: 'http://127.0.0.1:58200',
+    SUPABASE_ANON_KEY: 'public-anon-fixture', SUPABASE_SERVICE_ROLE_KEY: 'private-fixture' };
+  const result = publicEnvironment('dongMng-web', selected);
+  assert.equal(result.publicEnv.NEXT_PUBLIC_SUPABASE_URL, selected.SUPABASE_URL);
+  assert.equal(result.publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, selected.SUPABASE_ANON_KEY);
+  assert.equal(result.publicEnv.SUPABASE_SERVICE_ROLE_KEY, undefined);
+  assert.equal(result.digest, digestPublicEnv(result.publicEnv));
+  assert.throws(() => publicEnvironment('dongMng-web', { ...selected, SUPABASE_ANON_KEY: undefined }), /DEV_PROFILE_REQUIRED/);
+  assert.throws(() => publicEnvironment('dongMng-web', { ...selected, SUPABASE_ANON_KEY: 'sb_secret_private' }), /DEV_PROFILE_REQUIRED/);
+});
+
 test('manifest and archive reject mismatched identity, paths, links, and dotenv files', () => {
   const id = 'vastForest-erp';
   const release = 'e45fd213-74ac-4b4d-91fd-63b9ecf26b4e';
