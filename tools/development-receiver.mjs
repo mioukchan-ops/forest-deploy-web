@@ -246,6 +246,39 @@ export async function backupCurrentRelease(id, prior, jobId, { sourceRoot = root
     throw error;
   }
 }
+export async function manualSourceBackup(id, jobId, { sourceRoot = root, storeRoot = backupRoot, acquire } = {}) {
+  const spec = project(id);
+  demand(idPattern.test(jobId), 'DEV_BACKUP_JOB_INVALID');
+  const lock = await (acquire ?? (() => developmentLock(spec.profile)))();
+  try {
+    const file = own(path.join(sourceRoot, 'current', id + '.json'), sourceRoot);
+    demand(fs.existsSync(file), 'DEV_CURRENT_RELEASE_MISSING');
+    const prior = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const result = await backupCurrentRelease(id, prior, jobId, { sourceRoot, storeRoot });
+    await listSourceBackups({ prune: true, storeRoot });
+    return { status: 'ok', projectId: id, release: result.release, sha256: result.sha256, bytes: result.bytes };
+  } finally { lock.release(); }
+}
+async function developmentLock(profile) {
+  demand(os.hostname().toUpperCase() === 'DESKTOP-67ORG8L', 'DEV_HOST_REQUIRED');
+  const { acquireWorkLock } = await import('file:///D:/ForestDeploy/environments/resource-admission.mjs');
+  return acquireWorkLock({ environment: 'development', project: profile, mode: 'restore' });
+}
+export function sourceBackupAvailability({ sourceRoot = root } = {}) {
+  return { status: 'ok', availability: Object.keys(projects).map(projectId => {
+    try {
+      const file = own(path.join(sourceRoot, 'current', projectId + '.json'), sourceRoot);
+      if (!fs.existsSync(file)) return { projectId, available: false, reason: 'DEV_CURRENT_RELEASE_MISSING' };
+      const prior = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const directory = own(path.join(sourceRoot, 'releases', projectId, prior.release), sourceRoot);
+      demand(prior.projectId === projectId && idPattern.test(prior.release) &&
+        /^[A-Za-z0-9_-]{1,128}$/.test(prior.buildId) && fs.existsSync(path.join(directory, 'server.js')) &&
+        fs.readFileSync(path.join(directory, '.next', 'BUILD_ID'), 'utf8').trim() === prior.buildId,
+      'DEV_CURRENT_RELEASE_INVALID');
+      return { projectId, available: true };
+    } catch { return { projectId, available: false, reason: 'DEV_CURRENT_RELEASE_INVALID' }; }
+  }) };
+}
 async function activate(id, release) {
   const spec = project(id);
   demand(os.hostname().toUpperCase() === 'DESKTOP-67ORG8L', 'DEV_HOST_REQUIRED');
@@ -334,7 +367,12 @@ export async function main(args = process.argv.slice(2)) {
     console.log(JSON.stringify(await listSourceBackups()));
     return;
   }
-  demand(args.length === (action === 'activate' ? 3 : 2), 'DEV_ARGUMENTS_INVALID');
+  if (action === 'source-backup-availability' && args.length === 1) {
+    demand(os.hostname().toUpperCase() === 'DESKTOP-67ORG8L', 'DEV_HOST_REQUIRED');
+    console.log(JSON.stringify(sourceBackupAvailability()));
+    return;
+  }
+  demand(args.length === (['activate', 'source-backup'].includes(action) ? 3 : 2), 'DEV_ARGUMENTS_INVALID');
   demand(os.hostname().toUpperCase() === 'DESKTOP-67ORG8L', 'DEV_HOST_REQUIRED');
   project(id);
   if (action === 'public-env') {
@@ -343,7 +381,11 @@ export async function main(args = process.argv.slice(2)) {
     const result = publicEnvironment(id, selected);
     console.log(JSON.stringify(result));
   } else if (action === 'activate') {
-    console.log(JSON.stringify(await activate(id, release)));
+    const lock = await developmentLock(project(id).profile);
+    try { console.log(JSON.stringify(await activate(id, release))); }
+    finally { lock.release(); }
+  } else if (action === 'source-backup') {
+    console.log(JSON.stringify(await manualSourceBackup(id, release)));
   } else if (action === 'serve') {
     await serve(id);
   } else throw Error('DEV_ACTION_INVALID');

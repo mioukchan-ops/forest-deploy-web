@@ -58,12 +58,12 @@ function reasonText(reason?: string) {
   return messages[reason] ?? (/^[A-Z0-9_]+$/.test(reason) ? `작업을 완료하지 못했습니다. 오류 코드: ${reason}` : reason);
 }
 
-export function ServiceManagement({ resource }: { resource: "database" | "server" }) {
+export function ServiceManagement({ resource, initialTarget = "dev" }: { resource: "database" | "server"; initialTarget?: Target }) {
   const noun = resource === "database" ? "DB" : "서버";
   const apiBase = resource === "database" ? "/api/databases" : "/api/servers";
   const Icon = resource === "database" ? Database : Server;
   const { confirm } = useInteraction();
-  const [target, setTarget] = useState<Target>("dev");
+  const [target, setTarget] = useState<Target>(initialTarget);
   const [data, setData] = useState<ResponseData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -71,7 +71,7 @@ export function ServiceManagement({ resource }: { resource: "database" | "server
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(1);
   const [now, setNow] = useState(0);
-  const currentTarget = useRef<Target>("dev");
+  const currentTarget = useRef<Target>(initialTarget);
   const submitting = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -124,7 +124,7 @@ export function ServiceManagement({ resource }: { resource: "database" | "server
     finally { submitting.current = false; setBusy(false); }
   }
   return <div className="deploy-databases">
-    <header className="page-heading"><div><h1><span className="page-title-icon"><Icon size={22} aria-hidden="true" /></span><span>{noun} 관리</span></h1><p>환경별 {noun} 상태를 확인하고 시작·재시작·중지를 실행합니다.</p></div><Button icon={RefreshCw} disabled={loading || busy} onClick={() => { setLoading(true); void refresh(); }}>상태 새로고침</Button></header>
+    <header className="page-heading"><div><h1><span className="page-title-icon"><Icon size={22} aria-hidden="true" /></span><span>{noun} 관리</span></h1><p>환경별 {noun} 상태를 확인하고 시작·재시작·중지를 실행합니다.</p></div><Button icon={RefreshCw} disabled={loading || busy} onClick={() => { setLoading(true); void refresh(); }}>새로고침</Button></header>
     <div className="deploy-databases__toolbar"><h2>{environment} {noun} 목록</h2><EnvironmentSwitch value={target} onChange={selectTarget} noun={noun} icon={Icon} disabled={busy} /><DialogScrollCue label={`${noun} 목록을 위아래로 스크롤하세요`} targetRef={listRef} /></div>
     {target === "prod" && <p className="deploy-databases__production">운영 {noun} 관리 화면입니다. 중지·재시작은 연결된 운영 서비스에 영향을 줍니다.</p>}
     {error && <p role="alert" className="deploy-databases__error">{error} {data ? "마지막 조회 결과이며, 상태를 다시 확인할 때까지 실행할 수 없습니다." : ""}</p>}

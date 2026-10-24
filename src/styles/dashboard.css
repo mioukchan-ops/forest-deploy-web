@@ -38,5 +38,14 @@
 .workspace-content .deploy-dashboard__batch dd {text-align:right;font-variant-numeric:tabular-nums}
 .deploy-dashboard__batch dl > div {border-top: 1px solid var(--color-border);padding-top: 12px}
 .deploy-dashboard__error {color: var(--feedback-warning-text);overflow-wrap: anywhere}
+.deploy-dashboard__services {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.deploy-dashboard__service {min-width:0;display:flex;flex-direction:column;gap:16px}
+.deploy-dashboard__service h2 {margin:0;font-size:var(--text-body);line-height:1.5}
+.deploy-dashboard__service dl {margin:0}
+.workspace-content .deploy-dashboard__service dd {text-align:right;font-variant-numeric:tabular-nums}
+.deploy-dashboard__service-note {margin:0;color:var(--color-text-muted);font-size:var(--text-small)}
+.deploy-dashboard__service footer {display:flex;justify-content:flex-end;margin-top:auto;padding-top:12px;border-top:1px solid var(--color-border)}
+@container deploy-dashboard (min-width:44rem) { .deploy-dashboard__services {grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media (max-width:560px) { .deploy-dashboard__services {grid-template-columns:1fr} }
 @container deploy-dashboard (min-width: 44rem) { .deploy-dashboard__grid {grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);align-items:start} }
 @media (max-width: 560px) { .deploy-dashboard__summary {grid-template-columns: 1fr} }

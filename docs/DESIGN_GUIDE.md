@@ -133,3 +133,13 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/app/backups/page.tsx`, `src/styles/backups.css`: DB 백업 일정과 상태만 남기고 소스 백업 카드 및 불필요한 프로젝트명 검색 입력을 제거한다. 상태 조회 버튼은 유지한다.
 - `src/lib/file-backup-list.ts`, `src/app/api/files/route.ts`: 고정 등록 프로젝트와 인증된 읽기 전용 API만 사용한다. 실제 아카이브 경로를 화면에 노출하지 않는다. 개발 PC 연결 실패는 확인 불가로 표시한다.
 - 검증 기록과 한계는 `docs/FILE_BACKUP_MANAGEMENT_20261024.md`에 있다.
+
+## 2026-10-24 요청별 카드·수동 백업·서비스 상태
+
+- `src/app/deploy/page.tsx`, `src/styles/deploy.css`: 배포 요청 하나당 독립 Forest 카드로 구분한다. 헤더 프로젝트/환경, 본문 상태·진행률·시간, 하단 작업 버튼의 구조다. 새로고침은 페이지 헤더에 한 번 제공하고 프로젝트·환경·버전 선택을 유지한다.
+- `src/styles/database-transfer.css`: 기존 문구와 기능을 보존하고 안내·본문·선택 항목 간격 및 의미별 글자 토큰을 적용한다. 긴 한국어 안내와 모바일 가로 확인창을 검증한다.
+- `src/components/manual-backup-action.tsx`, `src/styles/manual-backup.css`, 파일 관리/DB 백업 페이지: 프로젝트 카드 푸터 우측의 버튼 문구는 **백업**이다. 같은 작업 상태 조회를 카드마다 중복하지 않으며, 진행률·소요 시간·요청 출처·실패 이유를 공통으로 표시한다. 개발 실행본이 없거나 조회에 실패하면 사유와 함께 실행을 막는다. 성공 후 목록을 다시 읽는다.
+- `src/components/dashboard-services.tsx`, `src/styles/dashboard.css`: 프로젝트 목록 바로 위에 개발 서버/운영 서버/개발 DB/운영 DB 네 카드를 배치한다. 실행·중지·처리 중·확인 필요 수를 오른쪽 정렬하고 푸터 바로 가기에 환경을 포함한다. PC 가용 폭 44rem부터 4열, 태블릿 2열, 작은 화면 1열이다.
+- `src/app/api/service-overview/route.ts`, `src/lib/service-overview.ts`: 관리자 인증 한 번으로 기존 상태 조회를 모아 반환한다. 동시 요청을 공유하고 실패·연결 불가는 중지/정상으로 계산하지 않는다. `servers/page.tsx`, `databases/page.tsx`는 URL의 target을 공통 관리 화면 초기값으로 전달한다.
+- `src/components/page-refresh-button.tsx`: 프로젝트/배포 기록/배포 대상 정보는 공통 새로고침을 사용해 URL 검색 조건과 입력을 유지한다. 클라이언트 조회 화면은 각 기존 조회 함수를 사용하며 헤더의 새로고침 버튼을 중복하지 않는다. 로그인에는 업무 데이터 새로고침을 추가하지 않는다.
+- 실제 브라우저 크기 에뮬레이션 증거: `C:/ForestDeploy/staging/manual-backups/deploy-transfer-cards/`, `dashboard-service-overview/`, `C:/ForestDeploy/staging/manual-backup-ui/`. 서비스 상태 네 그룹의 실제 읽기 API와 6개 화면 크기·밝은/어두운 모드, 바로 가기 네 환경, 새로고침 후 검색 조건 유지가 통과했다. 백업 UI 모의 요청과 실제 백업 검증은 구분한다.

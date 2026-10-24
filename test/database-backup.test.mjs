@@ -171,6 +171,15 @@ test('deployment trigger ties the backup to a release and same-second names do n
   await assert.rejects(backup(config, 'edu_ai', { trigger: 'deployment', releaseId: '../bad' }), /BACKUP_TRIGGER_INVALID/);
 });
 
+test('manual backup records the web or AI request source without changing scheduled backup validation', async (t) => {
+  const { config, statusRoot } = setup(t);
+  const result = await backup(config, 'edu_ai', { execute: fakeRun(), trigger: 'manual', requestSource: 'ai' });
+  assert.equal(result.state, 'success');
+  assert.equal(result.requestSource, 'ai');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(statusRoot, 'edu_ai.json'), 'utf8')).requestSource, 'ai');
+  await assert.rejects(backup(config, 'edu_ai', { trigger: 'scheduled', requestSource: 'web' }), /BACKUP_SOURCE_INVALID/);
+});
+
 test('global lock prevents different DB projects from dumping at once', async (t) => {
   const { config, backupRoot } = setup(t);
   fs.mkdirSync(path.join(backupRoot, 'vastForest', 'DB'), { recursive: true });

@@ -1,10 +1,11 @@
 "use client";
-import { FolderArchive, Server } from "lucide-react";
+import { FolderArchive, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EnvironmentSwitch } from "@/shared/components/environment-switch";
 import { RecordPagination } from "@/shared/components/record-pagination";
 import { Button } from "@/shared/components/ui/button";
 import { query } from "@/lib/query-repository";
+import { ManualBackupAction, useManualBackups } from "@/components/manual-backup-action";
 import "@/styles/files.css";
 
 type Archive = { backupId?: string; release: string; date: string; createdAt?: string; bytes: number; sha256: string };
@@ -20,6 +21,13 @@ const statusLabel: Record<Source["status"], string> = {
 const dateLabel = (value: string | null) => value && Number.isFinite(Date.parse(value))
   ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "기록 없음";
 const sizeLabel = (bytes: number | null) => bytes === null ? "기록 없음" : `${(bytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`;
+function devBackupReason(items: ReturnType<typeof useManualBackups>["unavailableTargets"], projectId: string) {
+  const reason = items.find(item => item.projectId === projectId)?.reason;
+  return reason === "DEV_CURRENT_RELEASE_MISSING" ? "기존 개발 배포본이 없어 백업할 파일이 없습니다." :
+    reason === "DEV_BACKUP_AVAILABILITY_UNKNOWN" ? "개발 PC의 배포본을 확인할 수 없습니다." :
+    reason === "DEV_CURRENT_RELEASE_INVALID" ? "개발 PC의 배포본 상태가 올바르지 않습니다." :
+    reason ? "개발 PC의 배포본을 확인할 수 없습니다." : undefined;
+}
 
 export default function FilesPage() {
   const [target, setTarget] = useState<"dev" | "prod">("prod");
@@ -27,6 +35,7 @@ export default function FilesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
+  const manual = useManualBackups(() => void refresh());
   useEffect(() => {
     let active = true;
     setLoading(true); setError(""); setListing(null); setPage(1);
@@ -42,11 +51,14 @@ export default function FilesPage() {
     catch (cause) { setError(cause instanceof Error ? cause.message : "소스 백업 목록을 읽지 못했습니다."); }
     finally { setLoading(false); }
   }
+  async function refreshAll() {
+    await Promise.allSettled([refresh(), manual.refreshJobs()]);
+  }
   const rows = listing?.backups ?? [];
   return <div className="deploy-files">
-    <header className="page-heading"><div><h1><span className="page-title-icon"><FolderArchive size={22} aria-hidden="true" /></span><span>파일 관리</span></h1><p>개발·운영 소스 백업 상태와 보관 기록을 확인합니다.</p></div></header>
-    <div className="deploy-files__controls"><EnvironmentSwitch value={target} onChange={setTarget} noun="소스 백업" icon={FolderArchive} />
-      <Button disabled={loading} onClick={() => void refresh()}>{loading ? "조회 중…" : "상태 조회"}</Button></div>
+    <header className="page-heading deploy-files__header"><div><h1><span className="page-title-icon"><FolderArchive size={22} aria-hidden="true" /></span><span>파일 관리</span></h1><p>개발·운영 소스 백업 상태와 보관 기록을 확인합니다.</p></div>
+      <Button icon={RefreshCw} disabled={loading} onClick={() => void refreshAll()}>{loading ? "새로고침 중…" : "새로고침"}</Button></header>
+    <div className="deploy-files__controls"><EnvironmentSwitch value={target} onChange={setTarget} noun="소스 백업" icon={FolderArchive} /></div>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
     {loading && !listing && <p role="status">백업 목록을 확인하는 중입니다.</p>}
     {listing?.availability === "unconfigured" && <p className="erp-card deploy-files__empty">개발 소스 백업 조회가 아직 연결되지 않았습니다.</p>}
@@ -66,6 +78,13 @@ export default function FilesPage() {
             {row.archives.length ? <ul>{row.archives.map((item, index) => <li key={item.backupId ?? `${item.date}-${item.release}-${index}`}><span>{item.createdAt ? dateLabel(item.createdAt) : `${item.date} · ${item.release}`}</span><span>{sizeLabel(item.bytes)}</span></li>)}</ul>
               : <p>보관된 백업 기록이 없습니다.</p>}
           </details>
+          <ManualBackupAction kind="source" target={target} projectId={row.projectId}
+            job={manual.jobs.find(job => job.kind === "source" && job.target === target && job.projectId === row.projectId)}
+            now={manual.now} busy={manual.busy} requesting={manual.requesting === `source:${target}:${row.projectId}`}
+            disabledReason={listing.availability !== "available" ? "백업 대상 상태를 확인할 수 없습니다." : !manual.available ? manual.pollError || "백업 실행 상태를 확인하는 중입니다." :
+              target === "dev" ? devBackupReason(manual.unavailableTargets, row.projectId) : undefined}
+            issue={manual.issues[`source:${target}:${row.projectId}`]}
+            onStart={() => void manual.request("source", target, row.projectId)} />
         </article>)}
       </section>
       {rows.length > 5 && <RecordPagination page={page} total={rows.length} pageSize={5} change={setPage} label="소스 백업" />}

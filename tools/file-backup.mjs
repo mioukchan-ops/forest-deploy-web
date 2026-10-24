@@ -206,33 +206,35 @@ export function pruneLocalBackups(projectId, now = new Date(), root = "C:/Forest
 }
 
 // The operating release adapter rechecks this receipt and the actual archive before Stage.
-export function backupOperatingFiles({ projectId, release, directory, registryHash }) {
+export function backupOperatingFiles({ projectId, release, directory, registryHash, backupId = release }) {
   const root = "C:/ForestServer";
   const registry = path.join(root, "config", "projects.json");
-  const archive = path.join("C:/ForestDeploy/backups", release, `${projectId}.tgz`);
+  if (!/^\d{8}-\d{6}$/.test(backupId)) throw Error("BACKUP_TARGET_INVALID");
+  const archive = path.join("C:/ForestDeploy/backups", backupId, `${projectId}.tgz`);
   try {
     const runtime = validateOperatingSource({ projectId, release, directory, root });
     const projects = JSON.parse(fs.readFileSync(registry, "utf8").replace(/^\uFEFF/, ""));
     if (sha256(registry) !== registryHash.toLowerCase() ||
       !projects.some((item) => item.id === projectId && item.directory === directory))
       throw Error("BACKUP_REGISTRY_CHANGED");
+    if (fs.existsSync(archive)) throw Error("BACKUP_ALREADY_EXISTS");
     const local = createLocalArchive(runtime, archive);
-    const operatingBackup = copyToOperatingBackup(archive, projectId, release, local.sha256);
+    const operatingBackup = copyToOperatingBackup(archive, projectId, backupId, local.sha256);
     if (sha256(registry) !== registryHash.toLowerCase()) throw Error("BACKUP_REGISTRY_CHANGED");
-    const receipt = createBackupReceipt({ projectId, release, directory, registryHash,
+    const receipt = createBackupReceipt({ projectId, release: backupId, directory, registryHash,
       archive, local, operatingBackup });
-    const receiptFile = path.join("C:/ForestDeploy/backups", release, `${projectId}.receipt.json`);
+    const receiptFile = path.join("C:/ForestDeploy/backups", backupId, `${projectId}.receipt.json`);
     fs.writeFileSync(receiptFile, JSON.stringify(receipt), { flag: "wx" });
     const retention = { backupVolume: pruneOperatingBackups(projectId), temporary: pruneLocalBackups(projectId) };
     writeBackupStatus({ projectId, status: "verified", lastBackupAt: receipt.createdAt,
-      release, archivePath: operatingBackup.path, sha256: local.sha256, bytes: local.bytes,
+      release: backupId, archivePath: operatingBackup.path, sha256: local.sha256, bytes: local.bytes,
       storageLocation: "operating-local", localVerified: true, backupHost: operatingBackup.host,
       retention });
     return receipt;
   } catch (error) {
     const reasonCode = /^[A-Z_]+$/.test(error.message) ? error.message : "BACKUP_FAILED";
     if (/^[A-Za-z0-9-]{1,64}$/.test(projectId)) writeBackupStatus({ projectId, status: "failed",
-      lastBackupAt: new Date().toISOString(), release, reasonCode });
+      lastBackupAt: new Date().toISOString(), release: backupId, reasonCode });
     throw Error(reasonCode);
   }
 }

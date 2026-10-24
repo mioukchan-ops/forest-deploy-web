@@ -1,11 +1,12 @@
 "use client";
-import { DatabaseBackup } from "lucide-react";
+import { DatabaseBackup, RefreshCw } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { SwitchField } from "@/shared/components/switch-field";
 import { useInteraction } from "@/shared/components/interaction-provider";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { clearQueries, query } from "@/lib/query-repository";
+import { ManualBackupAction, useManualBackups } from "@/components/manual-backup-action";
 import type { BackupSchedule as Schedule, ScheduleRecord, ScheduleRunSummary } from "@/lib/backup-schedule";
 import "@/styles/backups.css";
 
@@ -45,11 +46,15 @@ export default function BackupsPage() {
   const [scheduleSaving, setScheduleSaving] = useState(false);
   const [scheduleError, setScheduleError] = useState("");
   const [scheduleNotice, setScheduleNotice] = useState("");
-  useEffect(() => { let active = true; query<ScheduleResponse>("/api/backups/schedule", { fresh: true })
-    .then((data) => { if (active) { setSchedule(data.schedule); setSavedSchedule(data); } })
-    .catch((cause) => { if (active) setScheduleError(cause instanceof Error ? cause.message : "예약 일정을 읽지 못했습니다."); })
-    .finally(() => { if (active) setScheduleLoading(false); });
-    return () => { active = false; }; }, []);
+  const manual = useManualBackups(() => void refresh());
+  const refreshSchedule = useCallback(async () => {
+    setScheduleLoading(true); setScheduleError("");
+    try { const data = await query<ScheduleResponse>("/api/backups/schedule", { fresh: true });
+      setSchedule(data.schedule); setSavedSchedule(data); }
+    catch (cause) { setScheduleError(cause instanceof Error ? cause.message : "예약 일정을 읽지 못했습니다."); }
+    finally { setScheduleLoading(false); }
+  }, []);
+  useEffect(() => { void refreshSchedule(); }, [refreshSchedule]);
   async function saveSchedule() {
     if (!schedule || !savedSchedule || scheduleSaving || JSON.stringify(schedule) === JSON.stringify(savedSchedule.schedule)) return;
     if (!await confirm("정기 DB 백업 일정 저장", "운영 DB 전체에 적용할 공통 백업 일정을 저장할까요?")) return;
@@ -63,7 +68,7 @@ export default function BackupsPage() {
     finally { setScheduleSaving(false); }
   }
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -71,12 +76,19 @@ export default function BackupsPage() {
       setBackups(Array.isArray(data.backups) ? data.backups : []);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "백업 상태를 읽을 수 없습니다."); }
     finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  async function refreshAll() {
+    await Promise.allSettled([refresh(), refreshSchedule(), manual.refreshJobs()]);
   }
 
   const visibleBackups = backups.filter(backup => backup.hasDatabase);
 
   return <div className="deploy-backups">
-    <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>DB 백업</span></h1><p>운영 DB의 정기 일정과 프로젝트별 마지막 백업 기록을 확인합니다.</p></div></header>
+    <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>DB 백업</span></h1><p>운영 DB의 정기 일정과 프로젝트별 마지막 백업 기록을 확인합니다.</p></div>
+      <Button type="button" icon={RefreshCw} disabled={loading || scheduleLoading} onClick={() => void refreshAll()}>{loading || scheduleLoading ? "새로고침 중…" : "새로고침"}</Button></header>
     <section className="erp-card dong-query-card deploy-backups__schedule" aria-labelledby="backup-schedule-title">
       <h2 id="backup-schedule-title">정기 DB 백업 일정</h2>
       <p className="deploy-backups__hint">운영 DB 전체를 한 번에 하나씩 순서대로 백업하는 공통 일정입니다. 배포할 때 선택하는 백업 옵션과 별개입니다. 시간은 한국시간입니다.</p>
@@ -96,9 +108,6 @@ export default function BackupsPage() {
       {scheduleError && <p className="deploy-backups__error" role="alert">{scheduleError}</p>}
       {scheduleNotice && <p role="status">{scheduleNotice}</p>}
     </section>
-    <form className="deploy-backups__form" onSubmit={(event) => { event.preventDefault(); void refresh(); }}>
-      <Button type="submit" disabled={loading}>{loading ? "확인 중…" : "상태 조회"}</Button>
-    </form>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
     {backups.length > 0 && visibleBackups.length === 0 && <p className="erp-card deploy-backups__empty">DB 백업 대상이 없습니다.</p>}
     {visibleBackups.length > 0 && <section className="dong-card-grid deploy-backups__list" aria-label="프로젝트별 백업 상태">
@@ -113,6 +122,12 @@ export default function BackupsPage() {
           {backup.state === "failed" && <div><dt>실패 정보</dt><dd>{backup.failureCode ?? "코드 없음"} · {dateLabel(backup.lastFailureAt)}</dd></div>}
           {backup.retentionWarning && <div><dt>보관 정리</dt><dd>오래된 백업 확인 필요</dd></div>}
         </dl>
+        <ManualBackupAction kind="database" target="prod" projectId={backup.projectId}
+          job={manual.jobs.find(job => job.kind === "database" && job.target === "prod" && job.projectId === backup.projectId)}
+          now={manual.now} busy={manual.busy} requesting={manual.requesting === `database:prod:${backup.projectId}`}
+          disabledReason={backup.state === "unconfigured" ? "DB 백업 설정이 필요합니다." : backup.state === "unavailable" ? "운영 DB 상태를 확인할 수 없습니다." : !manual.available ? manual.pollError || "백업 실행 상태를 확인하는 중입니다." : undefined}
+          issue={manual.issues[`database:prod:${backup.projectId}`]}
+          onStart={() => void manual.request("database", "prod", backup.projectId)} />
       </article>)}
     </section>}
   </div>;

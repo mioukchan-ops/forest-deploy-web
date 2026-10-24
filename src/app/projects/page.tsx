@@ -1,4 +1,5 @@
-import { FolderKanban, RefreshCw, Server } from "lucide-react";
+import { FolderKanban, Server } from "lucide-react";
+import { PageRefreshButton } from "@/components/page-refresh-button";
 import Link from "next/link";
 import { discoverProjects } from "@/lib/projects";
 import { ProjectDevelopmentStatus } from "@/components/project-development-status";
@@ -11,7 +12,6 @@ export const dynamic = "force-dynamic";
 const LABEL = {
   title: "\uD504\uB85C\uC81D\uD2B8",
   description: "\uC5F0\uACB0\uB41C \uAC1C\uBC1C \uC18C\uC2A4 \uD3F4\uB354\uC758 \uBC30\uD3EC \uC900\uBE44 \uC0C1\uD0DC\uB97C \uD655\uC778\uD569\uB2C8\uB2E4.",
-  refresh: "\uC0C8\uB85C\uACE0\uCE68",
   summary: "\uD504\uB85C\uC81D\uD2B8 \uC694\uC57D",
   discovered: "\uBC1C\uACAC\uB41C \uD504\uB85C\uC81D\uD2B8",
   ready: "\uBC30\uD3EC \uC124\uC815\uB428",
@@ -35,7 +35,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   return <div className="deploy-projects">
     <header className="page-heading deploy-projects__header">
       <div><h1><span className="page-title-icon"><FolderKanban size={22} aria-hidden="true" /></span><span>{LABEL.title}</span></h1><p>{LABEL.description}</p></div>
-      <a className="button secondary deploy-projects__refresh" href="/projects"><RefreshCw size={16} aria-hidden="true" /><span>{LABEL.refresh}</span></a>
+      <PageRefreshButton />
     </header>
     <section className="dong-card-grid deploy-projects__summary" aria-label={LABEL.summary}>
       <div className="erp-card deploy-metric"><span>{LABEL.discovered}</span><strong data-align="right">{projects.length}</strong></div>

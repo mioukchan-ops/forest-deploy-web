@@ -4,7 +4,35 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { backupCurrentRelease, checkedArchive, digestPublicEnv, listSourceBackups, publicEnvironment, validateArchiveEntries, validateManifest } from '../tools/development-receiver.mjs';
+import { backupCurrentRelease, checkedArchive, digestPublicEnv, listSourceBackups, manualSourceBackup, publicEnvironment, sourceBackupAvailability, validateArchiveEntries, validateManifest } from '../tools/development-receiver.mjs';
+
+test('manual source backup requires current release and releases the development work lock', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-manual-dev-backup-'));
+  const sourceRoot = path.join(temp, 'deployed'), storeRoot = path.join(temp, 'backups');
+  const projectId = 'vastForest-erp', release = 'e45fd213-74ac-4b4d-91fd-63b9ecf26b4e';
+  let released = 0;
+  const acquire = () => ({ release() { released++; } });
+  try {
+    assert.equal(sourceBackupAvailability({ sourceRoot }).availability.find(row => row.projectId === projectId).reason,
+      'DEV_CURRENT_RELEASE_MISSING');
+    await assert.rejects(manualSourceBackup(projectId, '11111111-1111-4111-8111-111111111111',
+      { sourceRoot, storeRoot, acquire }), /DEV_CURRENT_RELEASE_MISSING/);
+    assert.equal(released, 1);
+    const directory = path.join(sourceRoot, 'releases', projectId, release);
+    fs.mkdirSync(path.join(directory, '.next'), { recursive: true });
+    fs.mkdirSync(path.join(sourceRoot, 'current'), { recursive: true });
+    fs.writeFileSync(path.join(directory, 'server.js'), 'fixture');
+    fs.writeFileSync(path.join(directory, '.next', 'BUILD_ID'), 'build-one');
+    fs.writeFileSync(path.join(sourceRoot, 'current', projectId + '.json'), JSON.stringify({ projectId, release, buildId: 'build-one' }));
+    assert.equal(sourceBackupAvailability({ sourceRoot }).availability.find(row => row.projectId === projectId).available, true);
+    const result = await manualSourceBackup(projectId, '22222222-2222-4222-8222-222222222222',
+      { sourceRoot, storeRoot, acquire });
+    assert.equal(result.status, 'ok');
+    assert.equal(result.release, release);
+    assert.equal(released, 2);
+    assert.equal((await listSourceBackups({ storeRoot })).backups.find(row => row.projectId === projectId).archives.length, 1);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
 
 test('public environment uses the development loopback DB and scoped app origin', () => {
   const selected = {

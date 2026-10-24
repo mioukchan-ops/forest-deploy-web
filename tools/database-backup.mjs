@@ -163,6 +163,7 @@ export async function backup(config, projectId, deps = {}) {
   if (!['data', 'full'].includes(scope)) throw Error('BACKUP_SCOPE_INVALID');
   const trigger = deps.trigger ?? 'scheduled';
   if (!['scheduled', 'deployment', 'manual'].includes(trigger) || (trigger === 'deployment' && (typeof deps.releaseId !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(deps.releaseId))) || (trigger !== 'deployment' && deps.releaseId !== undefined)) throw Error('BACKUP_TRIGGER_INVALID');
+  if (deps.requestSource !== undefined && (trigger !== 'manual' || !['web', 'ai'].includes(deps.requestSource))) throw Error('BACKUP_SOURCE_INVALID');
   const releaseId = deps.releaseId ?? null;
   const project = config.projects.find((item) => item.id === projectId);
   if (!project) throw Error('PROJECT_NOT_ALLOWED');
@@ -196,7 +197,8 @@ export async function backup(config, projectId, deps = {}) {
     lock = fs.openSync(lockFile, 'wx');
     const prior = previousStatus(statusFile, projectId);
     const startedAt = now().toISOString();
-    const base = { version: 1, projectId, trigger, releaseId, lastSuccessAt: prior.lastSuccessAt ?? null, sizeBytes: prior.sizeBytes ?? null, sha256: prior.sha256 ?? null };
+    const base = { version: 1, projectId, trigger, releaseId, requestSource: deps.requestSource ?? (trigger === 'scheduled' ? 'scheduler' : null),
+      lastSuccessAt: prior.lastSuccessAt ?? null, sizeBytes: prior.sizeBytes ?? null, sha256: prior.sha256 ?? null };
     writeStatus(statusFile, { ...base, state: 'running', startedAt, finishedAt: null, lastFailureAt: prior.lastFailureAt ?? null, failureCode: prior.failureCode ?? null });
     try {
       if (!fs.existsSync(directory) || !fs.statSync(directory).isDirectory() || fs.realpathSync(directory).toLowerCase() !== directory.toLowerCase()) throw Error('BACKUP_DIRECTORY_NOT_READY');
@@ -222,7 +224,9 @@ export async function backup(config, projectId, deps = {}) {
       fs.writeFileSync(manifestPath, `${JSON.stringify({ tool: 'forest-deploy-database-backup-v1', version: 1, projectId, day: release.day, archive: path.basename(archive), sizeBytes, sha256: digest, scope })}\n`, { flag: 'wx' });
       manifestOwned = true;
       const finishedAt = now().toISOString();
-      const status = { version: 1, projectId, trigger, releaseId, state: 'success', startedAt, finishedAt, lastSuccessAt: finishedAt, sizeBytes, sha256: digest, lastFailureAt: prior.lastFailureAt ?? null, failureCode: null, retentionWarning: null };
+      const status = { version: 1, projectId, trigger, releaseId, requestSource: base.requestSource,
+        state: 'success', startedAt, finishedAt, lastSuccessAt: finishedAt, sizeBytes, sha256: digest,
+        lastFailureAt: prior.lastFailureAt ?? null, failureCode: null, retentionWarning: null };
       writeStatus(statusFile, status);
       try { if (await retainSevenDays(directory, projectId, release.day)) status.retentionWarning = 'RETENTION_REVIEW_REQUIRED'; }
       catch { status.retentionWarning = 'RETENTION_REVIEW_REQUIRED'; }

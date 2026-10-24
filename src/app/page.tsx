@@ -10,6 +10,7 @@ import { ProjectDevelopmentStatus } from "@/components/project-development-statu
 import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
 import { RecordPagination } from "@/shared/components/record-pagination";
 import { CardJobProgress, type CardJob } from "@/components/card-job-progress";
+import { DashboardServices } from "@/components/dashboard-services";
 import "../styles/dashboard.css";
 
 type Project = { id: string; name?: string; stack?: string; configured?: boolean; status?: string };
@@ -37,6 +38,7 @@ export default function DashboardPage() {
   const [projectsError, setProjectsError] = useState("");
   const [batchError, setBatchError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [serviceRefresh, setServiceRefresh] = useState(0);
 
   const refresh = useCallback(async (fresh = false, signal?: AbortSignal) => {
     setLoading(true);
@@ -100,7 +102,7 @@ export default function DashboardPage() {
           <h1><span className="page-title-icon"><LayoutDashboard size={22} aria-hidden="true" /></span><span>대시보드</span></h1>
           <p>프로젝트 변경 상태를 확인하고 개발·운영 배포를 시작합니다.</p>
         </div>
-        <Button type="button" className="deploy-dashboard__refresh" onClick={() => void refresh(true)} disabled={loading}>
+        <Button type="button" className="deploy-dashboard__refresh" onClick={() => { setServiceRefresh(value => value + 1); void refresh(true); }} disabled={loading}>
           {loading ? "확인 중…" : "새로고침"}
         </Button>
       </header>
@@ -111,6 +113,7 @@ export default function DashboardPage() {
         <article className="erp-card deploy-metric deploy-dashboard__stat"><span>설정 필요</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : needsSetup}</strong></article>
       </section>
 
+      <DashboardServices refreshKey={serviceRefresh} />
       <div className="dong-card-grid deploy-dashboard__grid">
         <section className="deploy-dashboard__panel" aria-labelledby="dashboard-projects">
           <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트 관리</h2><div className="deploy-dashboard__project-actions"><Link href="/projects" prefetch={false} className="button secondary"><FolderKanban size={16} aria-hidden="true" /><span>전체 보기</span></Link><DialogScrollCue label="프로젝트 목록을 위아래로 스크롤하세요" targetRef={projectListRef} /></div></div>
