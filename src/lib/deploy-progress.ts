@@ -29,7 +29,7 @@ export function progressForJob(job: ProgressJob): { progressPercent: number; pro
 }
 
 export function estimatedDurationSeconds(job: ProgressJob, history: ProgressJob[]): number | null {
-  if (["deployed", "rolled_back", "failed", "blocked_configuration"].includes(job.status)) return null;
+  if (["built", "deployed", "rolled_back", "failed", "blocked_configuration"].includes(job.status)) return null;
   const created = Date.parse(job.createdAt ?? "");
   if (!Number.isFinite(created)) return null;
   const selection = JSON.stringify(job.backupSelection ?? null);

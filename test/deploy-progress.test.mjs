@@ -28,6 +28,7 @@ test("ETA uses the latest five matching successes, excluding failures and invali
     completed("old", 999, { startedAt: "2026-10-23T11:00:00Z", finishedAt: "2026-10-23T11:16:39Z" })];
   assert.equal(estimatedDurationSeconds(job, matching), 80);
   assert.equal(estimatedDurationSeconds({ ...job, status: "queued" }, matching), 80);
+  assert.equal(estimatedDurationSeconds({ ...job, status: "built" }, matching), null);
   assert.equal(estimatedDurationSeconds({ ...job, status: "waiting_memory" }, matching), 80);
   assert.equal(estimatedDurationSeconds(job, matching.slice(0, 2)), null);
   assert.equal(estimatedDurationSeconds(job, [completed("a", 40), completed("b", 60), completed("c", 80, { status: "failed" })]), null);

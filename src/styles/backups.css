@@ -17,4 +17,4 @@
 .deploy-backups__saved h3{font-size:var(--text-section);margin:0 0 14px}
 .deploy-backups__saved .deploy-key-values{margin:0}
 .deploy-backups__schedule-actions{display:flex;justify-content:flex-end;margin-top:20px}
-@media(max-width:37.5rem){.deploy-backups__schedule-fields{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow:visible}}
+@media(max-width:37.5rem), (any-pointer:coarse) and (max-height:30rem){.deploy-backups__schedule-fields{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow:visible}}
