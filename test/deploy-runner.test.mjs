@@ -100,6 +100,7 @@ test('backup choices must be explicit booleans and match the target/database cap
   for(const invalid of [undefined,null,{},true,{source:'false',database:false},{source:false,database:false,extra:true}])
     assert.equal(validateRunInput({projectId,target:'prod',revision,backupSelection:invalid},supported).code,'BACKUP_SELECTION_REQUIRED');
   assert.equal(validateRunInput({projectId:'sample',target:'prod',revision,backupSelection:{source:false,database:true}},projects).code,'DATABASE_BACKUP_NOT_AVAILABLE');
-  assert.equal(validateRunInput({projectId,target:'dev',revision,backupSelection:{source:true,database:false}},supported).code,'BACKUP_PRODUCTION_ONLY');
+  assert.equal(validateRunInput({projectId,target:'dev',revision,backupSelection:{source:true,database:false}},supported).backupSelection.source,true);
+  assert.equal(validateRunInput({projectId,target:'dev',revision,backupSelection:{source:false,database:true}},supported).code,'DATABASE_BACKUP_PRODUCTION_ONLY');
   assert.deepEqual(validateRunInput({projectId,target:'dev',revision,backupSelection},supported).backupSelection,backupSelection);
 });

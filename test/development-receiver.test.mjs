@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { checkedArchive, digestPublicEnv, publicEnvironment, validateArchiveEntries, validateManifest } from '../tools/development-receiver.mjs';
+import { backupCurrentRelease, checkedArchive, digestPublicEnv, listSourceBackups, publicEnvironment, validateArchiveEntries, validateManifest } from '../tools/development-receiver.mjs';
 
 test('public environment uses the development loopback DB and scoped app origin', () => {
   const selected = {
@@ -83,10 +83,13 @@ test('manifest and archive reject mismatched identity, paths, links, and dotenv 
   const id = 'vastForest-erp';
   const release = 'e45fd213-74ac-4b4d-91fd-63b9ecf26b4e';
   const digest = 'a'.repeat(64);
-  const base = { projectId: id, revision: 'b'.repeat(40), buildId: 'build-1', sha256: 'c'.repeat(64), publicEnvDigest: digest };
+  const base = { projectId: id, revision: 'b'.repeat(40), buildId: 'build-1', sha256: 'c'.repeat(64), publicEnvDigest: digest,
+    backupSelection: { source: true, database: false } };
   assert.equal(validateManifest(base, id, release, digest), base);
   assert.throws(() => validateManifest({ ...base, publicEnvDigest: 'd'.repeat(64) }, id, release, digest), /DEV_MANIFEST_INVALID/);
   assert.throws(() => validateManifest(base, id, '../bad', digest), /DEV_RELEASE_INVALID/);
+  assert.throws(() => validateManifest({ ...base, backupSelection: { source: true, database: true } }, id, release, digest), /DEV_MANIFEST_INVALID/);
+  assert.throws(() => validateManifest({ ...base, backupSelection: undefined }, id, release, digest), /DEV_MANIFEST_INVALID/);
   validateArchiveEntries(['server.js', '.next/BUILD_ID'], ['-rw-r--r-- server.js', '-rw-r--r-- .next/BUILD_ID']);
   assert.throws(() => validateArchiveEntries(['../escape'], ['-rw-r--r-- ../escape']), /DEV_ARCHIVE_PATH_REJECTED/);
   assert.throws(() => validateArchiveEntries(['.env.local'], ['-rw-r--r-- .env.local']), /DEV_ARCHIVE_PATH_REJECTED/);
@@ -95,6 +98,54 @@ test('manifest and archive reject mismatched identity, paths, links, and dotenv 
     assert.throws(() => validateArchiveEntries([name], ['-rw-r--r-- ' + name]), /DEV_ARCHIVE_PATH_REJECTED/, name);
   }
   validateArchiveEntries(['./', './server.js'], ['drwxr-xr-x ./', '-rw-r--r-- ./server.js']);
+});
+
+test('verified current runtime backup is listed and only expired verified copies are pruned', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-dev-source-backup-'));
+  const sourceRoot = path.join(temp, 'deployed'), storeRoot = path.join(temp, 'backup');
+  const projectId = 'vastForest-erp', release = 'e45fd213-74ac-4b4d-91fd-63b9ecf26b4e';
+  const prior = { projectId, release, buildId: 'prior-build' };
+  const runtime = path.join(sourceRoot, 'releases', projectId, release);
+  const old = new Date('2026-10-10T00:00:00Z'), recent = new Date('2026-10-24T00:00:00Z');
+  try {
+    fs.mkdirSync(path.join(runtime, '.next'), { recursive: true });
+    fs.writeFileSync(path.join(runtime, 'server.js'), 'fixture previous runtime');
+    fs.writeFileSync(path.join(runtime, '.next', 'BUILD_ID'), prior.buildId);
+    const first = await backupCurrentRelease(projectId, prior, '11111111-1111-4111-8111-111111111111', { sourceRoot, storeRoot, now: old });
+    assert.match(first.sha256, /^[a-f0-9]{64}$/);
+    const second = await backupCurrentRelease(projectId, prior, '22222222-2222-4222-8222-222222222222', { sourceRoot, storeRoot, now: recent });
+    await backupCurrentRelease(projectId, prior, '44444444-4444-4444-8444-444444444444', { sourceRoot, storeRoot, now: recent });
+    await backupCurrentRelease(projectId, prior, '33333333-3333-4333-8333-333333333333', { sourceRoot, storeRoot, now: old });
+    const altered = path.join(storeRoot, projectId, '소스', '2026-10-10', '090000-33333333-3333-4333-8333-333333333333', 'source.tgz');
+    fs.appendFileSync(altered, 'tampered');
+    assert.notEqual(first.sha256, undefined);
+    const list = await listSourceBackups({ storeRoot });
+    assert.equal(list.backups.find(item => item.projectId === projectId).archives.length, 3);
+    assert.equal(new Set(list.backups.find(item => item.projectId === projectId).archives.map(item => item.backupId)).size, 3);
+    assert.equal(list.backups.find(item => item.projectId === projectId).archives[0].release, release);
+    assert.ok(['22222222-2222-4222-8222-222222222222', '44444444-4444-4444-8444-444444444444'].includes(list.backups.find(item => item.projectId === projectId).archives[0].backupId));
+    assert.equal(list.backups.find(item => item.projectId === projectId).archives[0].sha256, second.sha256);
+    const after = await listSourceBackups({ storeRoot, now: recent, prune: true });
+    assert.equal(after.backups.find(item => item.projectId === projectId).archives.length, 2);
+    assert.equal(fs.existsSync(path.join(storeRoot, projectId, '소스', '2026-10-10', '090000-11111111-1111-4111-8111-111111111111')), false);
+    assert.equal(fs.existsSync(altered), true, 'unverified old copy must be preserved for review');
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+
+test('failed source backup leaves no archive and never creates a verified record', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-dev-source-backup-fail-'));
+  const sourceRoot = path.join(temp, 'deployed'), storeRoot = path.join(temp, 'backup');
+  const projectId = 'vastForest-erp', release = 'e45fd213-74ac-4b4d-91fd-63b9ecf26b4e';
+  const runtime = path.join(sourceRoot, 'releases', projectId, release);
+  try {
+    fs.mkdirSync(path.join(runtime, '.next'), { recursive: true });
+    fs.writeFileSync(path.join(runtime, 'server.js'), 'fixture');
+    fs.writeFileSync(path.join(runtime, '.next', 'BUILD_ID'), 'prior-build');
+    await assert.rejects(backupCurrentRelease(projectId, { projectId, release, buildId: 'prior-build' },
+      '44444444-4444-4444-8444-444444444444', { sourceRoot, storeRoot, now: new Date('2026-10-24T00:00:00Z'),
+        run: () => { throw Error('DEV_COMMAND_FAILED'); } }), /DEV_COMMAND_FAILED/);
+    assert.deepEqual((await listSourceBackups({ storeRoot })).backups.find(item => item.projectId === projectId).archives, []);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 });
 
 test('real tar archive accepts a standalone build and rejects dotenv', () => {

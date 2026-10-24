@@ -143,7 +143,7 @@ async function retainSevenDays(dbRoot, projectId, today) {
       let manifest;
       try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch { reviewRequired = true; continue; }
       const archiveName = file.name.replace('.manifest.json', '.dump');
-      if (manifest?.tool !== 'forest-deploy-database-backup-v1' || manifest.projectId !== projectId || manifest.day !== entry.name || manifest.archive !== archiveName || !/^[a-f0-9]{64}$/.test(manifest.sha256) || !Number.isSafeInteger(manifest.sizeBytes) || manifest.sizeBytes <= 0) { reviewRequired = true; continue; }
+      if (manifest?.tool !== 'forest-deploy-database-backup-v1' || manifest.projectId !== projectId || manifest.day !== entry.name || manifest.archive !== archiveName || !/^[a-f0-9]{64}$/.test(manifest.sha256) || !Number.isSafeInteger(manifest.sizeBytes) || manifest.sizeBytes <= 0 || ![undefined, 'data', 'full'].includes(manifest.scope)) { reviewRequired = true; continue; }
       const archive = path.join(dayDir, archiveName);
       try {
         if (!fs.statSync(archive).isFile() || fs.realpathSync(archive).toLowerCase() !== archive.toLowerCase() || fs.statSync(archive).size !== manifest.sizeBytes || await sha256(archive) !== manifest.sha256) { reviewRequired = true; continue; }
@@ -159,6 +159,8 @@ async function retainSevenDays(dbRoot, projectId, today) {
 export async function backup(config, projectId, deps = {}) {
   if (config?.scope !== 'production') throw Error('PRODUCTION_SCOPE_REQUIRED');
   if (!ID.test(projectId)) throw Error('PROJECT_INVALID');
+  const scope = deps.scope ?? 'full';
+  if (!['data', 'full'].includes(scope)) throw Error('BACKUP_SCOPE_INVALID');
   const trigger = deps.trigger ?? 'scheduled';
   if (!['scheduled', 'deployment', 'manual'].includes(trigger) || (trigger === 'deployment' && (typeof deps.releaseId !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(deps.releaseId))) || (trigger !== 'deployment' && deps.releaseId !== undefined)) throw Error('BACKUP_TRIGGER_INVALID');
   const releaseId = deps.releaseId ?? null;
@@ -208,16 +210,16 @@ export async function backup(config, projectId, deps = {}) {
       archiveOwned = true;
       if (config.adapter === 'wsl-docker') {
         (deps.verifyIdentity ?? verifyDockerIdentity)(config, project);
-        await (deps.dump ?? dumpDocker)(config, project, archive);
+        await (deps.dump ?? dumpDocker)(config, project, archive, { scope });
       } else {
-        await run(config.pgDump, ['--format=custom', '--no-password', `--dbname=service=${project.service}`, `--file=${archive}`], childEnv(config));
+        await run(config.pgDump, ['--format=custom', ...(scope === 'data' ? ['--data-only'] : []), '--no-password', `--dbname=service=${project.service}`, `--file=${archive}`], childEnv(config));
       }
       if (!fs.statSync(archive).isFile() || fs.statSync(archive).size === 0) throw Error('BACKUP_EMPTY');
       if (config.adapter === 'wsl-docker') await (deps.verifyArchive ?? verifyDockerArchive)(config, project, archive);
       else await run(config.pgRestore, ['--list', archive], childEnv(config));
       const sizeBytes = fs.statSync(archive).size;
       const digest = await sha256(archive);
-      fs.writeFileSync(manifestPath, `${JSON.stringify({ tool: 'forest-deploy-database-backup-v1', version: 1, projectId, day: release.day, archive: path.basename(archive), sizeBytes, sha256: digest })}\n`, { flag: 'wx' });
+      fs.writeFileSync(manifestPath, `${JSON.stringify({ tool: 'forest-deploy-database-backup-v1', version: 1, projectId, day: release.day, archive: path.basename(archive), sizeBytes, sha256: digest, scope })}\n`, { flag: 'wx' });
       manifestOwned = true;
       const finishedAt = now().toISOString();
       const status = { version: 1, projectId, trigger, releaseId, state: 'success', startedAt, finishedAt, lastSuccessAt: finishedAt, sizeBytes, sha256: digest, lastFailureAt: prior.lastFailureAt ?? null, failureCode: null, retentionWarning: null };

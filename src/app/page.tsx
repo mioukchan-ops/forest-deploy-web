@@ -1,5 +1,5 @@
 "use client";
-import { FolderKanban, LayoutDashboard } from "lucide-react";
+import { FolderKanban, LayoutDashboard, Server } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -113,18 +113,24 @@ export default function DashboardPage() {
 
       <div className="dong-card-grid deploy-dashboard__grid">
         <section className="deploy-dashboard__panel" aria-labelledby="dashboard-projects">
-          <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트</h2><div className="deploy-dashboard__project-actions"><Link href="/projects" prefetch={false} className="button secondary"><FolderKanban size={16} aria-hidden="true" /><span>전체 보기</span></Link><DialogScrollCue label="프로젝트 목록을 위아래로 스크롤하세요" targetRef={projectListRef} /></div></div>
+          <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트 관리</h2><div className="deploy-dashboard__project-actions"><Link href="/projects" prefetch={false} className="button secondary"><FolderKanban size={16} aria-hidden="true" /><span>전체 보기</span></Link><DialogScrollCue label="프로젝트 목록을 위아래로 스크롤하세요" targetRef={projectListRef} /></div></div>
           <div ref={projectListRef} className="deploy-dashboard__project-scroll" role="region" aria-label="전체 프로젝트 목록" tabIndex={0}>
           {jobsError && <p role="alert" className="deploy-dashboard__error">{jobsError}</p>}
           {projectsError ? <p role="alert" className="deploy-dashboard__error">{projectsError}</p> : loading && !projects.length ? <p>불러오는 중…</p> : projects.length ? (
             <ul className="dong-card-grid deploy-dashboard__project-list">
               {visibleProjects.map((project) => <li className="erp-card dong-query-card deploy-dashboard__project-card" key={project.id}>
-                <header className="deploy-dashboard__project-heading"><h3>{label(project.name, project.id)}</h3></header>
+                <header className="deploy-dashboard__project-heading"><h3 className="project-card-title"><Server aria-hidden="true" /><span>{label(project.name, project.id)}</span></h3></header>
                 <dl className="deploy-key-values deploy-dashboard__project-details">
                   <div><dt>종류</dt><dd>{label(project.stack, "유형 미확인")}</dd></div>
                   <div><dt>배포 설정</dt><dd><span className={project.configured ? "deploy-dashboard__badge" : "deploy-dashboard__badge deploy-dashboard__badge--warning"}>{project.configured ? "배포 설정됨" : "설정 필요"}</span></dd></div>
                 </dl>
-                <ProjectDevelopmentStatus projectId={project.id} configured={Boolean(project.configured)}><CardJobProgress job={jobs.filter(job => job.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]} label={`${label(project.name, project.id)} 배포`} now={now} unavailable={Boolean(jobsError)} /></ProjectDevelopmentStatus>
+                <ProjectDevelopmentStatus projectId={project.id} configured={Boolean(project.configured)}>
+                  <section className="deploy-dashboard__request-card" aria-label={`${label(project.name, project.id)} 배포 요청 상태`}>
+                    <header><h4>배포 요청 상태</h4></header>
+                    <div className="deploy-dashboard__request-body"><CardJobProgress job={jobs.filter(job => job.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]} label={`${label(project.name, project.id)} 배포`} now={now} unavailable={Boolean(jobsError)} /></div>
+                    <footer><Link href="/history" prefetch={false}>배포 기록 보기</Link></footer>
+                  </section>
+                </ProjectDevelopmentStatus>
               </li>)}
             </ul>
           ) : <p>발견한 프로젝트가 없습니다.</p>}

@@ -237,17 +237,24 @@ async function waitHealthy(name, timeout = 180000) {
   }
   throw Error('DEV_HEALTH_TIMEOUT');
 }
-async function verifyGateway(profile) {
-  const { loadConfiguration } = await import('file:///D:/ForestDeploy/environments/select-environment.mjs');
+export async function verifyGateway(profile, deps = {}) {
+  const { loadConfiguration, projects } = deps.configuration ?? await import('file:///D:/ForestDeploy/environments/select-environment.mjs');
   const selected = loadConfiguration({ environment, project: profile });
-  const value = selected.SUPABASE_URL ?? selected.NEXT_PUBLIC_SUPABASE_URL;
+  const contract = projects[profile];
+  const value = selected[contract?.url];
+  const publicKey = selected[contract?.public];
   let url;
   try { url = new URL(value); } catch { throw Error('DEV_GATEWAY_URL_INVALID'); }
   demand(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '192.168.0.2'].includes(url.hostname), 'DEV_GATEWAY_URL_INVALID');
+  demand(typeof publicKey === 'string' && publicKey.length > 0, 'DEV_GATEWAY_KEY_REQUIRED');
   const deadline = Date.now() + 60000;
   while (Date.now() < deadline) {
-    try { const response = await fetch(new URL('/auth/v1/health', url), { signal: AbortSignal.timeout(3000) });
-      if (response.status === 200) return; } catch { /* Gateway may still be warming. */ }
+    let response;
+    try { response = await (deps.fetch ?? fetch)(new URL('/auth/v1/health', url), {
+      headers: { apikey: publicKey }, redirect: 'error', signal: AbortSignal.timeout(3000) });
+    } catch { /* Gateway may still be warming. */ }
+    if (response?.status === 200) return;
+    demand(![401, 403].includes(response?.status), 'DEV_GATEWAY_AUTH_FAILED');
     await new Promise(resolve => setTimeout(resolve, 2000));
   }
   throw Error('DEV_GATEWAY_HEALTH_FAILED');
@@ -357,6 +364,48 @@ export async function control(id, action, deps = {}) {
     lock.release();
     if (restoreFailed) throw Error('DEV_CPU_RESTORE_REQUIRES_OPERATOR');
   }
+}
+
+// Reuse the same verified development DB, service, task and admission contracts for transfer.
+export async function developmentTransferRuntime(id) {
+  if (process.env.COMPUTERNAME !== 'DESKTOP-67ORG8L') throw Error('DEV_HOST_REQUIRED');
+  const selected = fixed[id];
+  demand(!!selected, 'DEV_REQUEST_INVALID');
+  const { loadConfiguration } = await import('file:///D:/ForestDeploy/environments/select-environment.mjs');
+  loadConfiguration({ environment, project: selected.profile });
+  admissionTools ??= await import('file:///D:/ForestDeploy/environments/resource-admission.mjs');
+  const profile = selected.profile;
+  return { profile, webs: selected.webs, identity: () => identity(profile), profileConfig: () => profileConfig(profile),
+    serviceContainers: config => serviceContainers(config, profile), inspect, task, waitHealthy,
+    verifyGateway: () => verifyGateway(profile), webReachable, pointerDigest,
+    docker: args => docker(args, profile), localPath: file => {
+      const backupRoot = 'D:/개발 백업';
+      const relative = path.relative(backupRoot, file);
+      if (relative && !relative.startsWith('..') && !path.isAbsolute(relative)) {
+        const actualRoot = fs.realpathSync(backupRoot);
+        const actual = fs.realpathSync(file);
+        demand(actual.startsWith(actualRoot + path.sep), 'DEV_BACKUP_PATH_INVALID');
+        return '/mnt/d/개발 백업/' + relative.replaceAll('\\', '/');
+      }
+      return localLinuxPath(environment, file);
+    },
+    admission: members => admission(profile, members),
+    verifyDataQuery: database => {
+      const name = identity(profile).Name.slice(1);
+      const query = "BEGIN READ ONLY; SELECT json_build_object('publicTables',(SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname='public'),'authUsers',(SELECT count(*) FROM auth.users)); COMMIT;";
+      const output = docker(['exec', name, 'psql', '-X', '-U', 'supabase_admin', '-d', database, '-Atq',
+        '-v', 'ON_ERROR_STOP=1', '-c', query], profile).stdout.trim().split(/\r?\n/).find(line => line.startsWith('{'));
+      const result = JSON.parse(output);
+      demand(Number.isInteger(result.publicTables) && Number.isInteger(result.authUsers), 'DEV_DATABASE_QUERY_FAILED');
+      return result;
+    },
+    sequenceSnapshot: (database = 'postgres') => {
+      const name = identity(profile).Name.slice(1);
+      const query = "SELECT coalesce(json_agg(json_build_object('schema',schemaname,'name',sequencename,'last',last_value) ORDER BY schemaname,sequencename),'[]'::json) FROM pg_sequences WHERE schemaname NOT IN ('pg_catalog','information_schema');";
+      return JSON.parse(docker(['exec', name, 'psql', '-X', '-U', 'supabase_admin', '-d', database, '-Atq',
+        '-v', 'ON_ERROR_STOP=1', '-c', query], profile).stdout.trim());
+    },
+    lock: () => acquireWorkLock({ environment, project: profile, mode: 'restore' }) };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {

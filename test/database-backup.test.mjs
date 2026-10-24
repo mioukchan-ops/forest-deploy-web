@@ -34,6 +34,18 @@ function fakeRun(shouldFail = false) {
   };
 }
 
+test('data-only backup uses pg_dump --data-only and records scope for selection', async (t) => {
+  const { config } = setup(t);
+  const calls = [];
+  const run = async (binary, args, env) => { calls.push(args); await fakeRun()(binary, args, env); };
+  const result = await backup(config, 'edu_ai', { scope: 'data', execute: run, now: () => new Date('2026-10-24T00:00:00Z') });
+  assert.equal(result.state, 'success');
+  assert.equal(calls[0].includes('--data-only'), true);
+  const manifest = JSON.parse(fs.readFileSync(result.archivePath.replace(/\.dump$/, '.manifest.json'), 'utf8'));
+  assert.equal(manifest.scope, 'data');
+  await assert.rejects(backup(config, 'edu_ai', { scope: 'schema' }), /BACKUP_SCOPE_INVALID/);
+});
+
 test('production allowlist rejects development scope and unknown project', async (t) => {
   const { raw, config } = setup(t);
   assert.throws(() => validateConfig({ ...raw, scope: 'development' }, () => {}), /CONFIG_INVALID/);
@@ -194,6 +206,8 @@ test('Docker adapter checks fixed local-production profile identity and supports
   assert.throws(() => validateDockerAdapter({ ...raw, distribution: 'Other' }, profileRoot), /DOCKER_CONFIG_INVALID/);
   config.adapter = 'wsl-docker';
   config.projects = [{ id: 'edu_ai', profile: 'edu_ai', container: 'forest-local-production-edu-ai-db' }];
-  const result = await backup(config, 'edu_ai', { verifyIdentity: () => {}, dump: async (_c, _p, archive) => fs.writeFileSync(archive, 'PGDMP test archive'), verifyArchive: async () => {}, now: () => new Date('2026-10-23T06:00:00Z') });
+  const result = await backup(config, 'edu_ai', { scope: 'data', verifyIdentity: () => {},
+    dump: async (_c, _p, archive, options) => { assert.equal(options.scope, 'data'); fs.writeFileSync(archive, 'PGDMP test archive'); },
+    verifyArchive: async () => {}, now: () => new Date('2026-10-23T06:00:00Z') });
   assert.equal(result.state, 'success');
 });

@@ -40,9 +40,10 @@ function equalToken(actual, expected) {
 }
 
 /** Returns null when another live operation owns the gate. Malformed mutexes require review. */
-export function reserveOperation(kind, root, { id = null, deploymentId = null, deploymentToken = null } = {}) {
+export function reserveOperation(kind, root, { id = null, deploymentId = null, deploymentToken = null, transferToken = null } = {}) {
   if (!kinds.includes(kind) || !path.isAbsolute(root) || (id !== null && (typeof id !== 'string' || id.length > 100)) ||
-    (deploymentId !== null && (typeof deploymentId !== 'string' || id !== null))) throw Error('OPERATION_GATE_INVALID');
+    (deploymentId !== null && (typeof deploymentId !== 'string' || id !== null)) ||
+    (transferToken !== null && (kind !== 'database' || typeof transferToken !== 'string' || !/^[a-f0-9]{64}$/.test(transferToken)))) throw Error('OPERATION_GATE_INVALID');
   fs.mkdirSync(root, { recursive: true });
   const mutex = path.join(root, 'reservation.mutex');
   let fd;
@@ -65,6 +66,12 @@ export function reserveOperation(kind, root, { id = null, deploymentId = null, d
   const mutexToken = randomBytes(32).toString('hex');
   try {
     fs.writeSync(fd, JSON.stringify({ pid: process.pid, token: mutexToken, startedAt: new Date().toISOString() }));
+    const transferLock = path.join(path.dirname(root), 'database-transfer-jobs', 'transfer.lock');
+    if (fs.existsSync(transferLock)) {
+      const transfer = readRecord(transferLock);
+      if (kind !== 'database' || transfer.pid !== process.pid || transfer.id !== id ||
+        !equalToken(transferToken, transfer.token)) return null;
+    }
     const owners = Object.fromEntries(kinds.map(name => [name, existing(root, name)]));
     if (kind === 'backup' && owners.deploy && !owners.backup && !owners.database && !owners.server) {
       const owner = owners.deploy;

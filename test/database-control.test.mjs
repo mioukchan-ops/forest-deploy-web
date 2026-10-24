@@ -11,7 +11,30 @@ registerHooks({ resolve(specifier, context, nextResolve) {
 } });
 const { parseRequest, registeredDatabases, projectsForDatabase, requestControl, estimateDuration } = await import('../src/lib/database-control.ts');
 const { execute, executeDevelopment, validateJob, verifyIdentity, verifyProfileIdentity, repairStaleControl, failedControlJob } = await import('../tools/database-control-worker.mjs');
-const { developmentWeb, developmentWebStatuses, readDevelopmentTaskSnapshot, control: controlDevelopment } = await import('../tools/database-control-development.mjs');
+const { developmentWeb, developmentWebStatuses, readDevelopmentTaskSnapshot, verifyGateway, control: controlDevelopment } = await import('../tools/database-control-development.mjs');
+
+test('development gateway health uses the validated profile public key and rejects missing or invalid credentials', async () => {
+  let key = 'fixture-public-key', status = 200, calls = 0;
+  const deps = { configuration: {
+    projects: { vastForest_ERP: { url: 'NEXT_PUBLIC_SUPABASE_URL', public: 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' } },
+    loadConfiguration: selection => {
+      assert.deepEqual(selection, { environment: 'development', project: 'vastForest_ERP' });
+      return { NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:58100', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key };
+    },
+  }, fetch: async (url, options) => {
+    calls++;
+    assert.equal(url.href, 'http://127.0.0.1:58100/auth/v1/health');
+    assert.deepEqual(options.headers, { apikey: 'fixture-public-key' });
+    assert.equal(options.redirect, 'error');
+    return { status };
+  } };
+  await verifyGateway('vastForest_ERP', deps);
+  status = 401;
+  await assert.rejects(verifyGateway('vastForest_ERP', deps), /DEV_GATEWAY_AUTH_FAILED/);
+  key = undefined;
+  await assert.rejects(verifyGateway('vastForest_ERP', deps), /DEV_GATEWAY_KEY_REQUIRED/);
+  assert.equal(calls, 2);
+});
 
 const row = { id: 'edu-ai', profile: 'edu_ai', container: 'forest-local-production-edu-ai-db' };
 const config = { version: 1, scope: 'production', adapter: 'wsl-docker', distribution: 'ForestLocalOps', expectedImage: 'supabase/postgres:17.6.1.136', statusRoot: os.tmpdir(), projects: [row] };

@@ -1,8 +1,6 @@
 "use client";
 import { DatabaseBackup } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { SearchPanel } from "@/shared/components/search-panel";
 import { SwitchField } from "@/shared/components/switch-field";
 import { useInteraction } from "@/shared/components/interaction-provider";
 
@@ -25,16 +23,6 @@ type Backup = {
   trigger: "scheduled" | "deployment" | "manual" | null;
   requestSource: "web" | "ai" | "scheduler" | null;
   releaseId: string | null;
-  source: {
-    status: "verified" | "failed" | "not_configured" | "not_run" | "unavailable";
-    lastBackupAt: string | null;
-    release: string | null;
-    sha256: string | null;
-    bytes: number | null;
-    storageLocation: "operating-local" | null;
-    localVerified: boolean | null;
-    reasonCode: string | null;
-  };
 };
 type ScheduleResponse = ScheduleRecord & { lastRun?: ScheduleRunSummary | null };
 const weekdays = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
@@ -42,10 +30,6 @@ const weekdays = ["일요일", "월요일", "화요일", "수요일", "목요일
 const stateLabel: Record<Backup["state"], string> = {
   waiting: "다른 백업 완료 대기", running: "백업 진행 중", success: "최근 백업 성공", failed: "최근 백업 실패",
   unconfigured: "미설정", unavailable: "상태 확인 필요",
-};
-const sourceLabel: Record<Backup["source"]["status"], string> = {
-  verified: "검증 완료", failed: "최근 백업 실패", not_configured: "미설정",
-  not_run: "미실행", unavailable: "상태 확인 필요",
 };
 const dateLabel = (value: string | null) => value && Number.isFinite(Date.parse(value))
   ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "기록 없음";
@@ -55,8 +39,6 @@ export default function BackupsPage() {
   const [backups, setBackups] = useState<Backup[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [searchDraft, setSearchDraft] = useState("");
-  const [searchApplied, setSearchApplied] = useState("");
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [savedSchedule, setSavedSchedule] = useState<ScheduleResponse | null>(null);
   const [scheduleLoading, setScheduleLoading] = useState(true);
@@ -91,10 +73,10 @@ export default function BackupsPage() {
     finally { setLoading(false); }
   }
 
-  const visibleBackups = backups.filter(backup => backup.projectId.toLocaleLowerCase("ko").includes(searchApplied.toLocaleLowerCase("ko")));
+  const visibleBackups = backups.filter(backup => backup.hasDatabase);
 
   return <div className="deploy-backups">
-    <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>운영 백업</span></h1><p>프로젝트별 DB와 소스 파일의 마지막 백업 기록을 조회합니다. 새 백업 저장 위치는 운영 PC D 드라이브입니다.</p></div></header>
+    <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>DB 백업</span></h1><p>운영 DB의 정기 일정과 프로젝트별 마지막 백업 기록을 확인합니다.</p></div></header>
     <section className="erp-card dong-query-card deploy-backups__schedule" aria-labelledby="backup-schedule-title">
       <h2 id="backup-schedule-title">정기 DB 백업 일정</h2>
       <p className="deploy-backups__hint">운영 DB 전체를 한 번에 하나씩 순서대로 백업하는 공통 일정입니다. 배포할 때 선택하는 백업 옵션과 별개입니다. 시간은 한국시간입니다.</p>
@@ -114,18 +96,15 @@ export default function BackupsPage() {
       {scheduleError && <p className="deploy-backups__error" role="alert">{scheduleError}</p>}
       {scheduleNotice && <p role="status">{scheduleNotice}</p>}
     </section>
-    <SearchPanel aria-label="백업 프로젝트 검색" className="deploy-backups__search" onSubmit={event => { event.preventDefault(); setSearchApplied(searchDraft.trim()); }}
-      keyword={<Input type="search" aria-label="프로젝트명" placeholder="프로젝트명 검색" value={searchDraft} onChange={event => setSearchDraft(event.target.value)} />}
-      actions={(searchDraft || searchApplied) && <Button type="button" onClick={() => { setSearchDraft(""); setSearchApplied(""); }}>검색 초기화</Button>} />
     <form className="deploy-backups__form" onSubmit={(event) => { event.preventDefault(); void refresh(); }}>
       <Button type="submit" disabled={loading}>{loading ? "확인 중…" : "상태 조회"}</Button>
     </form>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
-    {backups.length > 0 && visibleBackups.length === 0 && <p className="erp-card deploy-backups__empty">검색 결과가 없습니다.</p>}
+    {backups.length > 0 && visibleBackups.length === 0 && <p className="erp-card deploy-backups__empty">DB 백업 대상이 없습니다.</p>}
     {visibleBackups.length > 0 && <section className="dong-card-grid deploy-backups__list" aria-label="프로젝트별 백업 상태">
       {visibleBackups.map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
         <h2>{backup.projectId}</h2>
-        {backup.hasDatabase && <><div className="deploy-backups__card-head"><h3>DB 백업</h3><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></div>
+        <div className="deploy-backups__card-head"><h3>DB 백업</h3><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></div>
         <dl className="deploy-key-values">
           <div><dt>실행 이유</dt><dd>{backup.trigger === "scheduled" ? "정기" : backup.trigger === "deployment" ? "배포 전" : backup.trigger === "manual" ? "수동" : "기록 없음"}{backup.requestSource ? ` · ${backup.requestSource === "ai" ? "AI" : backup.requestSource === "web" ? "웹" : "스케줄러"}` : ""}{backup.releaseId ? ` · ${backup.releaseId}` : ""}</dd></div>
           <div><dt>마지막 성공</dt><dd>{dateLabel(backup.lastSuccessAt)}</dd></div>
@@ -134,17 +113,6 @@ export default function BackupsPage() {
           {backup.state === "failed" && <div><dt>실패 정보</dt><dd>{backup.failureCode ?? "코드 없음"} · {dateLabel(backup.lastFailureAt)}</dd></div>}
           {backup.retentionWarning && <div><dt>보관 정리</dt><dd>오래된 백업 확인 필요</dd></div>}
         </dl>
-        </>}
-        {backup.hasSource && <><div className={backup.hasDatabase ? "deploy-backups__card-head deploy-backups__source" : "deploy-backups__card-head"}><h3>소스 백업</h3><strong data-state={backup.source.status}>{backup.source.status === "verified" && backup.source.localVerified ? "운영 D 드라이브 검증 완료" : sourceLabel[backup.source.status]}</strong></div>
-        <dl className="deploy-key-values">
-          {backup.source.status === "verified" && !backup.source.localVerified && <div><dt>저장 위치</dt><dd>이전 백업 기록 · 위치 확인 필요</dd></div>}
-          <div><dt>마지막 검증</dt><dd>{dateLabel(backup.source.lastBackupAt)}</dd></div>
-          <div><dt>소스 버전</dt><dd>{backup.source.release ?? "기록 없음"}</dd></div>
-          <div><dt>백업 크기</dt><dd data-align={backup.source.bytes === null ? "left" : "right"}>{backup.source.bytes === null ? "기록 없음" : `${(backup.source.bytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`}</dd></div>
-          <div><dt>검증값 SHA-256</dt><dd className="deploy-backups__hash">{backup.source.sha256 ?? "기록 없음"}</dd></div>
-          {backup.source.reasonCode && <div><dt>상태 코드</dt><dd>{backup.source.reasonCode}</dd></div>}
-        </dl>
-        </>}
       </article>)}
     </section>}
   </div>;

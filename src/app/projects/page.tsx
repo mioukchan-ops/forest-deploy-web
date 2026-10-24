@@ -1,5 +1,4 @@
-import { FolderKanban } from "lucide-react";
-import { RefreshCw } from "lucide-react";
+import { FolderKanban, RefreshCw, Server } from "lucide-react";
 import Link from "next/link";
 import { discoverProjects } from "@/lib/projects";
 import { ProjectDevelopmentStatus } from "@/components/project-development-status";
@@ -51,7 +50,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       {projects.length === 0 ? <p className="erp-card dong-query-card deploy-projects__empty">{LABEL.empty}</p> :
         visible.length === 0 ? <p className="erp-card dong-query-card deploy-projects__empty">검색 결과가 없습니다.</p> :
         visible.map((project) => <article className="erp-card dong-query-card deploy-projects__card" key={project.id}>
-          <div className="deploy-projects__identity"><h2>{project.name}</h2><p>{project.source}</p></div>
+          <header className="deploy-projects__identity"><h2 className="project-card-title"><Server aria-hidden="true" /><span>{project.name}</span></h2><p>{project.source}</p></header>
           <dl className="deploy-key-values"><div><dt>{LABEL.kind}</dt><dd>{project.stack}</dd></div>
             <div><dt>{LABEL.status}</dt><dd><span className={project.configured ? "deploy-projects__badge deploy-projects__badge--ready" : "deploy-projects__badge"}>{project.status}</span></dd></div>
             <div><dt>{LABEL.target}</dt><dd>{project.target ?? LABEL.unregistered}</dd></div></dl>

@@ -64,7 +64,7 @@ export function validateRunInput(input: unknown, projects: Project[]):
   if (!project) return { code: "PROJECT_UNKNOWN" };
   const backupSelection = parseBackupSelection((input as Record<string, unknown>).backupSelection);
   if (!backupSelection) return { code: "BACKUP_SELECTION_REQUIRED" };
-  if (base.target === "dev" && (backupSelection.source || backupSelection.database)) return { code: "BACKUP_PRODUCTION_ONLY" };
+  if (base.target === "dev" && backupSelection.database) return { code: "DATABASE_BACKUP_PRODUCTION_ONLY" };
   if (backupSelection.database && !deploymentDatabases[project.id]) return { code: "DATABASE_BACKUP_NOT_AVAILABLE" };
   return { project, target: base.target, revision: revision.toLowerCase(), requestSource: requestSource ?? "web", backupSelection, retryOf };
 }

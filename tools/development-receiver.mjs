@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const root = 'D:/ForestDeploy/deployed';
+const backupRoot = 'D:/개발 백업';
 const nodeExe = 'D:/ForestDeploy/runtime/node-v24.21.0-win-x64/node.exe';
 const selector = 'D:/ForestDeploy/environments/select-environment.mjs';
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -91,7 +92,10 @@ export function validateManifest(value, id, release, digest) {
   demand(value.projectId === id && value.publicEnvDigest === digest &&
     typeof value.revision === 'string' && /^[a-f0-9]{40}$/i.test(value.revision) &&
     typeof value.buildId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value.buildId) &&
-    typeof value.sha256 === 'string' && shaPattern.test(value.sha256), 'DEV_MANIFEST_INVALID');
+    typeof value.sha256 === 'string' && shaPattern.test(value.sha256) &&
+    value.backupSelection && typeof value.backupSelection === 'object' && !Array.isArray(value.backupSelection) &&
+    Object.keys(value.backupSelection).sort().join(',') === 'database,source' &&
+    typeof value.backupSelection.source === 'boolean' && value.backupSelection.database === false, 'DEV_MANIFEST_INVALID');
   demand(idPattern.test(release), 'DEV_RELEASE_INVALID');
   return value;
 }
@@ -114,8 +118,8 @@ function command(exe, args, options = {}) {
   return result.stdout.trim();
 }
 export function checkedArchive(archive) {
-  const names = command('tar.exe', ['-tzf', archive]).split(/\r?\n/).filter(Boolean);
-  const verbose = command('tar.exe', ['-tvzf', archive]).split(/\r?\n/).filter(Boolean);
+  const names = command('tar.exe', ['-tzf', archive], { timeout: 5 * 60_000 }).split(/\r?\n/).filter(Boolean);
+  const verbose = command('tar.exe', ['-tvzf', archive], { timeout: 5 * 60_000 }).split(/\r?\n/).filter(Boolean);
   validateArchiveEntries(names, verbose);
 }
 function atomicJson(file, value) {
@@ -165,6 +169,83 @@ async function health(port) {
 }
 function pointer(id) { return own(path.join(root, 'current', id + '.json')); }
 function runtime(id, release) { return own(path.join(root, 'releases', id, release)); }
+function backupParts(date = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date).map(part => [part.type, part.value]));
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, clock: `${parts.hour}${parts.minute}${parts.second}` };
+}
+function backupFolder(id, day, name, storeRoot = backupRoot) { return own(path.join(storeRoot, id, '소스', day, name), storeRoot); }
+function checkedBackupMetadata(id, day, name, storeRoot = backupRoot) {
+  if (!Object.hasOwn(projects, id) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{6}-[0-9a-f-]{36}$/i.test(name)) return null;
+  const folder = backupFolder(id, day, name, storeRoot);
+  const archive = own(path.join(folder, 'source.tgz'), storeRoot);
+  const metadata = own(path.join(folder, 'metadata.json'), storeRoot);
+  try {
+    if (fs.readdirSync(folder).sort().join(',') !== 'metadata.json,source.tgz') return null;
+    const value = JSON.parse(fs.readFileSync(metadata, 'utf8'));
+    if (value.projectId !== id || value.date !== day || !idPattern.test(value.release) || !idPattern.test(value.backupJobId) ||
+      name !== `${backupParts(new Date(value.createdAt)).clock}-${value.backupJobId}` ||
+      day !== backupParts(new Date(value.createdAt)).day ||
+      !Number.isFinite(Date.parse(value.createdAt)) || !Number.isSafeInteger(value.bytes) || value.bytes <= 0 ||
+      !shaPattern.test(value.sha256) || !fs.statSync(archive).isFile() || fs.statSync(archive).size !== value.bytes) return null;
+    return { folder, archive, metadata, value };
+  } catch { return null; }
+}
+export async function listSourceBackups({ prune = false, now = new Date(), storeRoot = backupRoot } = {}) {
+  const backups = [];
+  for (const id of Object.keys(projects)) {
+    const archives = [], projectRoot = own(path.join(storeRoot, id, '소스'), storeRoot);
+    if (fs.existsSync(projectRoot)) for (const day of fs.readdirSync(projectRoot)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      const dayRoot = own(path.join(projectRoot, day), storeRoot);
+      if (!fs.statSync(dayRoot).isDirectory()) continue;
+      for (const name of fs.readdirSync(dayRoot)) {
+        const item = checkedBackupMetadata(id, day, name, storeRoot);
+        if (!item) continue;
+        if (prune && Date.parse(item.value.createdAt) < now.getTime() - 7 * 24 * 60 * 60 * 1000) {
+          if (await sha(item.archive) !== item.value.sha256.toLowerCase()) continue;
+          // Only the checked two-file folder can be removed; never delete a project or day directory.
+          fs.unlinkSync(item.archive); fs.unlinkSync(item.metadata); fs.rmdirSync(item.folder);
+          continue;
+        }
+        archives.push({ backupId: item.value.backupJobId, release: item.value.release, date: day, bytes: item.value.bytes,
+          sha256: item.value.sha256, createdAt: item.value.createdAt });
+      }
+    }
+    backups.push({ projectId: id, archives: archives.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100) });
+  }
+  return { status: 'ok', backups };
+}
+export async function backupCurrentRelease(id, prior, jobId, { sourceRoot = root, storeRoot = backupRoot, run = command, now = new Date() } = {}) {
+  project(id);
+  demand(idPattern.test(jobId) && prior?.projectId === id && idPattern.test(prior.release) &&
+    /^[A-Za-z0-9_-]{1,128}$/.test(prior.buildId ?? ''), 'DEV_PREVIOUS_INVALID');
+  const previousRuntime = own(path.join(sourceRoot, 'releases', id, prior.release), sourceRoot);
+  demand(fs.readFileSync(path.join(previousRuntime, '.next', 'BUILD_ID'), 'utf8').trim() === prior.buildId,
+    'DEV_PREVIOUS_INVALID');
+  const { day, clock } = backupParts(now);
+  const folder = backupFolder(id, day, `${clock}-${jobId}`, storeRoot);
+  demand(!fs.existsSync(folder), 'DEV_SOURCE_BACKUP_EXISTS');
+  fs.mkdirSync(folder, { recursive: true });
+  const archive = own(path.join(folder, 'source.tgz'), storeRoot);
+  try {
+    run('tar.exe', ['-czf', archive, '-C', previousRuntime, '.'], { timeout: 5 * 60_000 });
+    checkedArchive(archive);
+    const bytes = fs.statSync(archive).size;
+    demand(bytes > 0, 'DEV_SOURCE_BACKUP_INVALID');
+    const metadata = { projectId: id, release: prior.release, backupJobId: jobId, date: day,
+      createdAt: now.toISOString(), bytes, sha256: await sha(archive) };
+    atomicJson(own(path.join(folder, 'metadata.json'), storeRoot), metadata);
+    return metadata;
+  } catch (error) {
+    // A failed attempt has no verified record and must not leave a misleading archive.
+    for (const name of ['source.tgz', 'metadata.json', `metadata.json.${process.pid}.tmp`]) {
+      const file = own(path.join(folder, name), storeRoot);
+      if (fs.existsSync(file)) fs.unlinkSync(file);
+    }
+    fs.rmdirSync(folder);
+    throw error;
+  }
+}
 async function activate(id, release) {
   const spec = project(id);
   demand(os.hostname().toUpperCase() === 'DESKTOP-67ORG8L', 'DEV_HOST_REQUIRED');
@@ -192,6 +273,10 @@ async function activate(id, release) {
   if (prior) demand(prior.projectId === id && idPattern.test(prior.release) &&
     fs.existsSync(path.join(runtime(id, prior.release), 'server.js')), 'DEV_PREVIOUS_INVALID');
   const next = { projectId: id, release, revision: manifest.revision, buildId: manifest.buildId };
+  if (prior && manifest.backupSelection.source) {
+    await backupCurrentRelease(id, prior, release);
+    await listSourceBackups({ prune: true });
+  }
   try {
     if (prior) task('stop', id);
     await awaitStopped(spec.port);
@@ -244,6 +329,11 @@ async function serve(id) {
 }
 export async function main(args = process.argv.slice(2)) {
   const [action, id, release] = args;
+  if (action === 'source-backups' && args.length === 1) {
+    demand(os.hostname().toUpperCase() === 'DESKTOP-67ORG8L', 'DEV_HOST_REQUIRED');
+    console.log(JSON.stringify(await listSourceBackups()));
+    return;
+  }
   demand(args.length === (action === 'activate' ? 3 : 2), 'DEV_ARGUMENTS_INVALID');
   demand(os.hostname().toUpperCase() === 'DESKTOP-67ORG8L', 'DEV_HOST_REQUIRED');
   project(id);

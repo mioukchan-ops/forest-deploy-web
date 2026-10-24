@@ -87,3 +87,6 @@ button.dong-query-card:is(:hover, :focus-visible) { background: var(--color-card
     transform: translateY(-2px);
   }
 }
+.project-card-title {display:flex;align-items:center;gap:.625rem;min-width:0}
+.project-card-title > svg {flex:0 0 auto;width:1.25rem;height:1.25rem;color:var(--color-accent)}
+.project-card-title > span {min-width:0;overflow-wrap:anywhere}

@@ -95,7 +95,7 @@ export async function inspectDevelopment(row: Registered, run = spawn): Promise<
       { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
     let output = "", finished = false;
     const done = (state: DatabaseState) => { if (finished) return; finished = true; clearTimeout(timer); resolve(state); };
-    const timer = setTimeout(() => { child.kill(); done("unavailable"); }, 6000);
+    const timer = setTimeout(() => { child.kill(); done("unavailable"); }, 15000);
     child.stdout?.on("data", (chunk: Buffer) => { output += chunk.toString("utf8"); if (output.length > 1024) { child.kill(); done("unavailable"); } });
     child.on("error", () => done("unavailable"));
     child.on("close", (code) => {

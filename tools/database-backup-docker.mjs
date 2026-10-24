@@ -66,8 +66,10 @@ function streamCommand(config, dockerArgs, input, output, errorCode) {
   });
 }
 
-export async function dumpDocker(config, project, archive) {
-  await streamCommand(config, ['exec', '--user', 'postgres', project.container, PG_DUMP, '--format=custom', '--no-password', '--dbname=postgres'], null, archive, 'PG_DUMP_FAILED');
+export async function dumpDocker(config, project, archive, { scope = 'full' } = {}) {
+  if (!['data', 'full'].includes(scope)) throw Error('BACKUP_SCOPE_INVALID');
+  await streamCommand(config, ['exec', '--user', 'postgres', project.container, PG_DUMP, '--format=custom',
+    ...(scope === 'data' ? ['--data-only'] : []), '--no-password', '--dbname=postgres'], null, archive, 'PG_DUMP_FAILED');
 }
 
 export async function verifyDockerArchive(config, project, archive) {

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronRight, Database, DatabaseBackup, FolderKanban, History, LayoutDashboard, LogOut, Menu, Palette, Rocket, Server, Settings, Settings2, UserRound } from "lucide-react";
+import { Bell, ChevronRight, Database, DatabaseBackup, DatabaseZap, FolderArchive, FolderKanban, History, LayoutDashboard, LogOut, Menu, Palette, Rocket, Server, Settings, Settings2, UserRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { SidebarChrome } from "@/shared/components/sidebar-chrome";
 import { ScreenTemplateTools } from "@/shared/components/screen-template-tools";
@@ -19,15 +19,17 @@ const items = [
   { href: "/projects", label: "프로젝트", icon: FolderKanban },
   { href: "/deploy", label: "배포", icon: Rocket },
   { href: "/history", label: "배포 기록", icon: History },
-  { href: "/settings", label: "배포 설정", icon: Settings2 },
+  { href: "/settings", label: "배포 대상 정보", icon: Settings2 },
   { href: "/servers", label: "서버 관리", icon: Server },
   { href: "/databases", label: "DB 관리", icon: Database },
   { href: "/backups", label: "DB 백업", icon: DatabaseBackup },
+  { href: "/database-transfer", label: "데이터 이관", icon: DatabaseZap },
+  { href: "/files", label: "파일 관리", icon: FolderArchive },
 ];
 const menuGroups: Record<string, { label: string; id: string; routes: string[] }> = {
   "/deploy": { label: "배포 관리", id: "deployment-navigation", routes: ["/deploy", "/history", "/settings"] },
   "/servers": { label: "서버 관리", id: "server-navigation", routes: ["/servers"] },
-  "/databases": { label: "DB 관리", id: "database-navigation", routes: ["/databases", "/backups"] },
+  "/databases": { label: "DB 관리", id: "database-navigation", routes: ["/databases", "/backups", "/database-transfer"] },
 };
 export function AppShell({ children }: { children: ReactNode }) {
   return <InteractionProvider><WorkspaceShell>{children}</WorkspaceShell></InteractionProvider>;

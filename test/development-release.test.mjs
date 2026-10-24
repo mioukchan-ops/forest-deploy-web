@@ -33,7 +33,7 @@ test('development public env uses only the fixed SSH receiver and validates its 
 
 test('prepared archive and manifest are sent to fixed incoming paths, then activation must confirm health', () => {
   const buildsRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-development-release-'));
-  const id = randomUUID(), job = { id, projectId, target: 'dev', revision: 'a'.repeat(40) };
+  const id = randomUUID(), job = { id, projectId, target: 'dev', revision: 'a'.repeat(40), backupSelection: { source: true, database: false } };
   const runtime = path.join(buildsRoot, id, 'runtime');
   const calls = [], progress = [];
   try {
@@ -51,6 +51,7 @@ test('prepared archive and manifest are sent to fixed incoming paths, then activ
     assert.equal(result.release, id);
     assert.equal(result.manifest.publicEnvDigest, reply.digest);
     assert.equal(result.manifest.revision, job.revision);
+    assert.deepEqual(result.manifest.backupSelection, job.backupSelection);
     assert.equal(calls.length, 3);
     assert.ok(calls[0].args.at(-1).endsWith(`/incoming/${id}.tgz`));
     assert.ok(calls[1].args.at(-1).endsWith(`/incoming/${id}.json`));
@@ -64,7 +65,7 @@ test('transfer and receiver failures never report a deployed release', () => {
   for (const failedAt of ['transfer', 'activate']) {
     const buildsRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-development-failure-'));
     const id = randomUUID(), runtime = path.join(buildsRoot, id, 'runtime');
-    const job = { id, projectId, target: 'dev', revision: 'a'.repeat(40) };
+    const job = { id, projectId, target: 'dev', revision: 'a'.repeat(40), backupSelection: { source: false, database: false } };
     try {
       fs.mkdirSync(runtime, { recursive: true });
       assert.throws(() => prepareDevelopmentRelease(job, runtime, 'fixture-build', reply.digest, {

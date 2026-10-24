@@ -125,3 +125,11 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `/databases`, `/servers`는 `src/components/service-management.tsx`를 함께 사용한다. 새 공통 화면을 중복 복제하지 않았으며 상태/확인창/작업 기록/페이지 이동/실패 보존/진행률은 같은 동작이다. 스타일은 실제 공통 화면에서 `src/styles/databases.css`를 사용한다.
 - `src/shared/components/environment-switch.tsx`, `src/styles/environment-switch.css`: 배포·DB·서버 화면 모두 동일한 개발/운영 전환 버튼을 사용한다. 배포의 기존 환경 select는 제거했고 환경 변경 시 백업 선택과 재요청 연결을 초기화한다. 프로젝트 select는 유지한다.
 - 공통 화면 최종 격리 검증: `C:/ForestDeploy/staging/database-controls/ui/final-common/`의 database(8 checks), server(5 checks), dashboard(7 checks) 및 각각 12개 화면/모드 조합 PASS. 서버/DB POST는 브라우저 테스트 응답이며 실제 작업 요청 0건이다.
+
+## 2026-10-24 파일 관리와 DB 백업 화면 분리
+
+- `src/components/app-shell.tsx`: 파일 관리(`/files`)를 독립 메뉴로 등록하고 DB 관리 하위에 데이터 이관(`/database-transfer`)을 연결한다. 배포 대상 정보는 기존 `/settings` 경로를 유지한다.
+- `src/app/files/page.tsx`, `src/styles/files.css`: 기존 Forest 카드·환경 전환·페이지 이동을 재사용한다. 개발/운영 선택, 백업 상태와 날짜별 보관 기록을 카드 5개씩 표시한다.
+- `src/app/backups/page.tsx`, `src/styles/backups.css`: DB 백업 일정과 상태만 남기고 소스 백업 카드 및 불필요한 프로젝트명 검색 입력을 제거한다. 상태 조회 버튼은 유지한다.
+- `src/lib/file-backup-list.ts`, `src/app/api/files/route.ts`: 고정 등록 프로젝트와 인증된 읽기 전용 API만 사용한다. 실제 아카이브 경로를 화면에 노출하지 않는다. 개발 PC 연결 실패는 확인 불가로 표시한다.
+- 검증 기록과 한계는 `docs/FILE_BACKUP_MANAGEMENT_20261024.md`에 있다.

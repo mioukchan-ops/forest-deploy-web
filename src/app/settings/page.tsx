@@ -1,4 +1,4 @@
-import { RefreshCw, Settings2 } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { readConfiguredProjects } from "@/lib/operations-overview";
 import "@/styles/operations.css";
 
@@ -11,10 +11,9 @@ export default async function SettingsPage() {
     <div className="deploy-operations">
       <header className="page-heading deploy-operations__header">
         <div>
-          <h1><span className="page-title-icon"><Settings2 size={22} aria-hidden="true" /></span><span>배포 설정</span></h1>
-          <p>운영 서버에 등록된 프로젝트를 조회합니다. 변경은 이 화면에서 진행하지 않습니다.</p>
+          <h1><span className="page-title-icon"><Settings2 size={22} aria-hidden="true" /></span><span>배포 대상 정보</span></h1>
+          <p>운영 서버에 등록된 프로젝트와 실행 방식을 확인합니다.</p>
         </div>
-        <a className="button secondary" href="/settings"><RefreshCw size={16} aria-hidden="true" /><span>새로고침</span></a>
       </header>
       {!available ? (
         <p className="erp-card dong-query-card deploy-operations__empty" role="status">운영 서버의 프로젝트 설정을 읽을 수 없습니다.</p>

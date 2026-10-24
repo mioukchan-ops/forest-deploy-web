@@ -40,4 +40,11 @@
 - `C:/ForestDeploy/staging/database-controls/production-final/service-controls-results.json` PASS: 실제 등록 릴리스, 이번 배포의 소스 백업 SHA, 공개 신규 페이지 JS SHA, 익명 조회/실행 거부, 운영 DB 4개·운영 웹 8개 상태, 기존 업무 웹 7개 HTTP 200, 개발 ERP HTTP 200 확인.
 - 운영 서버 상태 조회 106ms, 개발 서버 상태 조회 120ms(동시 브라우저 검증 중 측정). 실제 동작은 상태 수집기의 최신 확인 결과를 읽으며 오래된 결과면 실행을 막는다.
 - 배포된 결과물의 격리 브라우저 검사 `compiled-final/`: 대시보드 7개·DB 8개·서버 5개 동작 검사 및 각각 12개 화면 크기/테마 PASS. 실제 터치 입력과 키보드·휠·페이지 이동·메뉴 그룹·환경 전환·백업 선택 초기화를 확인했다. DB/서버 실행 POST는 합성 응답이며 실제 제어 요청은 0건이다.
-- 실제 개발 ERP 웹·DB 재시작 검사는 잠깐 조회·저장을 중단하므로 승인 후 실행할 고정 대상 검증 스크립트를 준비했다. 현재 `NOT VERIFIED`이며 운영 서비스 중지·재시작 검증을 실행한 것으로 보고하지 않는다.
+- 사용자 승인 후 개발 ERP 웹·DB 재시작을 실제 API로 검증했다. 웹 작업 `c67c7c74-3422-43b2-846d-ac8e3b279c42`, DB 작업 `42c0c4a2-f63f-4be3-a95f-6faf053df803` 모두 AI 요청·성공·100%이며 개발 ERP 공개 로그인 HTTP 200을 확인했다. 운영 서비스 재시작 검증은 실행하지 않았다.
+
+## 개발 ERP 실제 재시작 검증 및 수정
+
+- 최초 웹 요청은 상태 확인 단계에서 `SERVER_STATUS_UNAVAILABLE`, 10%로 실패하여 실행되지 않았다. 다음 웹 재시작은 정상 완료했다.
+- DB 재시작은 첫 실행에서 `DEV_GATEWAY_HEALTH_FAILED`로 실패했다. 정상 확인 요청에 공개 API 키가 빠진 것이 원인이며, 실제 개발 환경에서 무키 요청 401 / 검증된 프로필의 키 포함 요청 200을 확인했다. `tools/database-control-development.mjs`의 공통 gateway 검사에서 기존 환경 선택기의 프로젝트별 공개 키 계약을 사용하도록 수정했다. 키 값은 출력하지 않았다.
+- `src/lib/database-control.ts`의 개발 읽기 상태 확인 제한을 6초에서 15초로 맞췄다. 검사 중 일시적인 상태 조회 지연이 관측되었으며 실행 실패와 구분해 기록했다.
+- 원시 증거: `C:/ForestDeploy/staging/database-controls/live-erp-2026-10-24T09-50-44-932Z/results.json`, `gateway-auth-diagnosis.log`, `live-erp-comparison.json`. 웹 PID 20644→4796, ERP DB 시작 시각 변경을 확인했고 나머지 세 DB의 실행 상태·시작 시각은 동일했다.

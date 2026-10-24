@@ -23,7 +23,8 @@ const receiverCodes = new Set(['DEV_PROJECT_UNSUPPORTED', 'DEV_HOST_REQUIRED', '
   'DEV_ARCHIVE_PATH_REJECTED', 'DEV_ARCHIVE_LINK_REJECTED', 'DEV_RECEIVER_FAILED',
   'DEV_RECOVERY_REQUIRES_OPERATOR', 'DEV_ARCHIVE_HASH_MISMATCH', 'DEV_BUILD_ID_MISMATCH',
   'DEV_MANIFEST_INVALID', 'DEV_RELEASE_EXISTS', 'DEV_CURRENT_INVALID', 'DEV_PREVIOUS_INVALID',
-  'DEV_PORT_STILL_OWNED', 'DEV_COMMAND_FAILED', 'DEV_TASK_ACTION_INVALID']);
+  'DEV_PORT_STILL_OWNED', 'DEV_COMMAND_FAILED', 'DEV_TASK_ACTION_INVALID',
+  'DEV_SOURCE_BACKUP_INVALID', 'DEV_SOURCE_BACKUP_EXISTS']);
 function requireThat(value, code) { if (!value) throw Error(code); }
 export function safeReceiverFailure(stdout) {
   try {
@@ -130,6 +131,7 @@ export function prepareDevelopmentRelease(job, runtime, buildId, publicEnvHash, 
 } = {}) {
   requireThat(approved.has(job?.projectId) && job.target === 'dev' && jobIdPattern.test(job.id ?? '') &&
     /^[a-f0-9]{40}$/i.test(job.revision ?? '') && /^[a-f0-9]{64}$/i.test(publicEnvHash ?? '') &&
+    job.backupSelection && typeof job.backupSelection.source === 'boolean' && job.backupSelection.database === false &&
     typeof buildId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(buildId), 'DEVELOPMENT_INPUT_INVALID');
   requireThat(path.resolve(runtime) === path.resolve(buildsRoot, job.id, 'runtime') && fs.statSync(runtime).isDirectory(), 'BUILD_OUTPUT_INVALID');
   const local = path.join(buildsRoot, job.id, 'development-release');
@@ -138,7 +140,8 @@ export function prepareDevelopmentRelease(job, runtime, buildId, publicEnvHash, 
   packageRuntime(runtime, archive, job.projectId, run);
   requireThat(fs.statSync(archive).isFile() && fs.statSync(archive).size > 0, 'DEVELOPMENT_PACKAGE_INVALID');
   const manifest = { projectId: job.projectId, revision: job.revision, buildId,
-    sha256: sha256(archive), publicEnvDigest: publicEnvHash.toLowerCase() };
+    sha256: sha256(archive), publicEnvDigest: publicEnvHash.toLowerCase(),
+    backupSelection: { source: job.backupSelection.source, database: false } };
   const manifestFile = path.join(local, `${job.id}.json`);
   fs.writeFileSync(manifestFile, JSON.stringify(manifest), { flag: 'wx' });
   onProgress('staging');

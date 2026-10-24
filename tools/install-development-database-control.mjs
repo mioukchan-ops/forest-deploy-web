@@ -6,25 +6,32 @@ import os from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
-const apply = process.argv[2] === '--apply';
-if (process.argv.length > (apply ? 3 : 2) || process.argv[2] && !apply) throw Error('ARGUMENT_INVALID');
+const { values } = parseArgs({ options: { apply: { type: 'boolean', default: false }, component: { type: 'string', default: 'database-control' } }, strict: true, allowPositionals: false });
+const apply = values.apply;
+const component = values.component;
+const components = { 'database-control': ['database-control-development.mjs', 'database-control-development.mjs'],
+  receiver: ['development-receiver.mjs', 'tools\\development-receiver.mjs'],
+  'database-transfer': ['database-transfer-development.mjs', 'database-transfer-development.mjs'] };
+if (!Object.hasOwn(components, component)) throw Error('COMPONENT_INVALID');
+const [sourceName, targetName] = components[component];
 const drive = path.win32.parse(process.env.SystemRoot ?? '').root;
 if (drive.toUpperCase() !== 'C:\\') throw Error('OPERATING_HOST_REQUIRED');
-const source = path.join(path.dirname(fileURLToPath(import.meta.url)), 'database-control-development.mjs');
+const source = path.join(path.dirname(fileURLToPath(import.meta.url)), sourceName);
 const bytes = fs.readFileSync(source);
 if (!bytes.length || bytes.length > 128 * 1024) throw Error('SOURCE_SIZE_INVALID');
 const digest = createHash('sha256').update(bytes).digest('hex');
 const ssh = path.win32.join(drive, 'Program Files', 'OpenSSH', 'ssh.exe');
 const scp = path.win32.join(drive, 'Program Files', 'OpenSSH', 'scp.exe');
-const upload = `D:/ForestDeploy/deployed/installation/database-control/incoming-${randomUUID()}.mjs`;
+const upload = `D:/ForestDeploy/deployed/installation/${component}/incoming-${randomUUID()}.mjs`;
 const remoteScript = upload.replace(/\.mjs$/, '.ps1');
 const script = String.raw`
 $ErrorActionPreference='Stop'
 if($env:COMPUTERNAME -ne 'DESKTOP-67ORG8L'){throw 'DEV_HOST_REQUIRED'}
 $root='D:\ForestDeploy\deployed'
-$folder=Join-Path $root 'installation\database-control'
-$target=Join-Path $root 'database-control-development.mjs'
+$folder=Join-Path $root 'installation\${component}'
+$target=Join-Path $root '${targetName}'
 $expected='${digest}'
 $upload='${upload}'
 foreach($file in @('D:\ForestDeploy\runtime\node-v24.21.0-win-x64\node.exe','D:\ForestDeploy\environments\resource-admission.mjs','D:\ForestDeploy\environments\select-environment.mjs','D:\ForestDeploy\environments\vendor\supabase\564eab8ad7840b13324f68b1bfac074ef8d51c21\docker\docker-compose.yml')){
@@ -112,7 +119,7 @@ const localScript = path.join(os.tmpdir(), `forest-db-helper-install-${randomUUI
 let result;
 try {
   if (apply) {
-    const prepare = remote("$ErrorActionPreference='Stop';if($env:COMPUTERNAME -ne 'DESKTOP-67ORG8L'){throw 'DEV_HOST_REQUIRED'};$folder='D:\\ForestDeploy\\deployed\\installation\\database-control';if(-not(Test-Path -LiteralPath 'D:\\ForestDeploy\\deployed' -PathType Container)){throw 'DEV_ROOT_MISSING'};New-Item -ItemType Directory -Path $folder -Force|Out-Null");
+    const prepare = remote(`$ErrorActionPreference='Stop';if($env:COMPUTERNAME -ne 'DESKTOP-67ORG8L'){throw 'DEV_HOST_REQUIRED'};$folder='D:/ForestDeploy/deployed/installation/${component}';if(-not(Test-Path -LiteralPath 'D:/ForestDeploy/deployed' -PathType Container)){throw 'DEV_ROOT_MISSING'};New-Item -ItemType Directory -Path $folder -Force|Out-Null`);
     if (prepare.error || prepare.status !== 0) throw Error('REMOTE_UPLOAD_PREPARE_FAILED');
     fs.writeFileSync(localScript, script, { encoding: 'utf8', flag: 'wx' });
     for (const [local, remotePath] of [[source, upload], [localScript, remoteScript]]) {
@@ -120,7 +127,7 @@ try {
       if (copied.error || copied.status !== 0) throw Error('REMOTE_UPLOAD_FAILED');
     }
     result = remote(`&([scriptblock]::Create([IO.File]::ReadAllText('${remoteScript}')))`);
-  } else result = remote(`$ErrorActionPreference='Stop';if($env:COMPUTERNAME -ne 'DESKTOP-67ORG8L'){throw 'DEV_HOST_REQUIRED'};foreach($p in @('D:\\ForestDeploy\\deployed','D:\\ForestDeploy\\runtime\\node-v24.21.0-win-x64\\node.exe','D:\\ForestDeploy\\environments\\resource-admission.mjs','D:\\ForestDeploy\\environments\\select-environment.mjs','D:\\ForestDeploy\\environments\\vendor\\supabase\\564eab8ad7840b13324f68b1bfac074ef8d51c21\\docker\\docker-compose.yml')){if(-not(Test-Path -LiteralPath $p)){throw 'DEV_DEPENDENCY_MISSING'}};$target='D:\\ForestDeploy\\deployed\\database-control-development.mjs';$prior=if(Test-Path -LiteralPath $target){(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()}else{$null};@{status='PREFLIGHT_PASS';expectedSha256='${digest}';existingSha256=$prior;dependencies='PASS'}|ConvertTo-Json -Compress`);
+  } else result = remote(`$ErrorActionPreference='Stop';if($env:COMPUTERNAME -ne 'DESKTOP-67ORG8L'){throw 'DEV_HOST_REQUIRED'};foreach($p in @('D:/ForestDeploy/deployed','D:/ForestDeploy/runtime/node-v24.21.0-win-x64/node.exe','D:/ForestDeploy/environments/resource-admission.mjs','D:/ForestDeploy/environments/select-environment.mjs','D:/ForestDeploy/environments/vendor/supabase/564eab8ad7840b13324f68b1bfac074ef8d51c21/docker/docker-compose.yml')){if(-not(Test-Path -LiteralPath $p)){throw 'DEV_DEPENDENCY_MISSING'}};$target='D:/ForestDeploy/deployed/${targetName.replaceAll('\\', '/')}';$prior=if(Test-Path -LiteralPath $target){(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()}else{$null};@{status='PREFLIGHT_PASS';expectedSha256='${digest}';existingSha256=$prior;dependencies='PASS'}|ConvertTo-Json -Compress`);
 } finally {
   if (fs.existsSync(localScript)) fs.rmSync(localScript);
   if (apply) remote(`if($env:COMPUTERNAME -eq 'DESKTOP-67ORG8L'){Remove-Item -LiteralPath '${remoteScript}' -Force -ErrorAction SilentlyContinue;Remove-Item -LiteralPath '${upload}' -Force -ErrorAction SilentlyContinue}`);
