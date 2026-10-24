@@ -108,9 +108,9 @@ export default function DashboardPage() {
       </header>
 
       <section className="dong-card-grid deploy-dashboard__summary" aria-label="프로젝트 요약">
-        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>발견한 프로젝트</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : projects.length}</strong></article>
-        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>배포 설정 완료</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : configured}</strong></article>
-        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>설정 필요</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "—" : needsSetup}</strong></article>
+        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>발견한 프로젝트</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "" : projects.length}</strong></article>
+        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>배포 설정 완료</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "" : configured}</strong></article>
+        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>설정 필요</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "" : needsSetup}</strong></article>
       </section>
 
       <DashboardServices refreshKey={serviceRefresh} />

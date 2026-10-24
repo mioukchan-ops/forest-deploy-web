@@ -1,7 +1,12 @@
 .deploy-transfer{width:100%;min-width:0;color:var(--color-text)}
-.deploy-transfer__setup,.deploy-transfer__jobs{margin-bottom:16px}
-.deploy-transfer__setup h2,.deploy-transfer__jobs h2{margin:0 0 16px;font-size:var(--text-section)}
-.deploy-transfer__setup .erp-field{max-width:28rem}
+.deploy-transfer__project-section,.deploy-transfer__jobs{margin-bottom:16px}
+.deploy-transfer__project-section h2,.deploy-transfer__jobs h2{margin:0 0 16px;font-size:var(--text-section)}
+.deploy-transfer__project-section > .erp-help{margin:0 0 16px}
+.deploy-transfer__projects{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:16px}
+.deploy-transfer__project-card{display:flex;flex-direction:column;min-width:0}
+.deploy-transfer__project-card header .project-card-title{margin:0;font-size:var(--text-section);overflow-wrap:anywhere}
+.deploy-transfer__project-card dl{margin-top:16px;margin-bottom:16px}
+.deploy-transfer__project-card footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:14px;border-top:1px solid var(--color-border)}
 .deploy-transfer__actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}
 .deploy-transfer__job{padding:16px 0;border-top:1px solid var(--color-border)}
 .deploy-transfer__job:first-of-type{border-top:0;padding-top:0}

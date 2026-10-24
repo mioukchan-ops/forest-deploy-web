@@ -1,5 +1,5 @@
 "use client";
-import { DatabaseBackup, RefreshCw } from "lucide-react";
+import { DatabaseBackup, RefreshCw, Server } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { SwitchField } from "@/shared/components/switch-field";
 import { useInteraction } from "@/shared/components/interaction-provider";
@@ -34,6 +34,8 @@ const stateLabel: Record<Backup["state"], string> = {
 };
 const dateLabel = (value: string | null) => value && Number.isFinite(Date.parse(value))
   ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "기록 없음";
+const cardDateLabel = (value: string | null) => value && Number.isFinite(Date.parse(value))
+  ? new Date(value).toLocaleString("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "기록 없음";
 
 export default function BackupsPage() {
   const { confirm } = useInteraction();
@@ -112,13 +114,11 @@ export default function BackupsPage() {
     {backups.length > 0 && visibleBackups.length === 0 && <p className="erp-card deploy-backups__empty">DB 백업 대상이 없습니다.</p>}
     {visibleBackups.length > 0 && <section className="dong-card-grid deploy-backups__list" aria-label="프로젝트별 백업 상태">
       {visibleBackups.map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
-        <h2>{backup.projectId}</h2>
-        <div className="deploy-backups__card-head"><h3>DB 백업</h3><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></div>
+        <header className="deploy-backups__card-head"><h2 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{backup.projectId}</span></h2><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></header>
         <dl className="deploy-key-values">
           <div><dt>실행 이유</dt><dd>{backup.trigger === "scheduled" ? "정기" : backup.trigger === "deployment" ? "배포 전" : backup.trigger === "manual" ? "수동" : "기록 없음"}{backup.requestSource ? ` · ${backup.requestSource === "ai" ? "AI" : backup.requestSource === "web" ? "웹" : "스케줄러"}` : ""}{backup.releaseId ? ` · ${backup.releaseId}` : ""}</dd></div>
-          <div><dt>마지막 성공</dt><dd>{dateLabel(backup.lastSuccessAt)}</dd></div>
+          <div><dt>마지막 성공</dt><dd className="deploy-backups__date">{cardDateLabel(backup.lastSuccessAt)}</dd></div>
           <div><dt>백업 크기</dt><dd data-align={backup.sizeBytes === null ? "left" : "right"}>{backup.sizeBytes === null ? "기록 없음" : `${(backup.sizeBytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`}</dd></div>
-          <div><dt>검증값 SHA-256</dt><dd className="deploy-backups__hash">{backup.sha256 ?? "기록 없음"}</dd></div>
           {backup.state === "failed" && <div><dt>실패 정보</dt><dd>{backup.failureCode ?? "코드 없음"} · {dateLabel(backup.lastFailureAt)}</dd></div>}
           {backup.retentionWarning && <div><dt>보관 정리</dt><dd>오래된 백업 확인 필요</dd></div>}
         </dl>

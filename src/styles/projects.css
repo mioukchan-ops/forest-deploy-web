@@ -6,7 +6,7 @@
 .deploy-projects__search{margin-bottom:var(--content-block-gap)}
 .deploy-projects__identity p{font-size:.8125rem;color:var(--color-text-muted);overflow-wrap:anywhere;margin:0}
 .deploy-projects__card dl{display:grid;gap:.75rem;margin:0}
-.deploy-projects__card dd{font-size:.875rem;overflow-wrap:anywhere;text-align:right}
+.deploy-projects__card dd{font-size:.875rem;overflow-wrap:anywhere}
 .deploy-projects__badge{display:inline-block;border-radius:99px;padding:.25rem .6rem;background:var(--feedback-warning-background);color:var(--feedback-warning-text);white-space:nowrap}
 .deploy-projects__badge--ready{background:var(--color-success-background);color:var(--color-success-text)}
 .deploy-projects__empty{color:var(--color-text-muted)}

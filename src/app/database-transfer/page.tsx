@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRightLeft, RefreshCw } from "lucide-react";
+import { ArrowRightLeft, RefreshCw, Server } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/modal";
 import { CardJobProgress } from "@/components/card-job-progress";
@@ -31,11 +31,11 @@ export default function DatabaseTransferPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
-  const inFlight = useRef(false);
+  const inFlight = useRef<string | null>(null);
   const projectRef = useRef(projectId);projectRef.current = projectId;
   const refresh = useCallback(async (selected: string, signal?: AbortSignal) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
+    if (inFlight.current === selected) return;
+    inFlight.current = selected;
     try {
       const response = await fetch(`/api/database-transfer${selected ? `?projectId=${encodeURIComponent(selected)}` : ""}`, { cache: "no-store", signal });
       if (!response.ok) throw Error(`조회 실패 (HTTP ${response.status})`);
@@ -43,7 +43,7 @@ export default function DatabaseTransferPage() {
       if (!signal?.aborted && projectRef.current === selected) { setData(result);setError("");setNow(Date.now()); }
     } catch (cause) {
       if (!signal?.aborted && projectRef.current === selected) setError(cause instanceof Error ? cause.message : "이관 정보를 읽지 못했습니다.");
-    } finally { inFlight.current = false;if (!signal?.aborted) setLoading(false); }
+    } finally { if (inFlight.current === selected) inFlight.current = null;if (!signal?.aborted && projectRef.current === selected) setLoading(false); }
   }, []);
   useEffect(() => {
     const controller = new AbortController();let timer: ReturnType<typeof setTimeout>;
@@ -58,11 +58,11 @@ export default function DatabaseTransferPage() {
   const selectedBackup = choice?.mode === "backup" ? backups.find(item => item.id === choice.backupId) : null;
   const days = [...new Set(backups.map(item => item.day))].sort().reverse();
   const jobs = (data?.jobs ?? []).filter(job => job.projectId === projectId);
-  const current = jobs.find(job => active.has(job.status));
+  const anyCurrent = (data?.jobs ?? []).some(job => active.has(job.status));
   const locked = (data?.jobs ?? []).some(job => job.reason === "TRANSFER_NEEDS_OPERATOR");
   function selectProject(id: string) { setProjectId(id);setData(previous => previous ? { ...previous, backups: [] } : previous);setBrowse(false);setChoice(null);setDay("");setTyped("");setError("");setLoading(true); }
   async function submit() {
-    if (!choice || !project || typed !== projectId || busy || current || locked || error || !data?.available || scope === "full" && (!data.fullTransferAvailable || selectedBackup?.scope === "data")) return;
+    if (!choice || !project || typed !== projectId || busy || loading || anyCurrent || locked || error || !data?.available || scope === "full" && (!data.fullTransferAvailable || selectedBackup?.scope === "data")) return;
     setBusy(true);setError("");
     try {
       const response = await fetch("/api/database-transfer/actions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId, mode: choice.mode, backupId: choice.backupId, scope, confirmation: projectId }) });
@@ -75,16 +75,22 @@ export default function DatabaseTransferPage() {
   }
   return <div className="deploy-transfer">
     <header className="page-heading"><div><h1><span className="page-title-icon"><ArrowRightLeft size={22} aria-hidden="true" /></span><span>데이터 이관</span></h1><p>운영 DB 백업을 선택한 프로젝트의 개발 DB에 적용합니다.</p></div><Button icon={RefreshCw} disabled={busy || loading} onClick={() => void refresh(projectId)}>새로고침</Button></header>
-    <section className="erp-card dong-query-card deploy-transfer__setup" aria-labelledby="transfer-setup-title"><h2 id="transfer-setup-title">이관 대상</h2>
-      <label className="erp-field"><span>프로젝트</span><select aria-label="이관 프로젝트" value={projectId} disabled={busy} onChange={event => selectProject(event.target.value)}><option value="">프로젝트 선택</option>{data?.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+    <section className="deploy-transfer__project-section" aria-labelledby="transfer-setup-title"><h2 id="transfer-setup-title">이관 대상</h2>
       <p className="erp-help">운영 DB는 변경하지 않습니다. 선택한 프로젝트의 개발 DB만 교체합니다.</p>
-      <div className="deploy-transfer__actions"><Button disabled={!project || !data?.available || loading || busy || Boolean(current) || locked || Boolean(error)} onClick={() => {setScope("data");setTyped("");setChoice({ mode: "latest", backupId: null });}}>데이터 이관</Button><Button variant="secondary" disabled={!project || !data?.available || loading || busy || Boolean(current) || locked || Boolean(error)} onClick={() => {setDay("");setBrowse(true);}}>선택 데이터 이관</Button></div>
-    </section>
-    {loading && !data && <p role="status">이관 대상을 확인하고 있습니다.</p>}
+      {data && <ul className="dong-card-grid deploy-transfer__projects">{data.projects.map(item => {
+        const recent = data.jobs.find(job => job.projectId === item.id);
+        const disabled = !data.available || loading || busy || anyCurrent || locked || Boolean(error);
+        return <li key={item.id} className="erp-card dong-query-card deploy-transfer__project-card">
+          <header><h3 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{item.name}</span></h3></header>
+          <dl className="deploy-key-values"><div><dt>최근 이관</dt><dd>{recent ? stages[recent.status] ?? stages[recent.progressStage] ?? recent.status : ""}</dd></div><div><dt>마지막 요청</dt><dd>{recent ? dateTime(recent.createdAt) : ""}</dd></div></dl>
+          <footer><Button aria-label={`${item.name} 데이터 이관`} disabled={disabled} onClick={() => {if(projectId !== item.id) selectProject(item.id);setScope("data");setTyped("");setChoice({mode:"latest",backupId:null});}}>데이터 이관</Button><Button variant="secondary" aria-label={`${item.name} 선택 데이터 이관`} disabled={disabled} onClick={() => {if(projectId !== item.id) selectProject(item.id);setDay("");setBrowse(true);}}>선택 데이터 이관</Button></footer>
+        </li>;
+      })}</ul>}
+    </section>    {loading && !data && <p role="status">이관 대상을 확인하고 있습니다.</p>}
     {error && <p className="erp-error" role="alert">{error} {data && "마지막 조회 결과를 표시하지만 새 요청은 할 수 없습니다."}</p>}
     {data && !data.available && <p className="erp-error" role="alert">이관 실행기를 사용할 수 없습니다. 상태를 확인해 주세요.</p>}
     {project && <section className="erp-card dong-query-card deploy-transfer__jobs" aria-labelledby="transfer-jobs-title"><h2 id="transfer-jobs-title">{project.name} 이관 기록</h2>{jobs.length === 0 ? <p className="erp-help">이관 기록이 없습니다.</p> : jobs.slice(0, 5).map(job => <article key={job.id} className="deploy-transfer__job"><dl className="deploy-key-values"><div><dt>요청</dt><dd>{job.mode === "latest" ? "새 운영 백업" : "저장된 운영 백업"} · {job.scope === "full" ? "전체" : "데이터만"}</dd></div><div><dt>요청자</dt><dd>{job.requestSource === "ai" ? "AI" : "사람(웹)"}</dd></div><div><dt>시작</dt><dd>{dateTime(job.createdAt)}</dd></div><div><dt>단계</dt><dd>{stages[job.progressStage] ?? stages[job.status] ?? "상태 확인 중"}</dd></div></dl><CardJobProgress job={{ ...job, reason: failureText(job) }} label={`${project.name} 데이터 이관`} now={now} unavailable={Boolean(error)} /></article>)}</section>}
     {browse && project && <Modal title="저장된 운영 DB 백업 선택" onClose={() => setBrowse(false)}><div className="modal-body deploy-transfer__browser"><p className="erp-help">{project.name}의 서버 백업 폴더입니다. 날짜를 고른 뒤 백업 파일을 선택하세요.</p>{days.length === 0 ? <p role="status">선택할 백업이 없습니다.</p> : <><label className="erp-field"><span>날짜 폴더</span><select aria-label="백업 날짜" value={day} onChange={event => setDay(event.target.value)}><option value="">날짜 선택</option>{days.map(value => <option key={value} value={value}>{value}</option>)}</select></label>{day && <div className="deploy-transfer__files">{backups.filter(item => item.day === day).map(item => <Button key={item.id} variant="secondary" onClick={() => {setScope("data");setTyped("");setChoice({ mode: "backup", backupId: item.id });setBrowse(false);}}>{dateTime(item.createdAt)} · {item.scope === "data" ? "데이터만" : "전체"} · {(item.sizeBytes / 1048576).toFixed(1)} MB</Button>)}</div>}</>}</div></Modal>}
-    {choice && project && <Modal title="개발 DB 덮어쓰기 확인" onClose={() => {if(!busy)setChoice(null);}}><div className="modal-body deploy-transfer__confirm"><p className="deploy-transfer__warning">{project.name} 개발 DB의 현재 내용이 교체됩니다. 먼저 개발 DB를 보호 백업하고, 실패 시 복구를 시도합니다.</p><p>{choice.mode === "latest" ? "데이터만 새 운영 DB 백업을 만든 뒤 이관합니다." : `선택한 운영 백업: ${choice.backupId} · ${selectedBackup?.scope === "data" ? "데이터만" : "전체"}`}</p><fieldset><legend>이관 범위</legend><label><input type="radio" name="transfer-scope" value="data" checked={scope === "data"} onChange={() => setScope("data")} /> 데이터만: 개발 DB의 테이블 구조와 함수를 유지하고 데이터 내용을 교체</label><label><input type="radio" name="transfer-scope" value="full" checked={scope === "full"} disabled={!data?.fullTransferAvailable || selectedBackup?.scope === "data"} onChange={() => setScope("full")} /> 전체: 테이블 구조, 함수, 데이터를 함께 교체</label>{!data?.fullTransferAvailable ? <p className="erp-help">전체 이관은 준비 중입니다. 현재 데이터만 이관할 수 있습니다.</p> : selectedBackup?.scope === "data" && <p className="erp-help">이 백업에는 데이터만 들어 있어 전체 이관을 선택할 수 없습니다.</p>}</fieldset><label className="erp-field"><span>확인하려면 프로젝트 ID {projectId} 입력</span><input value={typed} autoComplete="off" onChange={event => setTyped(event.target.value)} /></label><div className="deploy-transfer__actions"><Button variant="secondary" disabled={busy} onClick={() => setChoice(null)}>취소</Button><Button disabled={typed !== projectId || busy || Boolean(current) || locked || Boolean(error)} onClick={() => void submit()}>개발 DB 이관 요청</Button></div></div></Modal>}
+    {choice && project && <Modal title="개발 DB 덮어쓰기 확인" onClose={() => {if(!busy)setChoice(null);}}><div className="modal-body deploy-transfer__confirm"><p className="deploy-transfer__warning">{project.name} 개발 DB의 현재 내용이 교체됩니다. 먼저 개발 DB를 보호 백업하고, 실패 시 복구를 시도합니다.</p><p>{choice.mode === "latest" ? "데이터만 새 운영 DB 백업을 만든 뒤 이관합니다." : `선택한 운영 백업: ${choice.backupId} · ${selectedBackup?.scope === "data" ? "데이터만" : "전체"}`}</p><fieldset><legend>이관 범위</legend><label><input type="radio" name="transfer-scope" value="data" checked={scope === "data"} onChange={() => setScope("data")} /> 데이터만: 개발 DB의 테이블 구조와 함수를 유지하고 데이터 내용을 교체</label><label><input type="radio" name="transfer-scope" value="full" checked={scope === "full"} disabled={!data?.fullTransferAvailable || selectedBackup?.scope === "data"} onChange={() => setScope("full")} /> 전체: 테이블 구조, 함수, 데이터를 함께 교체</label>{!data?.fullTransferAvailable ? <p className="erp-help">전체 이관은 준비 중입니다. 현재 데이터만 이관할 수 있습니다.</p> : selectedBackup?.scope === "data" && <p className="erp-help">이 백업에는 데이터만 들어 있어 전체 이관을 선택할 수 없습니다.</p>}</fieldset><label className="erp-field"><span>확인하려면 프로젝트 ID {projectId} 입력</span><input value={typed} autoComplete="off" onChange={event => setTyped(event.target.value)} /></label><div className="deploy-transfer__actions"><Button variant="secondary" disabled={busy} onClick={() => setChoice(null)}>취소</Button><Button disabled={typed !== projectId || busy || loading || anyCurrent || locked || Boolean(error)} onClick={() => void submit()}>개발 DB 이관 요청</Button></div></div></Modal>}
   </div>;
 }

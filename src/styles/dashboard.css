@@ -19,7 +19,6 @@
 .deploy-dashboard__project-card {display:flex;flex-direction:column;align-items:stretch;min-width:0;gap:16px}
 .deploy-dashboard__project-heading h3 {margin:0;font-size:var(--text-section);overflow-wrap:anywhere}
 .deploy-dashboard__project-details {margin-block:0}
-.workspace-content .deploy-dashboard__project-card dd {text-align:right;overflow-wrap:anywhere}
 .deploy-dashboard__project-card .deploy-project-status {display:flex;flex-direction:column;flex:1;gap:14px}
 .deploy-dashboard__project-card .deploy-project-status > * {margin-block:0}
 .deploy-dashboard__project-card .deploy-project-status__links {margin-top:auto;padding-top:14px;border-top:1px solid var(--color-border)}
@@ -36,14 +35,14 @@
 .deploy-dashboard__batch-reason {margin: 0 0 18px;padding: 12px 14px;border-left: 4px solid var(--feedback-warning-text);border-radius: var(--radius-field);background: var(--feedback-warning-background);color: var(--feedback-warning-text);line-height: 1.5;overflow-wrap: anywhere}
 .deploy-dashboard__batch code {font: inherit;font-weight: 700;overflow-wrap: anywhere}
 .deploy-dashboard__batch dl {margin: 0}
-.workspace-content .deploy-dashboard__batch dd {text-align:right;font-variant-numeric:tabular-nums}
+.workspace-content .deploy-dashboard__batch dd {font-variant-numeric:tabular-nums}
 .deploy-dashboard__batch dl > div {border-top: 1px solid var(--color-border);padding-top: 12px}
 .deploy-dashboard__error {color: var(--feedback-warning-text);overflow-wrap: anywhere}
 .deploy-dashboard__services {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
 .deploy-dashboard__service {min-width:0;display:flex;flex-direction:column;gap:16px}
 .deploy-dashboard__service h2 {margin:0;font-size:var(--text-body);line-height:1.5}
 .deploy-dashboard__service dl {margin:0}
-.workspace-content .deploy-dashboard__service dd {text-align:right;font-variant-numeric:tabular-nums}
+.workspace-content .deploy-dashboard__service dd {font-variant-numeric:tabular-nums}
 .deploy-dashboard__service-note {margin:0;color:var(--color-text-muted);font-size:var(--text-small)}
 .deploy-dashboard__service footer {display:flex;justify-content:flex-end;margin-top:auto;padding-top:12px;border-top:1px solid var(--color-border)}
 @container deploy-dashboard (min-width:44rem) { .deploy-dashboard__services {grid-template-columns:repeat(4,minmax(0,1fr))} }

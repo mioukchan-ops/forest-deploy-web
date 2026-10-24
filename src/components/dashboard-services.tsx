@@ -33,7 +33,7 @@ export function DashboardServices({ refreshKey }: { refreshKey: number }) {
       return <article className="erp-card dong-query-card deploy-dashboard__service" key={`${group.resource}-${group.target}`}>
         <header><h2 className="project-card-title"><Icon aria-hidden="true" /><span>{title} 상태</span></h2></header>
         <dl className="deploy-key-values">{([["running", "실행"], ["stopped", "중지"], ["processing", "처리 중"], ["attention", "확인 필요"]] as const).map(([key, name]) =>
-          <div key={key}><dt>{name}</dt><dd>{readable ? `${row[key]?.toLocaleString("ko-KR")}개` : "—"}</dd></div>)}</dl>
+          <div key={key}><dt>{name}</dt><dd>{readable ? `${row[key]?.toLocaleString("ko-KR")}개` : ""}</dd></div>)}</dl>
         <p className="deploy-dashboard__service-note" role="status">{error || row && !row.available ? "상태 조회 확인 필요" : row ? `등록 ${row.total?.toLocaleString("ko-KR")}개${row.firstDeploymentRequired ? ` · 최초 배포 필요 ${row.firstDeploymentRequired.toLocaleString("ko-KR")}개` : ""}` : "상태 확인 중…"}</p>
         <footer><Link className="button secondary" prefetch={false} href={`/${group.resource === "server" ? "servers" : "databases"}?target=${group.target}`} aria-label={`${title} 관리 바로 가기`}><ArrowUpRight size={16} aria-hidden="true" /><span>바로 가기</span></Link></footer>
       </article>;

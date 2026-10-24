@@ -152,3 +152,13 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/app/deploy/page.tsx`, `src/styles/deploy.css`: PC 가용 폭에서는 배포 카드 3열, 태블릿 2열, 휴대폰 1열이다. 프로젝트명은 줄바꿈하되 개발/운영 단어는 한 단위로 유지하고, 같은 행의 작업 버튼은 카드 하단에 맞춘다.
 - `src/lib/service-overview.ts`, `src/components/dashboard-services.tsx`: 확인 필요 중 `DEV_FIRST_DEPLOY_REQUIRED` 개수를 별도로 설명한다. 실제 개발 PC에서 Vast Forest 및 Edu 웹 4개가 최초 배포 필요, ERP 실행, 동관리 중지임을 읽기 전용으로 확인했다. 배포 필요를 정상 실행이나 일반 중지로 바꾸어 집계하지 않는다.
 - 추가 UI 검증: `C:/ForestDeploy/staging/dashboard-cards/recheck-20261024/results.json`, `C:/ForestDeploy/staging/manual-backups/deploy-three-column-polished-final/results.json`. 타입·린트 원시는 `C:/ForestDeploy/staging/manual-backups/integrated-final-*.log`, 전체 146개 단위/회귀 테스트 결과는 `integrated-release-tests.log`에 보관한다. 실제 원본 백업과 운영 반영 결과는 `MANUAL_BACKUPS_20261024.md`에 이어서 기록한다.
+
+## 2026-10-24 최종 카드 디자인 통일
+
+- `src/styles/shell.css`의 공통 `deploy-key-values`에 항목명 왼쪽/값 오른쪽 정렬을 모았다. dashboard/projects/databases/database-transfer의 중복 정렬 선언을 제거했다. 빈 값은 빈칸으로 표시하고 실제 0 및 오류 안내는 보존한다.
+- 데이터 이관은 `src/app/database-transfer/page.tsx`의 프로젝트 카드 목록으로 변경했다. 공통 서버 아이콘/헤더/본문/푸터를 사용하며 푸터 우측에 데이터 이관·선택 데이터 이관을 배치한다. 기존 확인창, 개발 DB 사전 백업, 실행 중 중복 방지와 전체 이관 제한은 유지한다.
+- DB 백업은 PC 3열, 태블릿 2열, 휴대폰 1열이다. SHA-256 검증값 행은 사용자 화면에서 제거했지만 서버 무결성 검사와 자료는 유지한다. 파일/DB/서버 관리도 같은 헤더와 푸터 기준을 사용한다.
+- 동일 PC 1440×900에서 DB 백업·파일·DB·서버 관리 제목 18.6px/700, 헤더 여백 14px 16px, 버튼 높이 44px를 실제 계산된 스타일로 확인했다. 390×844, 820×1180, 844×390 및 밝기 모드별 넘침과 카드 정렬을 검사했다.
+- 화면 증거: `C:/ForestDeploy/staging/backup-three-columns/results.json`, `manual-backups/transfer-project-cards-aligned/results.json`, `empty-values-ui/results.json`, `manual-backup-ui/results.json`. 이관 UI는 모의 요청으로 대상 프로젝트/백업 선택을 검증했으며 실제 DB 이관은 실행하지 않았다.
+- 회귀 검사 원시 로그: `C:/ForestDeploy/staging/manual-backups/unified-final-tests.log` (146/146 PASS), `unified-final-typecheck.log`, `unified-final-lint.log` (각 exit 0).
+- 이전 통합 빌드의 PowerShell 문법 검사 자식 프로세스 5초 제한이 부하 상황에서 초과했다. `test/database-control.test.mjs`의 해당 검사 제한만 15초로 조정하고 동일 검증을 통과했다. 제품 실행 로직이나 검증 조건은 바꾸지 않았다. 운영 반영 결과는 별도 최종 증거에 기록한다.

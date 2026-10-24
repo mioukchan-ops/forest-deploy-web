@@ -13,4 +13,4 @@ body input[data-slot="input"]:is([type="number"], [data-input-format="integer"],
 .workspace-content .deploy-key-values > div { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
 .workspace-content :where(.deploy-key-values dt, .deploy-key-values dd) { min-width: 0; margin: 0; text-align: left; overflow-wrap: anywhere; }
 .workspace-content .deploy-key-values dt { color: var(--color-text-muted); font-size: var(--text-small); }
-.workspace-content .deploy-key-values dd { max-width: 65%; }
+.workspace-content .deploy-key-values dd { max-width: 65%; text-align: right; }

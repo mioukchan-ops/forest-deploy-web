@@ -156,7 +156,7 @@ test('scheduled-task batch uses one fixed read-only PowerShell call and validate
       `if($errors.Count){exit 1}`;
     const parsed = spawnSync('C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe',
       ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(parse, 'utf16le').toString('base64')],
-      { windowsHide: true, encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] });
+      { windowsHide: true, encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] });
     assert.equal(parsed.status, 0, 'generated PowerShell must parse');
     assert.equal((script.match(/Get-ScheduledTask/g) ?? []).length, 1);
     assert.match(script, /development-receiver\.mjs serve/);

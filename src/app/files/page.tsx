@@ -66,7 +66,7 @@ export default function FilesPage() {
     {listing?.availability === "available" && rows.length > 0 && <>
       <section className="dong-card-grid deploy-files__list" aria-label={`${target === "dev" ? "개발 원본 소스" : "운영 배포 파일"} 백업 목록`}>
         {rows.slice((page - 1) * 5, page * 5).map(row => <article className="erp-card dong-query-card deploy-files__card" key={row.projectId}>
-          <div className="deploy-files__card-head"><h2 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{row.projectId}</span></h2><strong data-state={row.source.status}>{statusLabel[row.source.status]}</strong></div>
+          <header className="deploy-files__card-head"><h2 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{row.projectId}</span></h2><strong data-state={row.source.status}>{statusLabel[row.source.status]}</strong></header>
           <dl className="deploy-key-values">
             <div><dt>마지막 백업</dt><dd>{dateLabel(row.source.lastBackupAt)}</dd></div>
             <div><dt>{target === "dev" ? "백업 식별자" : "배포 버전"}</dt><dd>{row.source.release ?? "기록 없음"}</dd></div>

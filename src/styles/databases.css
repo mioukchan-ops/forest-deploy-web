@@ -15,7 +15,6 @@
 .deploy-databases__state[data-state="processing"]{background:var(--color-accent-soft);color:var(--color-accent-readable)}
 .deploy-databases__body .deploy-key-values{margin:0}
 .deploy-databases__body .card-job-progress{margin-top:14px;padding-top:14px;border-top:1px solid var(--color-border)}
-.workspace-content .deploy-databases__card dd{text-align:right;overflow-wrap:anywhere}
 .deploy-databases__controls{margin-top:auto;padding-top:14px;border-top:1px solid var(--color-border)}
 .deploy-databases__actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px}
 .deploy-databases__reason{font-size:var(--text-small);color:var(--color-text-muted);line-height:1.6;overflow-wrap:anywhere}
