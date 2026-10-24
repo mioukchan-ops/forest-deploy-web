@@ -53,7 +53,7 @@ export function HistorySearch({ entries }: { entries: Entry[] }) {
   return <>
     <SearchPanel className="deploy-operations__search" role="search" aria-label="배포 기록 검색" noValidate onSubmit={apply}
       quickRanges={<div className="search-quick-ranges" role="group" aria-label="기간 빠른 선택">
-        {([["오늘", 1], ["최근 7일", 7], ["최근 30일", 30], ["전체", 0]] as const).map(([label, days]) => {
+        {([["전체", 0], ["오늘", 1], ["최근 7일", 7], ["최근 30일", 30]] as const).map(([label, days]) => {
           const dates = days ? recent(days) : all;
           const selected = draft.dates.from === dates.from && draft.dates.to === dates.to;
           return <Button key={label} type="button" variant={selected ? "primary" : "secondary"} aria-pressed={selected} onClick={() => choose(dates)}>{label}</Button>;

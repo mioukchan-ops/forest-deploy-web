@@ -17,7 +17,7 @@ export function CardSortControls({ label, value, options, onChange }: {
     {options.map((option) => {
       const priority = value.findIndex((item) => item === `${option.value}_asc` || item === `${option.value}_desc`);
       const direction = priority < 0 ? null : value[priority].endsWith("_asc") ? "asc" : "desc";
-      return <Button key={option.value} icon={ListOrdered} variant={direction ? "primary" : "secondary"} aria-label={`${option.label} ${direction === "asc" ? "오름차순" : direction === "desc" ? "내림차순" : "정렬"}`} aria-pressed={!!direction} aria-description={priority >= 0 ? `정렬 ${priority + 1}순위. 다시 누르면 ${direction === "asc" ? "내림차순" : "해제"}` : "누르면 오름차순으로 정렬"} onClick={() => toggle(option.value)}>{option.label}{direction === "asc" ? <ArrowUp size={14} aria-hidden="true" /> : direction === "desc" ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowDownUp size={14} aria-hidden="true" />}</Button>;
+      return <Button key={option.value} icon={ListOrdered} variant={direction ? "primary" : "secondary"} aria-label={`${option.label} ${direction === "asc" ? "오름차순" : direction === "desc" ? "내림차순" : "정렬"}`} aria-pressed={!!direction} aria-description={priority >= 0 ? `정렬 ${priority + 1}순위. 다시 누르면 ${direction === "asc" ? "내림차순" : "해제"}` : "누르면 오름차순으로 정렬"} onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })} onClick={() => toggle(option.value)}>{option.label}{direction === "asc" ? <ArrowUp size={14} aria-hidden="true" /> : direction === "desc" ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowDownUp size={14} aria-hidden="true" />}</Button>;
     })}
   </div></div>;
 }

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Database, Play, RefreshCw, Server, Square } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
+import { CardSortControls } from "@/shared/components/card-sort-controls";
+import { compareRecordSortChain } from "@/shared/domain/record-sort";
 import { useScrollList } from "@/components/use-scroll-list";
 import { EnvironmentSwitch } from "@/shared/components/environment-switch";
 import { useInteraction } from "@/shared/components/interaction-provider";
@@ -69,6 +71,7 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(0);
+  const [sorts, setSorts] = useState<string[]>([]);
   const currentTarget = useRef<Target>(initialTarget);
   const submitting = useRef(false);
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -97,9 +100,19 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
     return () => { controller.abort(); if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
   }, [refresh]);
   const databases = data?.items ?? [];
-  const { visibleCount, listRef, endRef } = useScrollList(databases.length, `${resource}:${target}`);
-  const visible = databases.slice(0, visibleCount);
   const environment = target === "dev" ? "개발" : "운영";
+  const rows = databases.map((database, index) => {
+    const job = data?.jobs.filter(item => (resource === "database" ? item.databaseId : item.serverId) === database.id && item.target === target)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    return { database, job, active: Boolean(job && !terminal.has(job.status)), index };
+  });
+  const sorted = sorts.length ? rows.sort((a, b) => compareRecordSortChain(a, b, sorts, {
+    name: { kind: "text", value: row => row.database.name },
+    state: { kind: "text", value: row => row.active ? "처리 중" : stateNames[row.database.state] ?? "상태 확인 불가" },
+    last: { kind: "number", value: row => { const time = Date.parse(row.job?.createdAt ?? ""); return Number.isFinite(time) ? time : null; } },
+  }, (a, b) => a.index - b.index)) : rows;
+  const { visibleCount, listRef, endRef } = useScrollList(sorted.length, `${resource}:${target}:${sorts.join(",")}`);
+  const visible = sorted.slice(0, visibleCount);
 
   function selectTarget(next: Target) {
     if (busy || currentTarget.current === next) return;
@@ -123,14 +136,14 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
   return <div className="deploy-databases">
     <header className="page-heading"><div><h1><span className="page-title-icon"><Icon size={22} aria-hidden="true" /></span><span>{noun} 관리</span></h1><p>환경별 {noun} 상태를 확인하고 시작·재시작·중지를 실행합니다.</p></div><Button icon={RefreshCw} disabled={loading || busy} onClick={() => { setLoading(true); void refresh(); }}>새로고침</Button></header>
     <div className="deploy-databases__toolbar"><h2>{environment} {noun} 목록</h2><EnvironmentSwitch value={target} onChange={selectTarget} noun={noun} icon={Icon} disabled={busy} /><DialogScrollCue label={`${noun} 목록을 위아래로 스크롤하세요`} targetRef={listRef} /></div>
+    <CardSortControls label={`${environment} ${noun} 목록 정렬`} value={sorts} onChange={setSorts}
+      options={[{ value: "name", label: "프로젝트명" }, { value: "state", label: `${noun} 상태` }, { value: "last", label: "최근 실행" }]} />
     {target === "prod" && <p className="deploy-databases__production">운영 {noun} 관리 화면입니다. 중지·재시작은 연결된 운영 서비스에 영향을 줍니다.</p>}
     {error && <p role="alert" className="deploy-databases__error">{error} {data ? "마지막 조회 결과이며, 상태를 다시 확인할 때까지 실행할 수 없습니다." : ""}</p>}
     {actionError && <p role="alert" className="deploy-databases__error">{actionError}</p>}
     <div className="scroll-card-list deploy-databases__scroll" ref={listRef} role="region" aria-label={`${environment} ${noun} 목록`} tabIndex={0}>
       {loading && !data ? <p role="status">{noun} 상태를 확인하는 중…</p> : !databases.length ? <p className="erp-card deploy-databases__empty">{error ? `${noun} 목록을 확인할 수 없습니다.` : `등록된 ${noun}가 없습니다.`}</p> : <ul className="dong-card-grid deploy-databases__list">
-        {visible.map(database => {
-          const job = data?.jobs.filter(item => (resource === "database" ? item.databaseId : item.serverId) === database.id && item.target === target).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-          const active = Boolean(job && !terminal.has(job.status));
+        {visible.map(({ database, job, active }) => {
           return <li className="erp-card dong-query-card deploy-databases__card" key={database.id}>
             <header className="deploy-databases__card-heading"><h3 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{database.name}</span></h3></header>
             <div className="deploy-databases__body"><dl className="deploy-key-values"><div><dt>환경</dt><dd>{environment}</dd></div><div><dt>{noun} 상태</dt><dd><span className="deploy-databases__state" data-state={active ? "processing" : database.state}>{active ? "처리 중" : stateNames[database.state] ?? "상태 확인 불가"}</span></dd></div><div><dt>연결 프로젝트</dt><dd>{database.projects.join(", ") || "등록된 연결 없음"}</dd></div>{job && <div><dt>최근 실행</dt><dd>{actionNames[job.action]} · {job.requestSource === "ai" ? "AI" : "웹"}</dd></div>}</dl>{database.reason && <p className="deploy-databases__reason">{reasonText(database.reason)}</p>}<CardJobProgress job={job ? { ...job, reason: reasonText(job.reason) } : undefined} label={`${environment} ${database.name}`} now={now} unavailable={Boolean(error)} /></div>

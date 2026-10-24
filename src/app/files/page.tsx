@@ -5,6 +5,8 @@ import { EnvironmentSwitch } from "@/shared/components/environment-switch";
 import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
 import { useScrollList } from "@/components/use-scroll-list";
 import { Button } from "@/shared/components/ui/button";
+import { CardSortControls } from "@/shared/components/card-sort-controls";
+import { compareRecordSortChain } from "@/shared/domain/record-sort";
 import { query } from "@/lib/query-repository";
 import { ManualBackupAction, useManualBackups } from "@/components/manual-backup-action";
 import "@/styles/files.css";
@@ -30,10 +32,11 @@ function devBackupReason(items: ReturnType<typeof useManualBackups>["unavailable
 
 export default function FilesPage() {
   const [target, setTarget] = useState<"dev" | "prod">("prod");
+  const [sort, setSort] = useState<string[]>([]);
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const manual = useManualBackups(() => void refresh());
+  const manual = useManualBackups(() => void refresh(), target);
   useEffect(() => {
     let active = true;
     setLoading(true); setError(""); setListing(null);
@@ -45,15 +48,20 @@ export default function FilesPage() {
   }, [target]);
   async function refresh() {
     setLoading(true); setError("");
-    try { setListing(await query<Listing>(`/api/files?target=${target}`, { fresh: true })); }
+    try { setListing(await query<Listing>(`/api/files?target=${target}&refresh=1`, { fresh: true })); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "소스 백업 목록을 읽지 못했습니다."); }
     finally { setLoading(false); }
   }
   async function refreshAll() {
     await Promise.allSettled([refresh(), manual.refreshJobs()]);
   }
-  const rows = listing?.target === target ? listing.backups : [];
-  const { visibleCount, listRef, endRef } = useScrollList(rows.length, target);
+  const rows = (listing?.target === target ? [...listing.backups] : []).sort((a, b) => compareRecordSortChain(a, b, sort, {
+    project: { kind: "text", value: row => row.projectId },
+    state: { kind: "text", value: row => statusLabel[row.source.status] },
+    date: { kind: "number", value: row => { const time = Date.parse(row.source.lastBackupAt ?? ""); return Number.isFinite(time) ? time : null; } },
+    size: { kind: "number", value: row => row.source.bytes },
+  }, () => 0));
+  const { visibleCount, listRef, endRef } = useScrollList(rows.length, `${target}:${sort.join(",")}`);
   return <div className="deploy-files">
     <header className="page-heading deploy-files__header"><div><h1><span className="page-title-icon"><FolderArchive size={22} aria-hidden="true" /></span><span>파일 관리</span></h1><p>개발 원본 소스와 운영 배포 파일의 백업 상태·보관 기록을 확인합니다.</p></div>
       <Button icon={RefreshCw} disabled={loading} onClick={() => void refreshAll()}>{loading ? "새로고침 중…" : "새로고침"}</Button></header>
@@ -66,6 +74,7 @@ export default function FilesPage() {
     {listing?.availability === "available" && rows.length === 0 && <p className="erp-card deploy-files__empty">등록된 소스 백업 대상이 없습니다.</p>}
     {listing?.availability === "available" && rows.length > 0 && <>
       <div className="deploy-files__list-heading"><h2>백업 목록</h2><DialogScrollCue label="파일 백업 목록을 위아래로 스크롤하세요" targetRef={listRef} /></div>
+      <CardSortControls label="파일 백업 정렬" value={sort} onChange={setSort} options={[{ value: "project", label: "프로젝트명" }, { value: "state", label: "백업 상태" }, { value: "date", label: "마지막 백업" }, { value: "size", label: "크기" }]} />
       <div ref={listRef} className="scroll-card-list" role="region" aria-label={`${target === "dev" ? "개발 원본 소스" : "운영 배포 파일"} 백업 목록`} tabIndex={0}>
       <section className="dong-card-grid deploy-files__list">
         {rows.slice(0, visibleCount).map(row => <article className="erp-card dong-query-card deploy-files__card" key={row.projectId}>

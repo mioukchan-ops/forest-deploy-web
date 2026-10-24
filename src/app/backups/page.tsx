@@ -1,6 +1,8 @@
 "use client";
 import { DatabaseBackup, RefreshCw, Server } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { CardSortControls } from "@/shared/components/card-sort-controls";
+import { compareRecordSortChain } from "@/shared/domain/record-sort";
 import { SwitchField } from "@/shared/components/switch-field";
 import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
 import { useScrollList } from "@/components/use-scroll-list";
@@ -42,6 +44,7 @@ const cardDateLabel = (value: string | null) => value && Number.isFinite(Date.pa
 export default function BackupsPage() {
   const { confirm } = useInteraction();
   const [backups, setBackups] = useState<Backup[]>([]);
+  const [sort, setSort] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [schedule, setSchedule] = useState<Schedule | null>(null);
@@ -88,8 +91,13 @@ export default function BackupsPage() {
     await Promise.allSettled([refresh(), refreshSchedule(), manual.refreshJobs()]);
   }
 
-  const visibleBackups = backups.filter(backup => backup.hasDatabase);
-  const { visibleCount, listRef, endRef } = useScrollList(visibleBackups.length, "database-backups");
+  const visibleBackups = backups.filter(backup => backup.hasDatabase).sort((a, b) => compareRecordSortChain(a, b, sort, {
+    project: { kind: "text", value: row => row.projectId },
+    state: { kind: "text", value: row => stateLabel[row.state] },
+    date: { kind: "number", value: row => { const time = Date.parse(row.lastSuccessAt ?? ""); return Number.isFinite(time) ? time : null; } },
+    size: { kind: "number", value: row => row.sizeBytes },
+  }, () => 0));
+  const { visibleCount, listRef, endRef } = useScrollList(visibleBackups.length, `database-backups:${sort.join(",")}`);
 
   return <div className="deploy-backups">
     <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>DB 백업</span></h1><p>운영 DB의 정기 일정과 프로젝트별 마지막 백업 기록을 확인합니다.</p></div>
@@ -115,7 +123,9 @@ export default function BackupsPage() {
     </section>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
     {backups.length > 0 && visibleBackups.length === 0 && <p className="erp-card deploy-backups__empty">DB 백업 대상이 없습니다.</p>}
-    {visibleBackups.length > 0 && <section className="deploy-backups__list-section" aria-label="프로젝트별 DB 백업 상태"><div className="deploy-backups__list-toolbar"><h2>프로젝트별 DB 백업</h2><DialogScrollCue label="DB 백업 목록을 위아래로 스크롤하세요" targetRef={listRef} /></div><div className="scroll-card-list" ref={listRef} role="region" aria-label="프로젝트별 DB 백업 목록" tabIndex={0}><div className="dong-card-grid deploy-backups__list">
+    {visibleBackups.length > 0 && <section className="deploy-backups__list-section" aria-label="프로젝트별 DB 백업 상태"><div className="deploy-backups__list-toolbar"><h2>프로젝트별 DB 백업</h2><DialogScrollCue label="DB 백업 목록을 위아래로 스크롤하세요" targetRef={listRef} /></div>
+      <CardSortControls label="DB 백업 정렬" value={sort} onChange={setSort} options={[{ value: "project", label: "프로젝트명" }, { value: "state", label: "백업 상태" }, { value: "date", label: "마지막 백업" }, { value: "size", label: "크기" }]} />
+      <div className="scroll-card-list" ref={listRef} role="region" aria-label="프로젝트별 DB 백업 목록" tabIndex={0}><div className="dong-card-grid deploy-backups__list">
       {visibleBackups.slice(0, visibleCount).map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
         <header className="deploy-backups__card-head"><h2 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{backup.projectId}</span></h2><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></header>
         <dl className="deploy-key-values">

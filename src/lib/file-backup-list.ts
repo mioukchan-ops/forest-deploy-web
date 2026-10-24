@@ -1,6 +1,7 @@
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { join, parse, win32 } from "node:path";
 import { execFile } from "node:child_process";
+import { readStatusSnapshot } from "./status-read-repository.ts";
 import { promisify } from "node:util";
 import { readBackupStatuses } from "./backup-status";
 
@@ -92,7 +93,8 @@ async function readDevelopmentArchives(): Promise<ProjectListing[]> {
 export async function readSourceBackupListing(target: "dev" | "prod", root = win32.join(parse(process.env.SystemRoot ?? "C:/Windows").root.replace(/^[A-Za-z]:/, "D:"), "운영 백업"),
   readDev = readDevelopmentArchives) {
   if (target === "dev") {
-    try { return { target, availability: "available" as const, backups: await readDev() }; }
+    try { return { target, availability: "available" as const, backups: await (readDev === readDevelopmentArchives
+      ? readStatusSnapshot("files:dev", readDev, () => true) : readDev()) }; }
     catch { return { target, availability: "unavailable" as const, backups: [] }; }
   }
   try { if (!(await lstat(root)).isDirectory()) throw Error("BACKUP_ROOT_UNAVAILABLE"); }

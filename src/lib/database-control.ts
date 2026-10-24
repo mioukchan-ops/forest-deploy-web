@@ -7,6 +7,7 @@ import { win32 } from "node:path";
 import { apiAuthorized } from "./admin-auth";
 import { deploymentDatabases } from "./backup-selection";
 import { operatingPath } from "./runtime-path";
+import { readStatusSnapshot } from "./status-read-repository.ts";
 
 export type DatabaseTarget = "dev" | "prod";
 export type DatabaseAction = "start" | "stop" | "restart";
@@ -108,6 +109,12 @@ export async function inspectDevelopment(row: Registered, run = spawn): Promise<
 }
 
 export async function listDatabaseCards(target: DatabaseTarget, configFile = existsSync(CONTROL_CONFIG) ? CONTROL_CONFIG : CONFIG, inspect = inspectDatabase): Promise<DatabaseCard[]> {
+  const load = () => readDatabaseCards(target, configFile, inspect);
+  if (configFile !== (existsSync(CONTROL_CONFIG) ? CONTROL_CONFIG : CONFIG) || inspect !== inspectDatabase) return load();
+  return readStatusSnapshot(`databases:${target}`, load, cards => cards.every(card => card.state === "running" || card.state === "stopped"));
+}
+
+async function readDatabaseCards(target: DatabaseTarget, configFile: string, inspect: typeof inspectDatabase): Promise<DatabaseCard[]> {
   const rows = await registeredDatabases(configFile);
   if (target === "dev") {
     const available = existsSync(WORKER) && existsSync(NODE);

@@ -186,3 +186,15 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/styles/deploy.css`: 우측 정렬된 환경 버튼과 정렬 영역의 간격만 정의하고, 공통 가로 스트립의 숨긴 스크롤바·버튼 크기·모바일 가로 스크롤을 유지한다. 공통 버튼/색상/타이포그래피 토큰은 바꾸지 않는다.
 - 원본 분석·체험 클릭 결과는 `replica/recon.md` S08과 `replica/design/components.md`에 기록한다. 동관리 입금/지출은 별도 메뉴이며, 배포 환경 탭은 동관리 공통 버튼 패턴을 배포 업무에 맞게 연결한 것이다.
 - 정적 검사 원시: `C:/ForestDeploy/staging/deploy-status-sort/tests.log` 151/151 PASS, `typecheck.log`/`lint.log` exit 0, `contrast.log` 기존 토큰 4개 쌍 AA 통과. 실제 브라우저와 운영 반영 결과는 별도 최종 검증 문서에 기록한다.
+
+## 2026-10-25 관리 목록 정렬과 조회 비용
+
+- `src/app/history/history-search.tsx`: 기간 퀵버튼을 전체 → 오늘 → 최근 7일 → 최근 30일 순서로 배치했다. 날짜 선택/검색 적용 규칙은 그대로 유지한다. 배포 요청 상태의 환경 탭 위치는 변경하지 않았다.
+- `src/components/service-management.tsx`: 서버/DB 목록에 공통 CardSortControls와 compareRecordSortChain을 사용해 프로젝트명·표시 상태·최근 실행 정렬을 연결했다. 활성 작업은 카드와 정렬에서 모두 처리 중으로 취급한다. 최근 실행은 요청 시각의 숫자 값으로 비교한다.
+- `src/app/backups/page.tsx`, `src/app/files/page.tsx`: 프로젝트명·백업 상태·마지막 백업·크기 정렬. 없는 날짜는 양방향 마지막이며 0바이트는 유효하다. 정렬 해제는 기존 API 순서로 돌아간다. 전체 자료를 먼저 정렬하고 기존 내부 스크롤에서 3개씩 펼친다. 정렬/환경 변경은 목록을 처음으로 돌리고 자동 갱신은 선택을 유지한다.
+- 정렬 버튼의 모양·색·우측 정렬·가로 스크롤은 이미 복사된 동관리 공통 컴포넌트/CSS를 그대로 사용한다. 새 정렬 전용 컴포넌트나 테마를 만들지 않았다.
+- `src/lib/status-read-repository.ts`, `database-control.ts`, `file-backup-list.ts`, `api/service-overview/route.ts`: 인증된 운영 상태 자료의 동시 수집을 공유한다. DB/개발 파일 결과는 최대 3초 재사용하고 오류·확인 불가 DB 결과는 재사용하지 않는다. 대시보드 요약에는 추가 보관 시간을 더하지 않아 캐시 시간이 중첩되지 않는다. 권한 검증/인증 응답은 캐시하지 않는다.
+- DB·서버·수동 백업 요청을 접수하면 관련 상태 저장분을 무효화한다. 파일 관리의 수동 새로고침과 백업 완료 후 조회는 refresh=1로 기존 자료 재사용을 건너뛴다.
+- `src/components/manual-backup-action.tsx`, `api/manual-backups/route.ts`: 운영 DB/파일 화면은 target=prod로 조회하여 불필요한 개발 PC 백업 가능 여부 SSH 조회를 생략한다. 개발 화면은 기존 검사를 유지하고, 환경을 바꾸면 그 환경의 조회가 끝나기 전까지 백업 실행을 막는다. 조회 결과의 jobs는 기존 전체 작업 범위를 유지해 동시 백업 방지 동작을 보존한다.
+- DB/인증 스키마, 실제 서버/DB 시작·중지, 백업 일정은 이 변경에서 실행하거나 변경하지 않았다. 원격 초기 상태 수집 자체의 시간과 반복 조회의 재사용 효과를 구분해 측정한다.
+- `src/shared/components/card-sort-controls.tsx`: 실제 휴대폰 Tab 검사에서 마지막 정렬 버튼이 일부 가려져, 초점을 받을 때 기존 가로 스크롤 영역 안에 버튼이 드러나도록 보완했다. 동관리에서 가져온 디자인은 유지한다. 서버·DB·DB 백업·파일 4개 화면과 5개 화면 크기의 브라우저 검사 42건을 통과했으며 정렬/스크롤의 추가 조회와 업무 실행 POST는 0건이다.

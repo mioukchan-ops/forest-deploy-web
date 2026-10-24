@@ -26,9 +26,10 @@ const reasonLabels: Record<string, string> = {
 };
 const reasonText = (value: string) => reasonLabels[value] ? `${reasonLabels[value]} (${value})` : /^[A-Z][A-Z0-9_]{1,79}$/.test(value) ? `백업을 완료하지 못했습니다. (${value})` : "백업을 완료하지 못했습니다.";
 
-export function useManualBackups(onSuccess: () => void) {
+export function useManualBackups(onSuccess: () => void, environment: "dev" | "prod" = "prod") {
   const [jobs, setJobs] = useState<ManualBackupJob[]>([]);
   const [available, setAvailable] = useState(false);
+  const [availabilityTarget, setAvailabilityTarget] = useState<"dev" | "prod" | null>(null);
   const [unavailableTargets, setUnavailableTargets] = useState<UnavailableTarget[]>([]);
   const [pollError, setPollError] = useState("");
   const [requesting, setRequesting] = useState<Key | null>(null);
@@ -40,11 +41,11 @@ export function useManualBackups(onSuccess: () => void) {
   onSuccessRef.current = onSuccess;
 
   const refreshJobs = useCallback(async (signal?: AbortSignal) => {
-    const data = await query<{ jobs: ManualBackupJob[]; unavailableTargets?: UnavailableTarget[] }>("/api/manual-backups", { fresh: true, signal });
+    const data = await query<{ jobs: ManualBackupJob[]; unavailableTargets?: UnavailableTarget[] }>(`/api/manual-backups?target=${environment}`, { fresh: true, signal });
     if (!signal?.aborted) { setJobs(Array.isArray(data.jobs) ? data.jobs : []);
       setUnavailableTargets(Array.isArray(data.unavailableTargets) ? data.unavailableTargets : []);
-      setNow(Date.now()); setAvailable(true); setPollError(""); }
-  }, []);
+      setNow(Date.now()); setAvailable(true); setAvailabilityTarget(environment); setPollError(""); }
+  }, [environment]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,7 +71,7 @@ export function useManualBackups(onSuccess: () => void) {
 
   async function request(kind: ManualBackupJob["kind"], target: ManualBackupJob["target"], projectId: string) {
     const selected = key(kind, target, projectId);
-    if (submitting.current || requesting || jobs.some(active) || !available) return;
+    if (submitting.current || requesting || jobs.some(active) || !available || availabilityTarget !== target) return;
     submitting.current = true;
     setRequesting(selected); setIssues(current => ({ ...current, [selected]: "" }));
     try {
@@ -85,7 +86,7 @@ export function useManualBackups(onSuccess: () => void) {
     } finally { submitting.current = false; setRequesting(null); }
   }
 
-  return { jobs, now, available, unavailableTargets, pollError, requesting, issues, request, refreshJobs,
+  return { jobs, now, available: available && availabilityTarget === environment, unavailableTargets, pollError, requesting, issues, request, refreshJobs,
     busy: jobs.some(active) || requesting !== null };
 }
 
