@@ -63,3 +63,19 @@ PC·태블릿·휴대폰 가로/세로, 프로필 사진/오류 fallback, 설정
 - 사용자 지정 예외: 요약 카드는 최신 요청대로 항목명 좌/숫자 우 한 줄로 표시한다. 일반 문자값은 우측 값 영역 내부에서 좌측 정렬하며 숫자는 우측 정렬한다. 원본 전체가 가로 요약 카드라고 주장하지 않는다.
 - 대상 매핑: `shell.css`의 `deploy-metric`/`deploy-key-values`에 원본 양끝 배치와 12px 간격, 10px 행간을 적용한다. 배포 전용 화면의 중복 열 배치 CSS는 제거한다. 긴 경로·해시가 항목명을 밀지 않도록 값 너비를 65% 이하로 제한한다.
 - 배포 기록 카드 제목은 실제 릴리스 파일 `products[].id`를 표시하고, 릴리스 번호는 본문 항목으로 이동한다. E2E에서 원본 릴리스 기록과 카드 제목을 대조한다.
+
+## S08 배포 요청 상태 탭·정렬 참조 (2026-10-24)
+
+범위: 배포 웹 `/deploy`의 요청 상태 카드만. 사용자가 소유한 동관리 원본 코드를 참고하도록 직접 지정했다. 아래는 **소스 코드에서 확인한 사실**이며 공개 체험 화면 `http://127.0.0.1:3620/demo`도 별도로 확인했다. 체험 화면의 실행 버전이 이 소스와 완전히 동일한지는 확인하지 않았다. 원본 입금/지출은 `DongLedgerScreen(kind=deposit|expense)`를 메뉴별로 열며, 그 화면 안에 입금/지출 전환 탭이 있다는 근거는 발견하지 못했다. 따라서 배포 상태의 `전체/개발/운영` 탭은 원본의 공통 가로 버튼 패턴을 해당 업무에 매핑한 것이다.
+
+| 원본 | 코드 근거 | 배포 상태에 옮길 동작 |
+|---|---|---|
+| `src/features/billing/components/dong-ledger-screen.tsx` SHA256 `A8987517ECBE513AC7815E1AD7B3C1C01BC1DD5FCEDA6D54B397E68FC5D191DA` | 78행 정렬 초기값 `[]`; 115–121행 검색 후 `compareRecordSortChain` 정렬·페이지 키 갱신; 179행 월/동/(입금만 호)/금액/일자 버튼 | 상태 카드만 환경 필터 후 정렬한다. 목록의 스크롤 위치를 자동으로 처음으로 옮기는 동작은 확인되지 않았다 |
+| 같은 파일 | 43–49행 기본 순서: 고지월 내림차순 → 동/호 자연순 → 사건일 내림차순 → ID 오름차순 | 배포에는 고지월/동/호 개념이 없으므로 `src/lib/deploy-job-list.ts:26-34`의 요청 시각 최신순·ID 오름차순을 기본값으로 사용 |
+| `src/shared/components/card-sort-controls.tsx` SHA256 `EAEAFF66DDD7E32174C41916D4DCA48758276BC3F03D20DE83F4052F39885509` | 10–14행 버튼 1회 오름차순 → 2회 내림차순 → 3회 해제. 새 필드는 선택 배열 뒤에 추가; 기존 필드는 그 자리에서 방향만 전환. 18–20행 우선순위 설명·`aria-pressed`·화살표 | 날짜·시간·상태 등 각각 같은 3단계 토글, 다중 정렬 우선순위와 접근성 설명 유지 |
+| `src/shared/domain/record-sort.ts` SHA256 `2A2C3E4472B359CB7EC59DB35A16B8DB7FE7EDB6DF7609B4EAB9FF4B497F3975` | 44–47행 null/빈 문자열/`—`를 양방향 모두 마지막에 둠; 60–75행 선택한 필드를 배열 순서대로 비교한 뒤 fallback 적용. 텍스트는 한국어 numeric collator, 숫자는 소수 자릿수 정규화 | 배포 요청 일시(`createdAt`)가 없으면 날짜·시간 오름/내림 모두 마지막; 같은 값은 기본 요청시각/ID로 안정화 |
+| `src/styles/common/controls/horizontal-strips.css` SHA256 `6C39EF9C650ADF5F28CE5AC0A473DE87C7AEA36DC01082488131DB82758DB921` | 2–40행 `.master-tabs`/`.action-strip`/`.card-sort-controls`: 우측 정렬, 줄바꿈 없이 가로 스크롤, 스크롤바 숨김, 버튼 축소 방지·nowrap | 탭과 정렬 버튼을 작은 화면에서 가로 스크롤 가능한 한 줄로 유지 |
+| `src/features/feedback/components/dong-feedback-screen.tsx` SHA256 `EFE3583244E02A960FC58B56075DAF46D9E1D44D693AAAFFF7BDA4B799D8F3F8` | 165행 `.master-tabs` 상태 버튼 그룹·선택한 버튼 primary/`aria-pressed` | 상태 탭의 선택 상태를 시각·접근성으로 표시할 때 참고. 이 원본 탭은 피드백 상태 변경용이며 입금/지출 탭은 아님 |
+
+대상 `src/shared/components/card-sort-controls.tsx`와 `src/shared/domain/record-sort.ts`의 SHA256은 위 원본과 각각 동일하다. 배포 상태에만 기존 컴포넌트를 연결하고 메뉴·DB·다른 화면으로 범위를 넓히지 않는다. 체험 화면에서 동장 `입금 내역 등록/관리` 메뉴를 클릭해 `/demo?dong_view=deposit_entries`에서 월/동/호/금액/일자 정렬 버튼을 확인했다. 일자 버튼 3회 클릭은 접근성 이름 `오름차순 → 내림차순 → 정렬` 및 `aria-pressed true → true → false`로 동작했다. 화면 내부 `.master-tabs`는 0개였다. 참조 캡처: `replica/screens/status-sort-deposit-demo.png`. 브라우저 원시 결과: `C:/ForestDeploy/staging/replica-ledger-demo/result.json`. 개발 소스와 체험 서버 버전의 동일성은 미확인이다.
+실제 대상 구현 연결: `src/app/deploy/page.tsx:38,59`에서 `listDeployJobs`와 공통 `CardSortControls`를 연결했다. 버튼 여섯 개는 **날짜·시간·배포 상태·프로젝트·요청 경로·진행률**이며 날짜와 시간은 모두 `createdAt`의 한국시간 부분을 사용한다(`src/lib/deploy-job-list.ts:21-24,45-50`). `전체/개발/운영`은 상태 목록의 환경 필터다. 기본 정렬은 `createdAt` 최신순, 동률은 ID 오름차순이고 결측 요청 시각은 뒤에 둔다(`src/lib/deploy-job-list.ts:26-34`). 가로 정렬 스트립은 기존 `.action-strip`/`.card-sort-controls`를 사용한다(`src/styles/deploy.css:6`, 원본 `horizontal-strips.css`). 이는 코드 관찰이며 이 절에서 대상 화면의 실제 브라우저 검증을 수행한 것은 아니다.

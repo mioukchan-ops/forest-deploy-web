@@ -177,3 +177,12 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - 검색 조건이 있는 프로젝트/배포 기록 화면의 조회·검색은 변경하지 않았다. 데이터 이관의 작업 기록 제한도 이번 프로젝트 목록 변경과 구분해 보존했다.
 - 참조가 없어진 `src/shared/components/record-pagination.tsx`를 제거하고 전용 CSS 별칭 및 화면별 페이징 CSS를 함께 제거했다. 기존 master-pagination과 검색 구성은 보존했다.
 - 정적 검사: `C:/ForestDeploy/staging/scroll-lists/tests.log` 146/146 PASS, `typecheck.log`/`lint.log` 각 exit 0. 브라우저·운영 최종 증거는 별도 검증 문서에 기록한다.
+
+## 2026-10-24 요청 상태의 환경 필터와 정렬
+
+- `src/app/deploy/page.tsx`: 요청 상태만 전체/개발/운영으로 걸러 보며, 프로젝트별 배포 카드와 배포 검토창은 유지한다. 동관리 입금·지출 화면의 기존 `CardSortControls`와 `compareRecordSortChain`을 재사용한다. 정렬 버튼은 날짜·시간·배포 상태·프로젝트·요청 경로·진행률이다. 첫 클릭 오름차순, 두 번째 내림차순, 세 번째 해제이며 여러 필드를 선택한 순서대로 비교한다.
+- `src/lib/deploy-job-list.ts`: 요청 날짜와 시간은 `createdAt`의 한국시간 기준이며 카드에 요청 일시를 함께 표시한다. 정렬이 없으면 최신 요청순, 같은 시각은 ID순이다. 없는 일시는 양방향 모두 마지막이다. 상태명과 진행률은 카드의 기존 표시 함수를 전달하므로 정렬과 화면의 값이 다르지 않다.
+- 필터·정렬은 이미 조회한 목록에 적용한다. 추가 인증/API 호출을 만들지 않으며 자동 갱신·새로고침은 선택을 유지한다. 해당 환경에 요청이 없으면 환경별 빈 안내를 표시한다.
+- `src/styles/deploy.css`: 우측 정렬된 환경 버튼과 정렬 영역의 간격만 정의하고, 공통 가로 스트립의 숨긴 스크롤바·버튼 크기·모바일 가로 스크롤을 유지한다. 공통 버튼/색상/타이포그래피 토큰은 바꾸지 않는다.
+- 원본 분석·체험 클릭 결과는 `replica/recon.md` S08과 `replica/design/components.md`에 기록한다. 동관리 입금/지출은 별도 메뉴이며, 배포 환경 탭은 동관리 공통 버튼 패턴을 배포 업무에 맞게 연결한 것이다.
+- 정적 검사 원시: `C:/ForestDeploy/staging/deploy-status-sort/tests.log` 151/151 PASS, `typecheck.log`/`lint.log` exit 0, `contrast.log` 기존 토큰 4개 쌍 AA 통과. 실제 브라우저와 운영 반영 결과는 별도 최종 검증 문서에 기록한다.

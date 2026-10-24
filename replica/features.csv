@@ -13,3 +13,6 @@ One line login description,typography,must,no,yes,Explicit user correction
 Memo integration,collaboration,could,yes,skip,User explicitly excluded memo
 Dong building membership editing,account,could,yes,skip,Independent Vast administrator identity; profile information display requested
 Deployment status alerts,notifications,must,no,yes,Recommended deployment scope; browser status fixture verification passed
+
+Deployment status target tabs,deploy status,must,pattern,yes,All dev prod filter status cards using shared horizontal action strip and pressed-state buttons; no verified ledger internal tabs
+Deployment status card sorting,deploy status,must,yes,yes,Six fields date time deployment status project request source progress; createdAt KST date-time; latest request then ID default; empty request timestamp last
