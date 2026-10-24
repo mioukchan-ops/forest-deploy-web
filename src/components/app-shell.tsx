@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, DatabaseBackup, FolderKanban, History, LayoutDashboard, LogOut, Menu, Palette, Rocket, Settings, Settings2, UserRound } from "lucide-react";
+import { Bell, ChevronRight, Database, DatabaseBackup, FolderKanban, History, LayoutDashboard, LogOut, Menu, Palette, Rocket, Server, Settings, Settings2, UserRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { SidebarChrome } from "@/shared/components/sidebar-chrome";
 import { ScreenTemplateTools } from "@/shared/components/screen-template-tools";
@@ -19,9 +19,16 @@ const items = [
   { href: "/projects", label: "프로젝트", icon: FolderKanban },
   { href: "/deploy", label: "배포", icon: Rocket },
   { href: "/history", label: "배포 기록", icon: History },
-  { href: "/backups", label: "DB 백업", icon: DatabaseBackup },
   { href: "/settings", label: "배포 설정", icon: Settings2 },
+  { href: "/servers", label: "서버 관리", icon: Server },
+  { href: "/databases", label: "DB 관리", icon: Database },
+  { href: "/backups", label: "DB 백업", icon: DatabaseBackup },
 ];
+const menuGroups: Record<string, { label: string; id: string; routes: string[] }> = {
+  "/deploy": { label: "배포 관리", id: "deployment-navigation", routes: ["/deploy", "/history", "/settings"] },
+  "/servers": { label: "서버 관리", id: "server-navigation", routes: ["/servers"] },
+  "/databases": { label: "DB 관리", id: "database-navigation", routes: ["/databases", "/backups"] },
+};
 export function AppShell({ children }: { children: ReactNode }) {
   return <InteractionProvider><WorkspaceShell>{children}</WorkspaceShell></InteractionProvider>;
 }
@@ -36,6 +43,7 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({ "/deploy": true, "/servers": true, "/databases": true });
   const isLogin = pathname === "/login";
   const notifications = useDeploymentNotifications(isLogin ? undefined : profile?.email);
   useEffect(() => {
@@ -48,6 +56,13 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
   }, [isLogin]);
   if (isLogin) return children;
   const selected = items.find(item => item.href === pathname) ?? items[0];
+  function navigationLink({ href, label, icon: Icon }: typeof items[number]) {
+    const active = !themeOpen && !notificationsOpen && pathname === href;
+    return <Link key={href} href={href} prefetch={false} className={`nav-item ${active ? "active" : ""}`}
+      aria-current={active ? "page" : undefined} aria-label={label} data-ui-tooltip onClick={() => { setThemeOpen(false); setNotificationsOpen(false); layout.closeOverlay(); }}>
+      <Icon size={18} aria-hidden="true" /><span>{label}</span>
+    </Link>;
+  }
   async function logout() {
     if (loggingOut) return;
     setLoggingOut(true); setLogoutError("");
@@ -71,11 +86,15 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <div><strong>Forest Deploy</strong></div>
           </div>
         </SidebarChrome>
-        <nav className="admin-navigation" aria-label="배포 메뉴">{items.map(({ href, label, icon: Icon }) =>
-          <Link key={href} href={href} prefetch={false} className={`nav-item ${!themeOpen && !notificationsOpen && pathname === href ? "active" : ""}`}
-            aria-current={!themeOpen && !notificationsOpen && pathname === href ? "page" : undefined} aria-label={label} data-ui-tooltip onClick={() => { setThemeOpen(false); setNotificationsOpen(false); layout.closeOverlay(); }}>
-            <Icon size={18} aria-hidden="true" /><span>{label}</span>
-          </Link>)}
+        <nav className="admin-navigation" aria-label="배포 메뉴">{items.map(item => {
+          const group = menuGroups[item.href];
+          if (!group) return Object.values(menuGroups).some(entry => entry.routes.includes(item.href)) ? null : navigationLink(item);
+          const Icon = item.icon, expanded = expandedGroups[item.href];
+          return <div key={item.href}>
+            <div className="configuration-nav-heading"><button type="button" className="nav-item configuration-nav-toggle" aria-label={`${group.label} 메뉴`} aria-expanded={expanded} aria-controls={group.id} data-active-path={group.routes.includes(pathname)} data-ui-tooltip onClick={() => { if (layout.collapsed.left && !layout.compact) { layout.toggle("left"); setExpandedGroups(value => ({ ...value, [item.href]: true })); } else setExpandedGroups(value => ({ ...value, [item.href]: !value[item.href] })); }}><Icon size={18} aria-hidden="true" /><span>{group.label}</span><ChevronRight size={16} className="configuration-nav-chevron" aria-hidden="true" /></button></div>
+            <div id={group.id} className="configuration-nav-children" hidden={!expanded}>{items.filter(entry => group.routes.includes(entry.href)).map(navigationLink)}</div>
+          </div>;
+        })}
         </nav>
         <footer className="navigation-footer"><button type="button" className="nav-item" aria-label="설정" aria-haspopup="dialog" data-ui-tooltip onClick={() => { layout.closeOverlay(); setSettingsOpen(true); }}><Settings size={18} aria-hidden="true" /><span>설정</span></button><button type="button" className="nav-item" onClick={() => void logout()} disabled={loggingOut} aria-label="로그아웃" data-ui-tooltip><LogOut size={18} aria-hidden="true" /><span>{loggingOut ? "로그아웃 중…" : "로그아웃"}</span></button></footer>
       </aside>

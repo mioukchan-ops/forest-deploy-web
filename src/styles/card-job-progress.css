@@ -1,0 +1,5 @@
+.card-job-progress{min-width:0}
+.card-job-progress .deploy-key-values{margin:0}
+.card-job-progress progress{display:block;width:100%;height:12px;margin:12px 0 0;accent-color:var(--color-accent)}
+.card-job-progress__detail{font-size:var(--text-small);color:var(--color-text-muted)}
+.card-job-progress__error{color:var(--color-danger-text);overflow-wrap:anywhere}

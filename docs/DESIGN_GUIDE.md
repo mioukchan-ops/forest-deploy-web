@@ -110,3 +110,18 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/components/project-development-status.tsx`, `src/styles/projects.css`: 기존 상태 조회 버튼을 빠른 배포 버튼과 같은 하단 작업 영역에 모았다. 프로젝트 화면도 같은 공통 컴포넌트를 사용한다. 조회·배포 API와 권한은 변경하지 않는다.
 - 동작 없는 `조회 전용` 문구/버튼은 최신 요청에 따라 제거했다. `전체 보기`는 기존 `/projects` 이동 링크에 공통 버튼 디자인을 적용했다.
 - 검증: Browser plugin not available로 설치된 Chrome/Playwright 사용. 320/390/820/844/1180/1440 폭과 밝기 모드 2종, 5개 페이징/전 프로젝트 도달, 빈 목록, 긴 이름, 실제 상태 조회, 빠른 배포 링크, 휠·키보드·CDP 터치 스와이프 검사. 인증 제공자만 격리 검증 세션이며 실계정 인증 검증이 아니다. 원시 로그/화면: `C:/ForestDeploy/staging/dashboard-cards/`. 운영 반영 결과는 같은 폴더에 별도 보존한다.
+
+## 2026-10-24 DB 관리 메뉴·환경 전환·공통 진행률
+
+- `src/components/app-shell.tsx`: 동관리의 `configuration-nav-heading/children/toggle`을 재사용해 DB 관리 그룹 아래 `DB 관리`(`/databases`)와 기존 `DB 백업`(`/backups`)을 배치한다. 접기/펼치기, 현재 페이지, 모바일 메뉴, 개인 설정을 유지한다.
+- `src/app/databases/page.tsx`, `src/styles/databases.css`: 기본 개발 환경, 상호 배타적인 개발 DB/운영 DB 버튼, 환경별 카드 5개 페이징, 내부 스크롤과 기존 마우스 안내를 사용한다. 헤더는 DB명, 본문은 실제 상태·연결 프로젝트·최근 실행·진행률/시간, 푸터는 시작/재시작/중지 순서다. 운영 전환 시 안내와 실행 확인창에 환경/DB/영향 프로젝트를 명시한다.
+- `src/components/card-job-progress.tsx`, `src/styles/card-job-progress.css`: DB와 대시보드 프로젝트 카드의 단계·진행률·예상/경과/남은 시간·실패 사유 표시를 공유한다. 성공 확인 상태만 100%이며 실패는 마지막 진행률을 유지한다. 이력이 없으면 시간을 꾸며내지 않고 이력 부족으로 표시한다. 완료된 작업은 실제 소요시간이다.
+- 조회는 기존 query-repository를 사용하며 5초마다 중복 없이 갱신하고 화면이 숨겨지면 중단한다. 환경 전환 시 이전 응답을 무시하며 조회 실패 시 마지막 결과를 남기고 실행 버튼을 비활성화한다. 실행 확인 중/접수 중/실행 중에는 중복 요청을 막는다.
+- DB 컨트롤 UI 검증은 격리 응답으로 실행·실패·상태 전환을 검사한다. 실제 DB 시작/중지/재시작을 실행했다는 뜻이 아니다. 검증 로그 `C:/ForestDeploy/staging/database-controls/ui/poll-touch/results.json`: 8개 동작, 12개 화면/모드 조합 PASS, 실제 DB 변경 요청 0건. 서버 실행기 검증과 설치 결과는 별도 기록한다.
+
+## 최종 메뉴·공통 서버/DB 화면
+
+- 사용자 요청으로 메뉴 관리 복제는 취소했다. `app-shell.tsx`의 등록 메뉴만 직접 구성한다: 배포 관리(배포/기록/설정), 서버 관리(서버 관리), DB 관리(DB 관리/백업). 새 메뉴 관리 화면·DB는 만들지 않는다.
+- `/databases`, `/servers`는 `src/components/service-management.tsx`를 함께 사용한다. 새 공통 화면을 중복 복제하지 않았으며 상태/확인창/작업 기록/페이지 이동/실패 보존/진행률은 같은 동작이다. 스타일은 실제 공통 화면에서 `src/styles/databases.css`를 사용한다.
+- `src/shared/components/environment-switch.tsx`, `src/styles/environment-switch.css`: 배포·DB·서버 화면 모두 동일한 개발/운영 전환 버튼을 사용한다. 배포의 기존 환경 select는 제거했고 환경 변경 시 백업 선택과 재요청 연결을 초기화한다. 프로젝트 select는 유지한다.
+- 공통 화면 최종 격리 검증: `C:/ForestDeploy/staging/database-controls/ui/final-common/`의 database(8 checks), server(5 checks), dashboard(7 checks) 및 각각 12개 화면/모드 조합 PASS. 서버/DB POST는 브라우저 테스트 응답이며 실제 작업 요청 0건이다.

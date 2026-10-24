@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { backup, backupAll, validateConfig } from '../tools/database-backup.mjs';
 import { validateDockerAdapter } from '../tools/database-backup-docker.mjs';
+import { reserveOperation } from '../tools/database-operation-gate.mjs';
 
 function setup(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-db-backup-test-'));
@@ -38,6 +39,43 @@ test('production allowlist rejects development scope and unknown project', async
   assert.throws(() => validateConfig({ ...raw, scope: 'development' }, () => {}), /CONFIG_INVALID/);
   await assert.rejects(backup(config, 'other', { execute: fakeRun() }), /PROJECT_NOT_ALLOWED/);
   await assert.rejects(backup({ ...config, scope: 'development' }, 'edu_ai', { execute: fakeRun() }), /PRODUCTION_SCOPE_REQUIRED/);
+});
+
+test('invalid operation gate releases the global DB backup lock without running a dump', async (t) => {
+  const { config, statusRoot } = setup(t);
+  const gate = path.join(path.dirname(statusRoot), 'database-operation-gate');
+  fs.mkdirSync(gate);
+  fs.writeFileSync(path.join(gate, 'database.active'), '{broken');
+  let dumped = false;
+  await assert.rejects(backup(config, 'edu_ai', { execute: async () => { dumped = true; } }), /OPERATION_GATE_REVIEW_REQUIRED/);
+  assert.equal(dumped, false);
+  assert.equal(fs.existsSync(path.join(statusRoot, 'database-backup.lock')), false);
+});
+
+test('deployment backup delegates through the private job token and keeps deployment ownership', async (t) => {
+  const { config, statusRoot } = setup(t);
+  const gate = path.join(path.dirname(statusRoot), 'database-operation-gate');
+  const deploy = reserveOperation('deploy', gate, { id: 'job-uuid' });
+  const previousId = process.env.FOREST_DEPLOY_OPERATION_ID;
+  const previousToken = process.env.FOREST_DEPLOY_OPERATION_TOKEN;
+  try {
+    process.env.FOREST_DEPLOY_OPERATION_ID = 'job-uuid';
+    process.env.FOREST_DEPLOY_OPERATION_TOKEN = '0'.repeat(64);
+    const denied = await backup(config, 'edu_ai', { execute: fakeRun(), trigger: 'deployment', releaseId: '20261024-180000' });
+    assert.equal(denied.state, 'waiting');
+    assert.equal(denied.failureCode, 'DB_OPERATION_BUSY');
+    process.env.FOREST_DEPLOY_OPERATION_TOKEN = deploy.token;
+    const accepted = await backup(config, 'edu_ai', { execute: fakeRun(), trigger: 'deployment', releaseId: '20261024-180000' });
+    assert.equal(accepted.state, 'success');
+    assert.equal(fs.existsSync(path.join(gate, 'deploy.active')), true);
+    assert.equal(fs.existsSync(path.join(gate, 'backup.active')), false);
+  } finally {
+    if (previousId === undefined) delete process.env.FOREST_DEPLOY_OPERATION_ID;
+    else process.env.FOREST_DEPLOY_OPERATION_ID = previousId;
+    if (previousToken === undefined) delete process.env.FOREST_DEPLOY_OPERATION_TOKEN;
+    else process.env.FOREST_DEPLOY_OPERATION_TOKEN = previousToken;
+    deploy.release();
+  }
 });
 
 test('verified custom archive writes safe status and deletes only proven copies older than seven KST days', async (t) => {

@@ -5,6 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { validateDockerAdapter, verifyDockerIdentity, dumpDocker, verifyDockerArchive } from './database-backup-docker.mjs';
+import { reserveOperation } from './database-operation-gate.mjs';
 
 const ID = /^[A-Za-z0-9_-]+$/;
 const SERVICE = /^[A-Za-z0-9_-]+$/;
@@ -168,6 +169,19 @@ export async function backup(config, projectId, deps = {}) {
   const globalLockFile = path.join(config.statusRoot, 'database-backup.lock');
   const globalLock = await acquireGlobalLock(globalLockFile, deps.waitForLockMs ?? 30 * 60 * 1000);
   if (globalLock === null) return { version: 1, projectId, trigger, releaseId, state: 'waiting', failureCode: 'DB_BACKUP_BUSY' };
+  let operation;
+  try {
+    operation = reserveOperation('backup', path.join(path.dirname(config.statusRoot), 'database-operation-gate'),
+      { deploymentId: trigger === 'deployment' ? process.env.FOREST_DEPLOY_OPERATION_ID ?? null : null,
+        deploymentToken: trigger === 'deployment' ? process.env.FOREST_DEPLOY_OPERATION_TOKEN ?? null : null });
+  } catch (error) {
+    fs.closeSync(globalLock); fs.rmSync(globalLockFile, { force: true });
+    throw error;
+  }
+  if (!operation) {
+    fs.closeSync(globalLock); fs.rmSync(globalLockFile, { force: true });
+    return { version: 1, projectId, trigger, releaseId, state: 'waiting', failureCode: 'DB_OPERATION_BUSY' };
+  }
   const lockFile = path.join(config.statusRoot, `${projectId}.lock`);
   let lock;
   let archive;
@@ -225,6 +239,7 @@ export async function backup(config, projectId, deps = {}) {
     if (lock !== undefined) { fs.closeSync(lock); fs.rmSync(lockFile, { force: true }); }
     fs.closeSync(globalLock);
     fs.rmSync(globalLockFile, { force: true });
+    operation.release();
   }
 }
 

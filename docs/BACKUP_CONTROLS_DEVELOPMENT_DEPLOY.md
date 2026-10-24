@@ -64,3 +64,10 @@
 - 설치·변경 이전 파일과 작업 XML은 install/와 readiness-hotfix/에 보존했다. 운영·개발 소스 변경과 비밀값 변경은 다른 프로젝트에 동기화하지 않았다.
 - NOT_VERIFIED: 실제 관리자 계정으로 ERP 업무 수행, 물리 PC 재부팅, 다른 6개 개발 웹의 실제 빌드·실행, 변경 후 정기 시각의 실제 DB 덤프. 기존 DB 백업 도구는 이번 작업에서 교체하지 않았다.
 - 참고로 문제 생성 배치는 이번 배포 시작보다 앞선 2026-10-24 13:26 KST에 QUEUE_CAMPAIGN_EXIT_FAILURE / Invalid UTF-8 byte 오류로 중지돼 있었다. 이 작업에서는 해당 배치·DB를 재시작하거나 변경하지 않았다. 실패한 네트워크 응답의 출처는 별도 조사 대상이다.
+
+## DB 제어·배포·백업 작업 잠금 소스 변경
+
+- `tools/database-operation-gate.mjs`의 `reserveOperation`을 배포·백업·DB 제어·같은 호스트 서버 제어의 공통 짧은 원자 예약으로 사용한다. 상시 실행되는 `worker.lock`은 이 충돌 판단에 사용하지 않는다. 작업은 `C:/ForestDeploy/state/database-operation-gate`의 활성 기록을 확인하고, 실제 작업 종료 시에만 소유 토큰을 확인해 해제한다.
+- 운영 배포 안의 DB 백업은 별도 실행 파일이 아니라 같은 Node 프로세스의 `backup()` 호출이다. 배포 작업 ID와 임의 생성한 256비트 토큰을 `prepareOperatingRelease` 호출 동안만 내부 환경 변수로 전달해 재진입을 허용한다. 백업의 `releaseId`는 시간 형식이어서 배포 작업 ID와 다르다. 예약 백업·수동 백업과 DB 시작/중지/재시작은 활성 배포 중 진입할 수 없다.
+- 종료된 프로세스의 활성 기록은 짧은 예약 잠금을 잡은 다음 정리한다. 살아 있는 PID, 변조된 토큰·기록, 종료된 예약 잠금은 안전하게 거부하거나 운영자 검토 오류로 남긴다. 실제 운영 파일에 이 소스 변경을 설치하거나 DB 제어를 실행하지 않았다.
+- 로컬 검증: `node --test test/database-operation-gate.test.mjs test/database-backup.test.mjs test/operating-release.test.mjs test/database-control.test.mjs`에서 26/26 통과. 이후 잘못된 잠금 시 전역 DB 잠금 해제 및 내부 토큰으로 백업 재진입을 검사하는 통합 테스트를 추가했다.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { query } from "@/lib/query-repository";
 import "@/styles/projects.css";
@@ -18,7 +18,7 @@ const targetLabels: Record<State, string> = {
   changed: "변경 작업 있음", pending: "배포 대기", same: "마지막 성공 버전과 동일", clean: "변경 없음", unknown: "확인 필요",
 };
 
-export function ProjectDevelopmentStatus({ projectId, configured }: { projectId: string; configured: boolean }) {
+export function ProjectDevelopmentStatus({ projectId, configured, children }: { projectId: string; configured: boolean; children?: ReactNode }) {
   const [status, setStatus] = useState<ProjectStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -34,6 +34,7 @@ export function ProjectDevelopmentStatus({ projectId, configured }: { projectId:
   }
   return <div className="deploy-project-status">
     <div className="deploy-project-status__heading"><h3>개발·배포 상태</h3></div>
+    {children}
     {error && <p role="alert" className="deploy-project-status__error">{error}</p>}
     {status && <dl className="deploy-key-values" aria-live="polite">
       <div><dt>개발 Git</dt><dd>{targetLabels[status.source.state]}{status.source.changedFileCount !== null ? ` · ${status.source.changedFileCount}개 파일` : ""}</dd></div>

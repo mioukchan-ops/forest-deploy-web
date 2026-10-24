@@ -8,6 +8,7 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { prepareOperatingRelease, executeRelease, selectionForJob } from "./operating-release.mjs";
 import { fetchDevelopmentPublicEnv, prepareDevelopmentRelease, reuseVerifiedDevelopmentBuild } from "./development-release.mjs";
 import { progressForJob } from "../src/lib/deploy-progress.ts";
+import { reserveOperation } from "./database-operation-gate.mjs";
 
 const queueRoot = process.env.FOREST_DEPLOY_QUEUE_ROOT ?? "C:/ForestDeploy/queue";
 const buildsRoot = process.env.FOREST_DEPLOY_BUILDS_ROOT ?? "D:/ForestFiles/ForestDeploy/builds";
@@ -156,6 +157,9 @@ export async function processNext() {
         update(file, job, "failed", "JOB_INVALID");
         return { status: "failed", code: "JOB_INVALID" };
       }
+      const reservation = reserveOperation('deploy', path.join(path.dirname(root), 'state', 'database-operation-gate'), { id: job.id });
+      if (!reservation) return { status: 'busy', code: 'DATABASE_OPERATION_BUSY' };
+      try {
       let project;
       try {
         project = approvedProject(job);
@@ -209,7 +213,17 @@ export async function processNext() {
           const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
           const release = `${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}`;
           job = update(file, job, "packaging", undefined, { buildPath: output, buildId: result.buildId, release });
-          await prepareOperatingRelease(job, output, release, { onProgress: status => { job = update(file, job, status); } });
+          const priorOperationId = process.env.FOREST_DEPLOY_OPERATION_ID;
+          const priorOperationToken = process.env.FOREST_DEPLOY_OPERATION_TOKEN;
+          process.env.FOREST_DEPLOY_OPERATION_ID = job.id;
+          process.env.FOREST_DEPLOY_OPERATION_TOKEN = reservation.token;
+          try { await prepareOperatingRelease(job, output, release, { onProgress: status => { job = update(file, job, status); } }); }
+          finally {
+            if (priorOperationId === undefined) delete process.env.FOREST_DEPLOY_OPERATION_ID;
+            else process.env.FOREST_DEPLOY_OPERATION_ID = priorOperationId;
+            if (priorOperationToken === undefined) delete process.env.FOREST_DEPLOY_OPERATION_TOKEN;
+            else process.env.FOREST_DEPLOY_OPERATION_TOKEN = priorOperationToken;
+          }
           job = update(file, job, "staging");
           executeRelease('Stage', release, path.join(work, 'release.log'));
           job = update(file, job, "activating");
@@ -230,6 +244,7 @@ export async function processNext() {
         update(file, job, "failed", /^[A-Z_]+$/.test(error.message) ? error.message : "BUILD_FAILED");
         return { status: "failed", id: job.id };
       }
+      } finally { reservation.release(); }
     }
     return { status: "empty" };
   } finally { fs.closeSync(lockFd); fs.unlinkSync(lock); }
