@@ -148,10 +148,13 @@ function portOpen(port) {
     socket.once('timeout', () => { socket.destroy(); resolve(false); });
   });
 }
-async function awaitStopped(port) {
-  for (let n = 0; n < 20; n++) {
-    if (!await portOpen(port)) return;
-    await new Promise(resolve => setTimeout(resolve, 250));
+export async function awaitStopped(port, { isOpen = portOpen, now = Date.now,
+  sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+  // Windows 작업 종료 뒤 자식 서버의 포트 해제를 최대 60초 확인한다.
+  const deadline = now() + 60_000;
+  while (now() < deadline) {
+    if (!await isOpen(port)) return;
+    await sleep(Math.max(0, Math.min(250, deadline - now())));
   }
   throw Error('DEV_PORT_STILL_OWNED');
 }
