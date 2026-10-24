@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { prepareOperatingRelease, executeRelease, selectionForJob } from "./operating-release.mjs";
-import { fetchDevelopmentPublicEnv, prepareDevelopmentRelease } from "./development-release.mjs";
+import { fetchDevelopmentPublicEnv, prepareDevelopmentRelease, reuseVerifiedDevelopmentBuild } from "./development-release.mjs";
 
 const queueRoot = process.env.FOREST_DEPLOY_QUEUE_ROOT ?? "C:/ForestDeploy/queue";
 const buildsRoot = process.env.FOREST_DEPLOY_BUILDS_ROOT ?? "D:/ForestFiles/ForestDeploy/builds";
@@ -22,6 +22,7 @@ const reasonText = {
   DEVELOPMENT_TRANSFER_FAILED: "개발 서버로 배포 파일을 전송하지 못했습니다.",
   DEVELOPMENT_PACKAGE_INVALID: "개발 서버용 배포 파일 검증에 실패했습니다.",
   DEVELOPMENT_ACTIVATION_FAILED: "개발 서버 전환 또는 상태 확인에 실패했습니다.",
+  DEVELOPMENT_REUSE_INVALID: "이전 개발 배포 파일의 검증에 실패해 재시도를 중지했습니다.",
   DEV_DATABASE_NOT_READY: "개발 서버의 DB가 실행 중이지 않아 배포를 시작하지 않았습니다.",
   DEV_HOST_REQUIRED: "개발 서버의 실행 위치가 승인된 PC와 다릅니다.",
   DEV_PROJECT_UNSUPPORTED: "이 프로젝트는 개발 서버 배포 대상이 아닙니다.",
@@ -183,15 +184,24 @@ export async function processNext() {
         fs.mkdirSync(work, { recursive: false });
         job = update(file, job, "building");
         const developmentEnv = job.target === "dev" ? fetchDevelopmentPublicEnv(job.projectId) : null;
-        command(git, ["clone", "--no-checkout", "--", project.source, source], work);
-        command(git, ["-C", source, "cat-file", "-e", `${job.revision}^{commit}`], work);
-        command(git, ["-C", source, "checkout", "--detach", job.revision], work);
-        if (command(git, ["-C", source, "rev-parse", "HEAD"], work).toLowerCase() !== job.revision)
-          throw Error("REVISION_MISMATCH");
-        const { buildRuntime } = await import(pathToFileURL(buildModule).href);
-        const result = buildRuntime({ root: source, destination: output,
-          publicEnv: buildPublicEnvironment(job.target, project, developmentEnv),
-          log: path.join(work, "build.log"), verify: true });
+        let result = null;
+        if (job.target === "dev" && job.retryOf && /^[0-9a-f-]{36}$/.test(job.retryOf)) {
+          let previous = null;
+          try { previous = JSON.parse(fs.readFileSync(path.join(jobsFolder, `${job.retryOf}.json`), "utf8")); }
+          catch { /* Missing or ineligible retry artifacts take the normal build path. */ }
+          result = reuseVerifiedDevelopmentBuild(job, previous, developmentEnv.digest, output);
+        }
+        if (!result) {
+          command(git, ["clone", "--no-checkout", "--", project.source, source], work);
+          command(git, ["-C", source, "cat-file", "-e", `${job.revision}^{commit}`], work);
+          command(git, ["-C", source, "checkout", "--detach", job.revision], work);
+          if (command(git, ["-C", source, "rev-parse", "HEAD"], work).toLowerCase() !== job.revision)
+            throw Error("REVISION_MISMATCH");
+          const { buildRuntime } = await import(pathToFileURL(buildModule).href);
+          result = buildRuntime({ root: source, destination: output,
+            publicEnv: buildPublicEnvironment(job.target, project, developmentEnv),
+            log: path.join(work, "build.log"), verify: true });
+        }
         if (job.target === "prod" && project.targets.prod.activate === true) {
           const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
           const release = `${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}`;

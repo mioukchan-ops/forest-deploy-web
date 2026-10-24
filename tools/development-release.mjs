@@ -67,6 +67,46 @@ export function fetchDevelopmentPublicEnv(projectId, { run = command } = {}) {
   catch (error) { throw Error(receiverCodes.has(error?.message) ? error.message : 'DEVELOPMENT_ENV_UNAVAILABLE'); }
   return validateDevelopmentPublicEnv(parseRemote(stdout, 'DEVELOPMENT_ENV_UNAVAILABLE'), projectId);
 }
+export function reuseVerifiedDevelopmentBuild(job, previous, publicEnvHash, runtime, {
+  buildsRoot = 'D:/ForestFiles/ForestDeploy/builds', run = command,
+} = {}) {
+  if (!previous || !jobIdPattern.test(job?.retryOf ?? '') || previous.id !== job.retryOf ||
+    previous.status !== 'failed' || !['DEV_HEALTH_FAILED', 'DEV_PORT_STILL_OWNED'].includes(previous.reasonCode) ||
+    previous.projectId !== job.projectId || previous.target !== 'dev' || job.target !== 'dev' ||
+    previous.revision !== job.revision || previous.source !== job.source) return null;
+  requireThat(approved.has(job.projectId) && jobIdPattern.test(job.id ?? '') && /^[a-f0-9]{64}$/i.test(publicEnvHash ?? ''),
+    'DEVELOPMENT_REUSE_INVALID');
+  const oldRoot = path.resolve(buildsRoot, previous.id);
+  const oldRuntime = path.resolve(oldRoot, 'runtime');
+  requireThat(previous.buildPath === oldRuntime && previous.release === previous.id &&
+    path.resolve(runtime) === path.resolve(buildsRoot, job.id, 'runtime') &&
+    /^[A-Za-z0-9_-]{1,128}$/.test(previous.buildId ?? ''), 'DEVELOPMENT_REUSE_INVALID');
+  const oldPackage = path.join(oldRoot, 'development-release');
+  const archive = path.join(oldPackage, `${previous.id}.tgz`);
+  const manifestFile = path.join(oldPackage, `${previous.id}.json`);
+  for (const file of [archive, manifestFile]) {
+    try {
+      requireThat(fs.lstatSync(file).isFile() && !fs.lstatSync(file).isSymbolicLink() &&
+        fs.realpathSync.native(file).toLowerCase() === path.resolve(file).toLowerCase(), 'DEVELOPMENT_REUSE_INVALID');
+    } catch { throw Error('DEVELOPMENT_REUSE_INVALID'); }
+  }
+  let manifest;
+  try { manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')); }
+  catch { throw Error('DEVELOPMENT_REUSE_INVALID'); }
+  if (manifest.publicEnvDigest !== publicEnvHash.toLowerCase()) return null;
+  requireThat(manifest.projectId === job.projectId && manifest.revision === job.revision &&
+    manifest.buildId === previous.buildId && /^[a-f0-9]{64}$/i.test(manifest.sha256 ?? '') &&
+    sha256(archive) === manifest.sha256.toLowerCase(), 'DEVELOPMENT_REUSE_INVALID');
+  try { run(process.execPath, ['C:/ForestServer/scripts/verify-package.mjs', archive, job.projectId, 'next-standalone-v1']); }
+  catch { throw Error('DEVELOPMENT_REUSE_INVALID'); }
+  fs.mkdirSync(runtime);
+  try { run('tar.exe', ['-xzf', archive, '-C', runtime]); }
+  catch { throw Error('DEVELOPMENT_REUSE_INVALID'); }
+  try { requireThat(fs.readFileSync(path.join(runtime, '.next', 'BUILD_ID'), 'utf8').trim() === previous.buildId,
+    'DEVELOPMENT_REUSE_INVALID'); }
+  catch { throw Error('DEVELOPMENT_REUSE_INVALID'); }
+  return { buildId: previous.buildId };
+}
 function archiveRuntime(runtime, archive, projectId, run) {
   const files = [];
   function visit(folder) {

@@ -144,7 +144,9 @@ async function awaitStopped(port) {
   throw Error('DEV_PORT_STILL_OWNED');
 }
 async function health(port) {
-  for (let n = 0; n < 40; n++) {
+  // The existing development profile verifies Windows ACLs before starting Node.
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
     try {
       const response = await fetch(`http://127.0.0.1:${port}/`, { redirect: 'manual', signal: AbortSignal.timeout(800) });
       await response.body?.cancel();

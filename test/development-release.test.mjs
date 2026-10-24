@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fetchDevelopmentPublicEnv, prepareDevelopmentRelease, publicEnvDigest,
-  safeReceiverFailure, validateDevelopmentPublicEnv } from '../tools/development-release.mjs';
+  reuseVerifiedDevelopmentBuild, safeReceiverFailure, validateDevelopmentPublicEnv } from '../tools/development-release.mjs';
 
 const projectId = 'edu-ai-admin-web';
 const env = { NEXT_PUBLIC_SUPABASE_URL: 'https://development.example.invalid', APP_ORIGIN: 'https://dev.example.invalid' };
@@ -75,4 +76,47 @@ test('transfer and receiver failures never report a deployed release', () => {
       }), failedAt === 'transfer' ? /DEVELOPMENT_TRANSFER_FAILED/ : /DEVELOPMENT_ACTIVATION_FAILED/);
     } finally { fs.rmSync(buildsRoot, { recursive: true, force: true }); }
   }
+});
+
+test('verified failed development archive is reused only for matching source, revision and public settings', () => {
+  const buildsRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-development-reuse-'));
+  const oldId = randomUUID(), newId = randomUUID(), revision = 'a'.repeat(40);
+  const source = '\\\\192.168.0.2\\ForestSource-vastForest-erp';
+  const oldRoot = path.join(buildsRoot, oldId), oldRuntime = path.join(oldRoot, 'runtime');
+  const oldPackage = path.join(oldRoot, 'development-release');
+  const archive = path.join(oldPackage, `${oldId}.tgz`);
+  const manifestFile = path.join(oldPackage, `${oldId}.json`);
+  const runtime = path.join(buildsRoot, newId, 'runtime');
+  const job = { id: newId, retryOf: oldId, target: 'dev', projectId: 'vastForest-erp', revision, source };
+  const previous = { id: oldId, status: 'failed', reasonCode: 'DEV_HEALTH_FAILED', target: 'dev',
+    projectId: job.projectId, revision, source, buildPath: oldRuntime, buildId: 'fixture-build', release: oldId };
+  const run = (exe, args) => {
+    const result = spawnSync(exe, args, { encoding: 'utf8', windowsHide: true, timeout: 60_000 });
+    assert.equal(result.status, 0, `${exe} failed`);
+    return result.stdout;
+  };
+  try {
+    fs.mkdirSync(path.join(oldRuntime, '.next'), { recursive: true });
+    fs.mkdirSync(oldPackage); fs.mkdirSync(path.dirname(runtime), { recursive: true });
+    fs.writeFileSync(path.join(oldRuntime, 'server.js'), 'fixture');
+    fs.writeFileSync(path.join(oldRuntime, 'package.json'), '{}');
+    fs.writeFileSync(path.join(oldRuntime, '.next', 'BUILD_ID'), previous.buildId);
+    const list = path.join(oldPackage, 'files.txt');
+    fs.writeFileSync(list, 'server.js\npackage.json\n.next/BUILD_ID\n');
+    run('tar.exe', ['-czf', archive, '-C', oldRuntime, '-T', list]);
+    const manifest = { projectId: job.projectId, revision, buildId: previous.buildId,
+      sha256: createHash('sha256').update(fs.readFileSync(archive)).digest('hex'),
+      publicEnvDigest: reply.digest };
+    fs.writeFileSync(manifestFile, JSON.stringify(manifest));
+    assert.equal(reuseVerifiedDevelopmentBuild(job, previous, reply.digest, runtime, { buildsRoot, run }).buildId, previous.buildId);
+    assert.equal(fs.readFileSync(path.join(runtime, '.next', 'BUILD_ID'), 'utf8'), previous.buildId);
+    assert.equal(reuseVerifiedDevelopmentBuild({ ...job, revision: 'b'.repeat(40) }, previous, reply.digest,
+      path.join(buildsRoot, randomUUID(), 'runtime'), { buildsRoot, run }), null);
+    assert.equal(reuseVerifiedDevelopmentBuild({ ...job, source: 'other' }, previous, reply.digest,
+      path.join(buildsRoot, randomUUID(), 'runtime'), { buildsRoot, run }), null);
+    assert.equal(reuseVerifiedDevelopmentBuild(job, previous, 'f'.repeat(64), runtime, { buildsRoot, run }), null);
+    fs.writeFileSync(archive, 'tampered archive');
+    assert.throws(() => reuseVerifiedDevelopmentBuild(job, previous, reply.digest, runtime, { buildsRoot, run }),
+      /DEVELOPMENT_REUSE_INVALID/);
+  } finally { fs.rmSync(buildsRoot, { recursive: true, force: true }); }
 });

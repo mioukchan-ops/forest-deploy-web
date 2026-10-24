@@ -15,6 +15,8 @@ $queue = Join-Path $target 'queue'
 $evidenceRoot = Join-Path $target 'staging\backup-controls\install'
 $files = @(
   @{From='tools\operating-release.mjs';To='tools\operating-release.mjs'},
+  @{From='tools\deployctl.mjs';To='tools\deployctl.mjs'},
+  @{From='tools\deployctl.ps1';To='tools\deployctl.ps1'},
   @{From='tools\development-release.mjs';To='tools\development-release.mjs'},
   @{From='tools\build-worker.mjs';To='tools\build-worker.mjs'},
   @{From='tools\database-backup-scheduler.mjs';To='tools\database-backup-scheduler.mjs'},
