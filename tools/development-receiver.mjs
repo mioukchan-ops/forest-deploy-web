@@ -14,13 +14,13 @@ const selector = 'D:/ForestDeploy/environments/select-environment.mjs';
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const shaPattern = /^[a-f0-9]{64}$/i;
 const projects = Object.freeze({
-  vastForest: { profile: 'vastForest', port: 4700 },
-  'vastForest-erp': { profile: 'vastForest_ERP', port: 4710 },
-  'dongMng-web': { profile: 'dongMng', port: 4720 },
-  'edu-ai-admin-web': { profile: 'edu_ai', port: 4730 },
-  'edu-ai-student-web': { profile: 'edu_ai', port: 4731 },
-  'edu-ai-academy-web': { profile: 'edu_ai', port: 4732 },
-  'edu-ai-parent-web': { profile: 'edu_ai', port: 4733 },
+  vastForest: { profile: 'vastForest', port: 4700, origin: 'https://dev-vast.vast-forest.com' },
+  'vastForest-erp': { profile: 'vastForest_ERP', port: 4710, origin: 'https://dev-erp.vast-forest.com' },
+  'dongMng-web': { profile: 'dongMng', port: 4720, origin: 'https://dev-dong.vast-forest.com' },
+  'edu-ai-admin-web': { profile: 'edu_ai', port: 4730, origin: 'https://dev-edu-admin.vast-forest.com' },
+  'edu-ai-student-web': { profile: 'edu_ai', port: 4731, origin: 'https://dev-edu-student.vast-forest.com' },
+  'edu-ai-academy-web': { profile: 'edu_ai', port: 4732, origin: 'https://dev-edu-academy.vast-forest.com' },
+  'edu-ai-parent-web': { profile: 'edu_ai', port: 4733, origin: 'https://dev-edu-parent.vast-forest.com' },
 });
 const publicNames = new Set([
   'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY',
@@ -68,10 +68,10 @@ export function publicEnvironment(id, selected) {
     result.NEXT_PUBLIC_SUPABASE_URL = selected.SUPABASE_URL;
     result.NEXT_PUBLIC_SUPABASE_ANON_KEY = selected.SUPABASE_ANON_KEY;
   }
-  if (id === 'vastForest' || id === 'vastForest-erp') result.APP_ORIGIN = `http://127.0.0.1:${spec.port}`;
+  result.APP_ORIGIN = spec.origin;
   if (spec.profile === 'edu_ai') {
-    for (const [name, port] of Object.entries({ ADMIN_APP_URL: 4730, STUDENT_APP_URL: 4731, ACADEMY_APP_URL: 4732, PARENT_APP_URL: 4733 }))
-      result[name] = `http://127.0.0.1:${port}`;
+    for (const [name, role] of Object.entries({ ADMIN_APP_URL: 'admin', STUDENT_APP_URL: 'student', ACADEMY_APP_URL: 'academy', PARENT_APP_URL: 'parent' }))
+      result[name] = projects[`edu-ai-${role}-web`].origin;
   }
   return { projectId: id, publicEnv: result, digest: digestPublicEnv(result) };
 }
@@ -229,7 +229,8 @@ async function serve(id) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
     /^(PATH|PATHEXT|SYSTEMROOT|WINDIR|COMSPEC|TEMP|TMP|USERPROFILE|APPDATA|LOCALAPPDATA|PROGRAMFILES|PROGRAMDATA|HOMEDRIVE|HOMEPATH|COMPUTERNAME)$/i.test(name)));
   Object.assign(env, selected, publicEnvironment(id, selected).publicEnv,
-    { NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: String(spec.port), FOREST_ENVIRONMENT: 'development' });
+    // 운영 PC의 터널과 로컬 상태 검사 모두 접근한다. 설치기의 방화벽은 운영 PC만 허용한다.
+    { NODE_ENV: 'production', HOSTNAME: '0.0.0.0', PORT: String(spec.port), FOREST_ENVIRONMENT: 'development' });
   const logs = own(path.join(root, 'logs'));
   fs.mkdirSync(logs, { recursive: true });
   const out = fs.openSync(own(path.join(logs, id + '.stdout.log')), 'a');

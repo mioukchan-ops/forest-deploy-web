@@ -16,13 +16,55 @@ test('public environment uses the development loopback DB and scoped app origin'
     SUPABASE_SERVICE_ROLE_KEY: 'private-fixture',
   };
   const result = publicEnvironment('vastForest-erp', selected);
-  assert.equal(result.publicEnv.APP_ORIGIN, 'http://127.0.0.1:4710');
+  assert.equal(result.publicEnv.APP_ORIGIN, 'https://dev-erp.vast-forest.com');
   assert.equal(result.publicEnv.NEXT_PUBLIC_SUPABASE_URL, 'http://127.0.0.1:58100');
   assert.equal(result.publicEnv.SUPABASE_SERVICE_ROLE_KEY, undefined);
   assert.match(result.digest, /^[a-f0-9]{64}$/);
   assert.equal(result.digest, digestPublicEnv(Object.fromEntries(Object.entries(result.publicEnv).reverse())));
   assert.throws(() => publicEnvironment('forest-deploy-web', selected), /DEV_PROJECT_UNSUPPORTED/);
   assert.throws(() => publicEnvironment('vastForest-erp', { ...selected, FOREST_ENVIRONMENT: 'local-production' }), /DEV_PROFILE_REQUIRED/);
+});
+
+test('all development apps use their fixed HTTPS origins without changing DB settings or exposing secrets', () => {
+  const origins = {
+    vastForest: 'https://dev-vast.vast-forest.com',
+    'vastForest-erp': 'https://dev-erp.vast-forest.com',
+    'dongMng-web': 'https://dev-dong.vast-forest.com',
+    'edu-ai-admin-web': 'https://dev-edu-admin.vast-forest.com',
+    'edu-ai-student-web': 'https://dev-edu-student.vast-forest.com',
+    'edu-ai-academy-web': 'https://dev-edu-academy.vast-forest.com',
+    'edu-ai-parent-web': 'https://dev-edu-parent.vast-forest.com',
+  };
+  const selected = {
+    FOREST_ENVIRONMENT: 'development',
+    APP_ORIGIN: 'https://production.example.invalid',
+    NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:58100',
+    SUPABASE_URL: 'http://127.0.0.1:58100',
+    FOREST_EXPECTED_SUPABASE_URL: 'http://127.0.0.1:58100',
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'public-fixture',
+    SUPABASE_ANON_KEY: 'public-anon-fixture',
+    SUPABASE_SERVICE_ROLE_KEY: 'private-fixture',
+    DATABASE_URL: 'private-database-fixture',
+  };
+  for (const [id, origin] of Object.entries(origins)) {
+    const result = publicEnvironment(id, selected);
+    assert.equal(result.publicEnv.APP_ORIGIN, origin, id);
+    for (const name of ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_URL', 'FOREST_EXPECTED_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY']) {
+      assert.equal(result.publicEnv[name], selected[name], `${id}: ${name}`);
+    }
+    assert.equal(result.publicEnv.SUPABASE_SERVICE_ROLE_KEY, undefined, id);
+    assert.equal(result.publicEnv.DATABASE_URL, undefined, id);
+    assert.equal(result.digest, digestPublicEnv(result.publicEnv), id);
+    assert.notEqual(result.digest, digestPublicEnv({ ...result.publicEnv, APP_ORIGIN: selected.APP_ORIGIN }), id);
+    for (const environment of ['production', 'local-production']) {
+      assert.throws(() => publicEnvironment(id, { ...selected, FOREST_ENVIRONMENT: environment }), /DEV_PROFILE_REQUIRED/, id);
+    }
+    if (id.startsWith('edu-ai-')) {
+      for (const role of ['admin', 'student', 'academy', 'parent']) {
+        assert.equal(result.publicEnv[`${role.toUpperCase()}_APP_URL`], origins[`edu-ai-${role}-web`], `${id}: ${role}`);
+      }
+    }
+  }
 });
 
 test('dongMng legacy profile maps only the public URL and anon key required by its Next web', () => {

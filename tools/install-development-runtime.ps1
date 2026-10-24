@@ -19,6 +19,15 @@ foreach ($id in $projects.Keys) {
 if (-not $Apply) { [pscustomobject]@{apply=$false;host=$env:COMPUTERNAME;projects=@($projects.Keys);receiverHash=(Get-FileHash -LiteralPath $receiver -Algorithm SHA256).Hash;runAtBoot=$true;runtimeStarted=$false} | ConvertTo-Json -Depth 3; return }
 $admin=New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $admin.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'ADMINISTRATOR_REQUIRED' }
+# 개발 웹만 운영 PC의 터널에서 접근한다. DB 포트는 공개하지 않는다.
+$firewallName='Forest-Development-Web-OperatingPC'
+$firewall=Get-NetFirewallRule -Name $firewallName -ErrorAction SilentlyContinue
+$ports=@($projects.Values | ForEach-Object { [string]$_ })
+if ($firewall) {
+  Set-NetFirewallRule -Name $firewallName -Enabled True -Direction Inbound -Action Allow -Profile Any -Protocol TCP -LocalAddress '192.168.0.2' -RemoteAddress '192.168.0.11' -LocalPort $ports -Program $node | Out-Null
+} else {
+  New-NetFirewallRule -Name $firewallName -DisplayName 'Forest development web from operating PC only' -Enabled True -Direction Inbound -Action Allow -Profile Any -Protocol TCP -LocalAddress '192.168.0.2' -RemoteAddress '192.168.0.11' -LocalPort $ports -Program $node | Out-Null
+}
 $evidence=Join-Path $root ('installation\'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $evidence -Force | Out-Null
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent().Name
