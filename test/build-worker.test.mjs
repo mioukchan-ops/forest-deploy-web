@@ -4,7 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-const root = path.join("C:/ForestDeploy", `worker-test-${randomUUID()}`);
+const fixtureRoot = path.join("C:/ForestDeploy", `worker-test-${randomUUID()}`);
+const root = path.join(fixtureRoot, "queue");
 process.env.FOREST_DEPLOY_QUEUE_ROOT = root;
 process.env.FOREST_DEPLOY_WORKER_CONFIG = path.join(root, "config.json");
 // Stop before any checkout/build while proving legacy memory-wait jobs advance.
@@ -12,6 +13,7 @@ process.env.FOREST_DEPLOY_BUILDS_ROOT = path.join(root, "not-an-approved-build-r
 const { processNext, repairStaleWorker, approvedSource, assertBuildRoot, buildPublicEnvironment } = await import("../tools/build-worker.mjs");
 
 test("accepts only the mapped project's own source share and fixed D build root", () => {
+  assert.notEqual(path.dirname(root), path.resolve("C:/ForestDeploy"), "fixture operation gate must never use production state");
   assert.equal(approvedSource("forest-deploy-web", "\\\\192.168.0.2\\ForestSource-forest-deploy-web"), true);
   assert.equal(approvedSource("edu-ai-admin-web", "\\\\192.168.0.2\\ForestSource\\edu-ai-admin-web"), true);
   assert.equal(approvedSource("forest-deploy-web", "\\\\192.168.0.2\\ForestSource-other"), false);
@@ -56,7 +58,7 @@ test("legacy memory-wait jobs advance and interrupted jobs retain their failure 
     assert.ok(interrupted.finishedAt);
     assert.equal(interrupted.requiredMemoryGiB, undefined);
     assert.equal(interrupted.availableMemoryGiB, undefined);
-  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  } finally { fs.rmSync(fixtureRoot, { recursive: true, force: true }); }
 });
 
 test("invalid or unavailable backup selection stops before checkout and keeps a safe reason", async () => {
@@ -76,7 +78,7 @@ test("invalid or unavailable backup selection stops before checkout and keeps a 
     assert.equal(recorded.reasonCode, "DATABASE_BACKUP_NOT_CONFIGURED");
     assert.equal(recorded.message.includes("DB 백업 설정"), true);
     assert.equal(fs.existsSync(path.join(root, "worker.lock")), false);
-  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  } finally { fs.rmSync(fixtureRoot, { recursive: true, force: true }); }
 });
 
 test("development target without explicit enabled activation is blocked before checkout", async () => {
@@ -95,5 +97,5 @@ test("development target without explicit enabled activation is blocked before c
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, "jobs", `${id}.json`), "utf8")).reasonCode,
       "DEVELOPMENT_TARGET_NOT_APPROVED");
     assert.equal(fs.existsSync(path.join(root, "not-an-approved-build-root")), false);
-  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  } finally { fs.rmSync(fixtureRoot, { recursive: true, force: true }); }
 });
