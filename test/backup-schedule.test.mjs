@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { acquireScheduleLock, defaultSchedule, dueSchedule, nextSchedule, parseSchedule, readSchedule, readScheduleRun, saveSchedule } from '../src/lib/backup-schedule.ts';
-import { tick } from '../tools/database-backup-scheduler.mjs';
+import { registerHooks } from 'node:module';
+registerHooks({ resolve(specifier, context, nextResolve) {
+  return nextResolve(specifier === './runtime-path' ? './runtime-path.ts' : specifier, context);
+} });
+const { acquireScheduleLock, defaultSchedule, dueSchedule, nextSchedule, parseSchedule, readSchedule, readScheduleRun, saveSchedule } = await import('../src/lib/backup-schedule.ts');
+const { tick } = await import('../tools/database-backup-scheduler.mjs');
 
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-schedule-'));

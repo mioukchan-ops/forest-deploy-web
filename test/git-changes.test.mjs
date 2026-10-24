@@ -4,7 +4,11 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { commitSelected, getGitChanges, getGitSummary, requireProject, validToken } from "../src/lib/git-changes.ts";
+import { registerHooks } from "node:module";
+registerHooks({ resolve(specifier, context, nextResolve) {
+  return nextResolve(specifier === "./runtime-path" ? "./runtime-path.ts" : specifier, context);
+} });
+const { commitSelected, getGitChanges, getGitSummary, requireProject, validToken } = await import("../src/lib/git-changes.ts");
 
 const gitExe = process.env.FOREST_GIT_EXE || "C:/ForestServer/runtime/mingit/cmd/git.exe";
 const git = (root, ...args) => execFileSync(gitExe, ["-C", root, ...args], { encoding: "utf8" }).trim();

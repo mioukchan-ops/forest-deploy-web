@@ -1,5 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { operatingPath } from "./runtime-path";
 
 const LABEL = {
   unknown: "\uC54C \uC218 \uC5C6\uC74C",
@@ -20,8 +21,8 @@ export type Project = {
 type SourceMapping = { projects?: Record<string, string> };
 type RuntimeProject = { id: string; directory: string };
 
-const sourceMapFile = process.env.FOREST_SOURCE_MAP ?? "C:/ForestServer/environments/source-drives.json";
-const runtimeMapFile = process.env.FOREST_RUNTIME_MAP ?? "C:/ForestServer/config/projects.json";
+const sourceMapFile = process.env.FOREST_SOURCE_MAP ?? operatingPath("ForestServer", "environments", "source-drives.json");
+const runtimeMapFile = process.env.FOREST_RUNTIME_MAP ?? operatingPath("ForestServer", "config", "projects.json");
 const sourceServer = process.env.FOREST_SOURCE_SERVER ?? "192.168.0.2";
 const sourceRoot = process.env.FOREST_SOURCE_ROOT ?? `\\\\${sourceServer}\\ForestSource`;
 

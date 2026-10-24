@@ -5,6 +5,7 @@ import type { Project } from "./projects";
 import { validatePlanInput } from "./deploy-plan";
 import { deploymentDatabases, parseBackupSelection, type BackupSelection } from "./backup-selection";
 import { estimatedDurationSeconds, progressForJob } from "./deploy-progress";
+import { operatingPath } from "./runtime-path";
 
 export type DeployJob = {
   id: string;
@@ -31,7 +32,7 @@ export type DeployJob = {
   buildPath?: string;
 };
 
-const DEFAULT_QUEUE = "C:/ForestDeploy/queue";
+const DEFAULT_QUEUE = operatingPath("ForestDeploy", "queue");
 const JOB_ID = /^[0-9a-f-]{36}$/;
 
 function queueRoot(): string {

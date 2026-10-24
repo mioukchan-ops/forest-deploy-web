@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerHooks } from "node:module";
 registerHooks({ resolve(specifier, context, nextResolve) {
-  return nextResolve(specifier === "./backup-selection" ? "./backup-selection.ts" : specifier, context);
+  return nextResolve(["./backup-selection", "./runtime-path"].includes(specifier) ? specifier + ".ts" : specifier, context);
 } });
 const { readBackupStatuses } = await import("../src/lib/backup-status.ts");
 import { writeBackupStatus } from "../tools/file-backup.mjs";

@@ -51,6 +51,8 @@ test("legacy memory-wait jobs advance and interrupted jobs retain their failure 
     const interrupted = JSON.parse(fs.readFileSync(path.join(root, "jobs", `${id}.json`), "utf8"));
     assert.equal(interrupted.reasonCode, "WORKER_INTERRUPTED");
     assert.equal(interrupted.status, "failed");
+    assert.equal(interrupted.progressPercent, 10);
+    assert.equal(interrupted.progressStage, "building");
     assert.ok(interrupted.finishedAt);
     assert.equal(interrupted.requiredMemoryGiB, undefined);
     assert.equal(interrupted.availableMemoryGiB, undefined);

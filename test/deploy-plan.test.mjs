@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createDeployPlan, validatePlanInput } from "../src/lib/deploy-plan.ts";
+import { registerHooks } from "node:module";
+registerHooks({ resolve(specifier, context, nextResolve) {
+  return nextResolve(specifier === "./runtime-path" ? "./runtime-path.ts" : specifier, context);
+} });
+const { createDeployPlan, validatePlanInput } = await import("../src/lib/deploy-plan.ts");
 
 const projects = [{ id: "sample", name: "sample", source: "C:/source/sample", stack: "Node.js", configured: true, status: "ready", target: "C:/runtime/sample" }];
 

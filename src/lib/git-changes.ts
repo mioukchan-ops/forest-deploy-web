@@ -4,9 +4,10 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
+import { operatingPath } from "./runtime-path";
 
 const exec = promisify(execFile);
-const gitExe = process.env.FOREST_GIT_EXE || "C:/ForestServer/runtime/mingit/cmd/git.exe";
+const gitExe = process.env.FOREST_GIT_EXE || operatingPath("ForestServer", "runtime", "mingit", "cmd", "git.exe");
 const blocked = /(^|\/)(\.env(?:\.[^/]*)?|\.git|\.ssh|\.npmrc|\.netrc|\.pypirc|id_(?:rsa|ed25519|ecdsa)|[^/]*(?:secret|credential|token|private[_-]?key)[^/]*|[^/]*\.(?:pem|key|p12|pfx|p8|jks|keystore))(?=\/|$)/i;
 const idPattern = /^[A-Za-z0-9_-]{1,80}$/;
 

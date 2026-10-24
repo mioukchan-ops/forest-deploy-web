@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { deploymentDatabases } from "./backup-selection";
+import { operatingPath } from "./runtime-path";
 
 const databaseIds = new Set(Object.values(deploymentDatabases).filter((id): id is string => id !== null));
-const defaultDir = "C:/ForestDeploy/state/database-backups";
-const defaultFileDir = "C:/ForestDeploy/state/file-backups";
-const defaultProjectsFile = "C:/ForestServer/config/projects.json";
+const defaultDir = operatingPath("ForestDeploy", "state", "database-backups");
+const defaultFileDir = operatingPath("ForestDeploy", "state", "file-backups");
+const defaultProjectsFile = operatingPath("ForestServer", "config", "projects.json");
 type BackupState = "waiting" | "running" | "success" | "failed";
 type FileBackup = {
   status: "verified" | "failed" | "not_configured" | "not_run" | "unavailable";

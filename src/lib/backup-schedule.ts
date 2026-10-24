@@ -1,12 +1,13 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname } from "node:path";
+import { operatingPath } from "./runtime-path.ts";
 
 export type BackupSchedule = { enabled: boolean; frequency: "daily" | "weekly" | "monthly"; time: string; weekday: number; dayOfMonth: number };
 export type ScheduleRecord = { schedule: BackupSchedule; revision: string; updatedAt: string | null; nextRunAt: string | null };
 export const defaultSchedule: BackupSchedule = { enabled: true, frequency: "daily", time: "03:00", weekday: 0, dayOfMonth: 1 };
-const defaultFile = process.env.FOREST_BACKUP_SCHEDULE_FILE || "C:/ForestDeploy/config/database-backup-schedule.json";
-const defaultStateFile = process.env.FOREST_BACKUP_SCHEDULE_STATE || "C:/ForestDeploy/state/database-backups/schedule-run.json";
+const defaultFile = process.env.FOREST_BACKUP_SCHEDULE_FILE || operatingPath("ForestDeploy", "config", "database-backup-schedule.json");
+const defaultStateFile = process.env.FOREST_BACKUP_SCHEDULE_STATE || operatingPath("ForestDeploy", "state", "database-backups", "schedule-run.json");
 export type ScheduleRunSummary = { state: "running" | "success" | "failed"; scheduledAt: string; startedAt: string; finishedAt: string | null; failureCode: string | null };
 
 export class ScheduleError extends Error {

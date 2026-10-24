@@ -6,7 +6,7 @@ import path from "node:path";
 import { registerHooks } from "node:module";
 
 registerHooks({ resolve(specifier, context, nextResolve) {
-  return nextResolve(["./deploy-plan", "./backup-selection", "./deploy-progress"].includes(specifier) ? specifier + ".ts" : specifier, context);
+  return nextResolve(["./deploy-plan", "./backup-selection", "./deploy-progress", "./runtime-path"].includes(specifier) ? specifier + ".ts" : specifier, context);
 } });
 const { authorized, validateRunInput, enqueueJob, listJobs, enqueueRollback } = await import("../src/lib/deploy-runner.ts");
 

@@ -21,7 +21,9 @@ $files = @(
   @{From='tools\build-worker.mjs';To='tools\build-worker.mjs'},
   @{From='tools\database-backup-scheduler.mjs';To='tools\database-backup-scheduler.mjs'},
   @{From='src\lib\backup-selection.ts';To='src\lib\backup-selection.ts'},
-  @{From='src\lib\backup-schedule.ts';To='src\lib\backup-schedule.ts'}
+  @{From='src\lib\backup-schedule.ts';To='src\lib\backup-schedule.ts'},
+  @{From='src\lib\runtime-path.ts';To='src\lib\runtime-path.ts'},
+  @{From='src\lib\deploy-progress.ts';To='src\lib\deploy-progress.ts'}
 )
 function Hash([string]$file) { return (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash }
 function Assert-Idle {

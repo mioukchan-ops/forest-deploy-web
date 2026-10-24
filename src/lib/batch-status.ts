@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve, relative, basename, isAbsolute, sep } from "node:path";
+import { operatingPath } from "./runtime-path";
 
-const runRoot = "C:/ForestServer/workers/edu-ai-pdf-r31/source/artifacts/high_quality_2020_2027_expansion";
+const runRoot = operatingPath("ForestServer", "workers", "edu-ai-pdf-r31", "source", "artifacts", "high_quality_2020_2027_expansion");
 const activeRunFile = join(runRoot, "pdf_subject_hourly_20261017_operating_resume_r46", "active_run.json");
-const autostartStatusFile = "C:/ForestDeploy/state/pdf-autostart-status.json";
+const autostartStatusFile = operatingPath("ForestDeploy", "state", "pdf-autostart-status.json");
 const staleAfterMs = 30 * 60 * 1000;
 const runName = /^pdf_operating_resume_(\d{8})_r(\d+)$/;
 type RawStatus = Record<string, unknown>;

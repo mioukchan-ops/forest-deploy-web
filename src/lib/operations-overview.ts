@@ -2,9 +2,10 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { listJobs } from "./deploy-runner";
 import type { BackupSelection } from "./backup-selection";
+import { operatingPath } from "./runtime-path";
 
-const stateRoot = "C:/ForestServer/state";
-const configFile = "C:/ForestServer/config/projects.json";
+const stateRoot = operatingPath("ForestServer", "state");
+const configFile = operatingPath("ForestServer", "config", "projects.json");
 
 type RecordValue = Record<string, unknown>;
 const object = (value: unknown): RecordValue | null =>

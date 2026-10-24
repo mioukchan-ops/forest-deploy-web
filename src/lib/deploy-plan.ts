@@ -1,5 +1,6 @@
 import type { Project } from "./projects";
 import { existsSync, readFileSync } from "node:fs";
+import { operatingPath } from "./runtime-path";
 
 export type DeployTarget = "dev" | "prod";
 export type DeployCheck = { label: string; status: "pass" | "blocked" | "info"; detail: string };
@@ -40,7 +41,7 @@ export function validatePlanInput(input: unknown): { projectId: string; target: 
   return { projectId: value.projectId, target: value.target };
 }
 
-export function createDeployPlan(input: unknown, projects: Project[], configFile = "C:/ForestDeploy/config/projects.json", workerFile = "C:/ForestDeploy/tools/build-worker.mjs"): DeployPlan | { error: string; status: 400 | 404 } {
+export function createDeployPlan(input: unknown, projects: Project[], configFile = operatingPath("ForestDeploy", "config", "projects.json"), workerFile = operatingPath("ForestDeploy", "tools", "build-worker.mjs")): DeployPlan | { error: string; status: 400 | 404 } {
   const valid = validatePlanInput(input);
   if (!valid) return { error: TEXT.invalid, status: 400 };
   const project = projects.find((item) => item.id === valid.projectId);

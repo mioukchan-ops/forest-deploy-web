@@ -3,7 +3,11 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { readBatchStatus } from "../src/lib/batch-status.ts";
+import { registerHooks } from "node:module";
+registerHooks({ resolve(specifier, context, nextResolve) {
+  return nextResolve(specifier === "./runtime-path" ? "./runtime-path.ts" : specifier, context);
+} });
+const { readBatchStatus } = await import("../src/lib/batch-status.ts");
 
 test("returns safe live batch fields and marks old activity stale", async () => {
   const directory = await mkdtemp(join(tmpdir(), "batch-status-"));
