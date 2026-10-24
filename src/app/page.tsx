@@ -1,5 +1,5 @@
 "use client";
-import { FolderKanban, LayoutDashboard, Server } from "lucide-react";
+import { FolderKanban, History, LayoutDashboard, Server } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -131,7 +131,7 @@ export default function DashboardPage() {
                   <section className="deploy-dashboard__request-card" aria-label={`${label(project.name, project.id)} 배포 요청 상태`}>
                     <header><h4>배포 요청 상태</h4></header>
                     <div className="deploy-dashboard__request-body"><CardJobProgress job={jobs.filter(job => job.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]} label={`${label(project.name, project.id)} 배포`} now={now} unavailable={Boolean(jobsError)} /></div>
-                    <footer><Link href="/history" prefetch={false}>배포 기록 보기</Link></footer>
+                    <footer><Link href="/history" prefetch={false} className="button secondary"><History size={16} aria-hidden="true" /><span>배포 기록 보기</span></Link></footer>
                   </section>
                 </ProjectDevelopmentStatus>
               </li>)}

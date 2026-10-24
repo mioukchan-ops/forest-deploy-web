@@ -16,10 +16,13 @@ const active = (job: ManualBackupJob) => ["queued", "validating", "executing", "
 const reasonLabels: Record<string, string> = {
   BACKUP_BUSY: "다른 백업이 진행 중입니다.", BACKUP_OPERATION_BUSY: "다른 운영 작업이 진행 중입니다.",
   DB_OPERATION_BUSY: "다른 DB 작업이 진행 중입니다.",
-  DEV_CURRENT_RELEASE_MISSING: "기존 개발 배포본이 없어 백업할 파일이 없습니다.",
-  DEV_BACKUP_AVAILABILITY_UNKNOWN: "개발 PC의 배포본을 확인할 수 없습니다.",
-  DEV_CURRENT_RELEASE_INVALID: "개발 PC의 배포본 상태가 올바르지 않습니다.",
-  BACKUP_INTERRUPTED: "백업 작업이 중단되었습니다.", WORKER_UNAVAILABLE: "백업 실행기에 연결할 수 없습니다.",
+  DEV_SOURCE_UNAVAILABLE: "개발 PC의 원본 소스를 확인할 수 없습니다.",
+  DEV_SOURCE_INVALID: "개발 PC의 원본 소스 경로가 올바르지 않습니다.",
+  DEV_BACKUP_AVAILABILITY_UNKNOWN: "개발 PC의 원본 소스 상태를 확인할 수 없습니다.",
+  BACKUP_INTERRUPTED: "백업 작업이 중단되었습니다.", BACKUP_WORKER_UNAVAILABLE: "백업 실행기에 연결할 수 없습니다.",
+  BACKUP_SOURCE_UNAVAILABLE: "운영 배포 파일을 확인할 수 없습니다.",
+  DEV_SOURCE_BACKUP_UNAVAILABLE: "개발 원본 백업 실행기를 확인할 수 없습니다.",
+  DEV_SOURCE_BACKUP_INVALID: "개발 원본 백업 결과를 검증할 수 없습니다.",
 };
 const reasonText = (value: string) => reasonLabels[value] ? `${reasonLabels[value]} (${value})` : /^[A-Z][A-Z0-9_]{1,79}$/.test(value) ? `백업을 완료하지 못했습니다. (${value})` : "백업을 완료하지 못했습니다.";
 
@@ -94,7 +97,7 @@ export function ManualBackupAction({ kind, target, projectId, job, now, busy, re
       <p>요청 경로: {job.requestSource === "web" ? "웹" : "AI"}</p></div>}
     {(disabledReason || issue) && <p className="manual-backup__message" role="status">{issue || disabledReason}</p>}
     <div className="manual-backup__actions"><Button type="button" icon={Archive} disabled={busy || Boolean(disabledReason)}
-      aria-label={`${projectId} ${target === "dev" ? "개발" : "운영"} ${kind === "database" ? "DB" : "소스"} 백업`}
+      aria-label={`${projectId} ${kind === "database" ? "운영 DB" : target === "dev" ? "개발 원본 소스" : "운영 배포 파일"} 백업`}
       onClick={onStart}>{requesting ? "요청 중…" : "백업"}</Button></div>
   </footer>;
 }

@@ -39,7 +39,7 @@ test('source backup gate, success proof and failure release are shared by prod a
   assert.equal(releases, 1);
   assert.equal(operatingCalls, 1);
   await assert.rejects(performManualBackup({ ...base, target: 'dev' }, { reserve, development: () => {
-    developmentCalls++; throw Error('DEV_CURRENT_RELEASE_MISSING'); } }), /DEV_CURRENT_RELEASE_MISSING/);
+    developmentCalls++; throw Error('DEV_SOURCE_UNAVAILABLE'); } }), /DEV_SOURCE_UNAVAILABLE/);
   assert.equal(developmentCalls, 1);
   assert.equal(releases, 2);
   await assert.rejects(performManualBackup(base, { reserve: () => null, operating: () => { operatingCalls++; } }), /BACKUP_OPERATION_BUSY/);

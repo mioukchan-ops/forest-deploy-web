@@ -99,14 +99,14 @@ export function validateManifest(value, id, release, digest) {
   demand(idPattern.test(release), 'DEV_RELEASE_INVALID');
   return value;
 }
-export function validateArchiveEntries(names, verbose) {
+export function validateArchiveEntries(names, verbose, { allowEnvExample = false } = {}) {
   demand(names.length > 0 && names.length === verbose.length, 'DEV_ARCHIVE_INVALID');
   for (let index = 0; index < names.length; index++) {
     const name = names[index].replace(/\\/g, '/');
     if ((name === '.' || name === './') && verbose[index]?.[0] === 'd') continue;
     const parts = name.split('/').filter(part => part && part !== '.');
     demand(name && !name.startsWith('/') && parts.length && !name.includes(':') &&
-      !parts.includes('..') && !parts.some(part => /^\.env(?:\.|$)/i.test(part) ||
+      !parts.includes('..') && !parts.some(part => (/^\.env(?:\.|$)/i.test(part) && !(allowEnvExample && part.toLowerCase() === '.env.example')) ||
         /[. ]$/.test(part) || /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$/i.test(part)) &&
       !name.includes('\0') && !/[\r\n]/.test(name), 'DEV_ARCHIVE_PATH_REJECTED');
     demand(['-', 'd'].includes(verbose[index]?.[0]), 'DEV_ARCHIVE_LINK_REJECTED');
@@ -117,10 +117,11 @@ function command(exe, args, options = {}) {
   demand(!result.error && result.status === 0, 'DEV_COMMAND_FAILED');
   return result.stdout.trim();
 }
-export function checkedArchive(archive) {
+export function checkedArchive(archive, options = {}) {
   const names = command('tar.exe', ['-tzf', archive], { timeout: 5 * 60_000 }).split(/\r?\n/).filter(Boolean);
   const verbose = command('tar.exe', ['-tvzf', archive], { timeout: 5 * 60_000 }).split(/\r?\n/).filter(Boolean);
-  validateArchiveEntries(names, verbose);
+  validateArchiveEntries(names, verbose, options);
+  return { names, verbose };
 }
 function atomicJson(file, value) {
   const temporary = file + '.' + process.pid + '.tmp';
@@ -183,6 +184,8 @@ function checkedBackupMetadata(id, day, name, storeRoot = backupRoot) {
     if (fs.readdirSync(folder).sort().join(',') !== 'metadata.json,source.tgz') return null;
     const value = JSON.parse(fs.readFileSync(metadata, 'utf8'));
     if (value.projectId !== id || value.date !== day || !idPattern.test(value.release) || !idPattern.test(value.backupJobId) ||
+      ![undefined, 'deployed-runtime', 'original-source'].includes(value.archiveKind) ||
+      (value.archiveKind === 'original-source' && value.release !== value.backupJobId) ||
       name !== `${backupParts(new Date(value.createdAt)).clock}-${value.backupJobId}` ||
       day !== backupParts(new Date(value.createdAt)).day ||
       !Number.isFinite(Date.parse(value.createdAt)) || !Number.isSafeInteger(value.bytes) || value.bytes <= 0 ||
@@ -207,7 +210,8 @@ export async function listSourceBackups({ prune = false, now = new Date(), store
           fs.unlinkSync(item.archive); fs.unlinkSync(item.metadata); fs.rmdirSync(item.folder);
           continue;
         }
-        archives.push({ backupId: item.value.backupJobId, release: item.value.release, date: day, bytes: item.value.bytes,
+        archives.push({ backupId: item.value.backupJobId, release: item.value.release,
+          archiveKind: item.value.archiveKind ?? 'deployed-runtime', date: day, bytes: item.value.bytes,
           sha256: item.value.sha256, createdAt: item.value.createdAt });
       }
     }
@@ -232,7 +236,7 @@ export async function backupCurrentRelease(id, prior, jobId, { sourceRoot = root
     checkedArchive(archive);
     const bytes = fs.statSync(archive).size;
     demand(bytes > 0, 'DEV_SOURCE_BACKUP_INVALID');
-    const metadata = { projectId: id, release: prior.release, backupJobId: jobId, date: day,
+    const metadata = { projectId: id, release: prior.release, archiveKind: 'deployed-runtime', backupJobId: jobId, date: day,
       createdAt: now.toISOString(), bytes, sha256: await sha(archive) };
     atomicJson(own(path.join(folder, 'metadata.json'), storeRoot), metadata);
     return metadata;
@@ -246,37 +250,137 @@ export async function backupCurrentRelease(id, prior, jobId, { sourceRoot = root
     throw error;
   }
 }
-export async function manualSourceBackup(id, jobId, { sourceRoot = root, storeRoot = backupRoot, acquire } = {}) {
+const excludedDirectories = new Set(['.git', '.svn', 'node_modules', '.next', 'build', 'dist', 'out', 'coverage',
+  '.cache', '.turbo', '.parcel-cache', '.dart_tool', '.vercel', '.nuxt', '.angular', '.aws', '.ssh', '.secrets',
+  '.test-build', 'artifacts', '.local', 'playwright-report', 'test-results']);
+function originalSourceRoot(id) { project(id); return `\\\\192.168.0.2\\ForestSource-${id}`; }
+function sourceShare(id) {
+  const name = `ForestSource-${id}`;
+  const script = `$s=Get-SmbShare -Name '${name}' -ErrorAction Stop; if(@($s).Count -ne 1){throw 'DEV_SOURCE_SHARE_INVALID'}; @{Name=$s.Name;Path=$s.Path}|ConvertTo-Json -Compress`;
+  return JSON.parse(command('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]));
+}
+export function localOriginalSourceRoot(id, lookup = sourceShare) {
+  project(id);
+  const share = lookup(id), expected = `ForestSource-${id}`;
+  demand(share?.Name === expected && typeof share.Path === 'string' &&
+    /^D:[\\/]/i.test(share.Path) && !share.Path.split(/[\\/]/).some(part => part === '.' || part === '..'), 'DEV_SOURCE_SHARE_INVALID');
+  return own(share.Path, 'D:/');
+}
+function includeSource(name, directory, parent = '') {
+  const lower = name.toLowerCase();
+  if (directory) return !excludedDirectories.has(lower) && !lower.startsWith('.next-') &&
+    !(parent === 'supabase' && (lower === '.temp' || lower === '.branches'));
+  if (lower === '.env.example') return true;
+  return !(/^(?:next-env\.d\.ts|.*\.tsbuildinfo|.*\.log)$/.test(lower) ||
+    /^\.env(?:\.|$)/.test(lower) || /^(?:\.npmrc|\.netrc|\.pgpass|id_rsa|id_ed25519)$/.test(lower) ||
+    /^(?:credential|credentials|secret|secrets|service-account|service-account-key|serviceaccount|serviceaccountkey|token|tokens)\.(?:json|ya?ml|toml|ini|txt)$/.test(lower) ||
+    /^firebase-adminsdk.*\.json$/.test(lower) || /\.local\.(?:json|ya?ml|toml|ini)$/.test(lower) ||
+    /\.(?:pem|key|p12|pfx|kdbx)$/i.test(lower));
+}
+function sourceReady(id, rootFor = originalSourceRoot) {
+  const source = rootFor(id);
+  try {
+    const stat = fs.lstatSync(source), pkg = fs.lstatSync(path.join(source, 'package.json'));
+    demand(stat.isDirectory() && !stat.isSymbolicLink() && pkg.isFile() && !pkg.isSymbolicLink(), 'DEV_SOURCE_INVALID');
+    return source;
+  } catch (error) { throw Error(error?.message === 'DEV_SOURCE_INVALID' ? 'DEV_SOURCE_INVALID' : 'DEV_SOURCE_UNAVAILABLE'); }
+}
+async function sourceManifest(directory) {
+  const entries = [];
+  async function walk(current, relative = '') {
+    for (const name of fs.readdirSync(current).sort()) {
+      const file = path.join(current, name), stat = fs.lstatSync(file);
+      if (!includeSource(name, stat.isDirectory(), relative)) continue;
+      demand(!stat.isSymbolicLink() && (stat.isFile() || stat.isDirectory()), 'DEV_SOURCE_SPECIAL_ENTRY');
+      const item = relative ? `${relative}/${name}` : name;
+      if (stat.isDirectory()) await walk(file, item);
+      else {
+        const digest = await sha(file), after = fs.lstatSync(file);
+        demand(after.isFile() && after.size === stat.size && after.mtimeMs === stat.mtimeMs, 'DEV_SOURCE_CHANGED');
+        entries.push({ name: item, bytes: stat.size, sha256: digest, modifiedAt: stat.mtimeMs });
+        demand(entries.length <= 100000, 'DEV_SOURCE_TOO_LARGE');
+      }
+    }
+  }
+  await walk(directory);
+  entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  demand(entries.some(item => item.name === 'package.json') &&
+    entries.reduce((sum, item) => sum + item.bytes, 0) <= 2 * 1024 ** 3, 'DEV_SOURCE_TOO_LARGE');
+  return entries;
+}
+const sourceContent = rows => JSON.stringify(rows.map(({ name, bytes, sha256 }) => ({ name, bytes, sha256 })));
+export async function manualSourceBackup(id, jobId, { sourceRoot, storeRoot = backupRoot, snapshotRoot = path.join(root, 'source-snapshots'),
+  acquire, rootFor = localOriginalSourceRoot, run = command, now = new Date(), minFreeBytes = 1024 ** 3 } = {}) {
   const spec = project(id);
   demand(idPattern.test(jobId), 'DEV_BACKUP_JOB_INVALID');
   const lock = await (acquire ?? (() => developmentLock(spec.profile)))();
+  let folder, snapshot, createdFolder = false, createdSnapshot = false;
   try {
-    const file = own(path.join(sourceRoot, 'current', id + '.json'), sourceRoot);
-    demand(fs.existsSync(file), 'DEV_CURRENT_RELEASE_MISSING');
-    const prior = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const result = await backupCurrentRelease(id, prior, jobId, { sourceRoot, storeRoot });
+    const source = sourceRoot ?? sourceReady(id, rootFor);
+    demand(fs.lstatSync(source).isDirectory() && !fs.lstatSync(source).isSymbolicLink(), 'DEV_SOURCE_INVALID');
+    const before = await sourceManifest(source);
+    const { day, clock } = backupParts(now);
+    folder = backupFolder(id, day, `${clock}-${jobId}`, storeRoot);
+    demand(!fs.existsSync(folder), 'DEV_SOURCE_BACKUP_EXISTS');
+    fs.mkdirSync(path.dirname(folder), { recursive: true });
+    fs.mkdirSync(folder);
+    createdFolder = true;
+    fs.mkdirSync(snapshotRoot, { recursive: true });
+    snapshot = own(path.join(snapshotRoot, jobId), snapshotRoot);
+    demand(!fs.existsSync(snapshot), 'DEV_SOURCE_SNAPSHOT_EXISTS');
+    fs.mkdirSync(snapshot);
+    createdSnapshot = true;
+    const available = fs.statfsSync(snapshotRoot);
+    demand(available.bavail * available.bsize >= 2 * before.reduce((sum, item) => sum + item.bytes, 0) + minFreeBytes,
+      'DEV_SOURCE_DISK_INSUFFICIENT');
+    fs.cpSync(source, snapshot, { recursive: true, filter: file => {
+      if (path.resolve(file) === path.resolve(source)) return true;
+      const stat = fs.lstatSync(file), name = path.basename(file);
+      if (!includeSource(name, stat.isDirectory(), path.relative(source, path.dirname(file)).replaceAll('\\', '/'))) return false;
+      demand(!stat.isSymbolicLink() && (stat.isFile() || stat.isDirectory()), 'DEV_SOURCE_SPECIAL_ENTRY');
+      return true;
+    } });
+    const copied = await sourceManifest(snapshot), after = await sourceManifest(source);
+    demand(sourceContent(before) === sourceContent(copied) && JSON.stringify(before) === JSON.stringify(after), 'DEV_SOURCE_CHANGED');
+    const archive = own(path.join(folder, 'source.tgz'), storeRoot);
+    run('tar.exe', ['-czf', archive, '-C', snapshot, '.'], { timeout: 10 * 60_000 });
+    const { names, verbose } = checkedArchive(archive, { allowEnvExample: true });
+    const archivedFiles = names.filter((_, index) => verbose[index]?.[0] === '-').map(name => name.replace(/^\.\//, '')).sort();
+    demand(JSON.stringify(archivedFiles) === JSON.stringify(before.map(item => item.name).sort()), 'DEV_SOURCE_ARCHIVE_INCOMPLETE');
+    demand(JSON.stringify(before) === JSON.stringify(await sourceManifest(source)), 'DEV_SOURCE_CHANGED');
+    const bytes = fs.statSync(archive).size;
+    demand(bytes > 0 && bytes <= 2 * 1024 ** 3, 'DEV_SOURCE_BACKUP_INVALID');
+    const metadata = { projectId: id, release: jobId, archiveKind: 'original-source', backupJobId: jobId,
+      date: day, createdAt: now.toISOString(), bytes, sha256: await sha(archive),
+      sourceFingerprint: createHash('sha256').update(sourceContent(before)).digest('hex') };
+    atomicJson(own(path.join(folder, 'metadata.json'), storeRoot), metadata);
     await listSourceBackups({ prune: true, storeRoot });
-    return { status: 'ok', projectId: id, release: result.release, sha256: result.sha256, bytes: result.bytes };
-  } finally { lock.release(); }
+    return { status: 'ok', projectId: id, release: jobId, sha256: metadata.sha256, bytes };
+  } catch (error) {
+    if (createdFolder && folder && fs.existsSync(folder)) {
+      for (const name of ['source.tgz', 'metadata.json', `metadata.json.${process.pid}.tmp`]) {
+        const file = own(path.join(folder, name), storeRoot);
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+      }
+      fs.rmdirSync(folder);
+    }
+    throw error;
+  } finally {
+    try { if (createdSnapshot && snapshot && fs.existsSync(snapshot)) { own(snapshot, snapshotRoot); fs.rmSync(snapshot, { recursive: true, force: true }); } }
+    finally { lock.release(); }
+  }
 }
 async function developmentLock(profile) {
   demand(os.hostname().toUpperCase() === 'DESKTOP-67ORG8L', 'DEV_HOST_REQUIRED');
   const { acquireWorkLock } = await import('file:///D:/ForestDeploy/environments/resource-admission.mjs');
   return acquireWorkLock({ environment: 'development', project: profile, mode: 'restore' });
 }
-export function sourceBackupAvailability({ sourceRoot = root } = {}) {
+export function sourceBackupAvailability({ rootFor = originalSourceRoot } = {}) {
   return { status: 'ok', availability: Object.keys(projects).map(projectId => {
-    try {
-      const file = own(path.join(sourceRoot, 'current', projectId + '.json'), sourceRoot);
-      if (!fs.existsSync(file)) return { projectId, available: false, reason: 'DEV_CURRENT_RELEASE_MISSING' };
-      const prior = JSON.parse(fs.readFileSync(file, 'utf8'));
-      const directory = own(path.join(sourceRoot, 'releases', projectId, prior.release), sourceRoot);
-      demand(prior.projectId === projectId && idPattern.test(prior.release) &&
-        /^[A-Za-z0-9_-]{1,128}$/.test(prior.buildId) && fs.existsSync(path.join(directory, 'server.js')) &&
-        fs.readFileSync(path.join(directory, '.next', 'BUILD_ID'), 'utf8').trim() === prior.buildId,
-      'DEV_CURRENT_RELEASE_INVALID');
+    try { sourceReady(projectId, rootFor);
       return { projectId, available: true };
-    } catch { return { projectId, available: false, reason: 'DEV_CURRENT_RELEASE_INVALID' }; }
+    } catch (error) { return { projectId, available: false,
+      reason: error?.message === 'DEV_SOURCE_INVALID' ? 'DEV_SOURCE_INVALID' : 'DEV_SOURCE_UNAVAILABLE' }; }
   }) };
 }
 async function activate(id, release) {

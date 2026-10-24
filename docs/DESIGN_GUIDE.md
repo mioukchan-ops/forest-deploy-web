@@ -138,8 +138,17 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 
 - `src/app/deploy/page.tsx`, `src/styles/deploy.css`: 배포 요청 하나당 독립 Forest 카드로 구분한다. 헤더 프로젝트/환경, 본문 상태·진행률·시간, 하단 작업 버튼의 구조다. 새로고침은 페이지 헤더에 한 번 제공하고 프로젝트·환경·버전 선택을 유지한다.
 - `src/styles/database-transfer.css`: 기존 문구와 기능을 보존하고 안내·본문·선택 항목 간격 및 의미별 글자 토큰을 적용한다. 긴 한국어 안내와 모바일 가로 확인창을 검증한다.
-- `src/components/manual-backup-action.tsx`, `src/styles/manual-backup.css`, 파일 관리/DB 백업 페이지: 프로젝트 카드 푸터 우측의 버튼 문구는 **백업**이다. 같은 작업 상태 조회를 카드마다 중복하지 않으며, 진행률·소요 시간·요청 출처·실패 이유를 공통으로 표시한다. 개발 실행본이 없거나 조회에 실패하면 사유와 함께 실행을 막는다. 성공 후 목록을 다시 읽는다.
+- `src/components/manual-backup-action.tsx`, `src/styles/manual-backup.css`, 파일 관리/DB 백업 페이지: 프로젝트 카드 푸터 우측의 버튼 문구는 **백업**이다. 같은 작업 상태 조회를 카드마다 중복하지 않으며, 진행률·소요 시간·요청 출처·실패 이유를 공통으로 표시한다. 개발은 원본 공유 폴더가 확인되면 첫 배포 전에도 백업할 수 있다. 원본 접근 또는 상태 조회에 실패하면 사유와 함께 실행을 막는다. 성공 후 목록을 다시 읽는다.
 - `src/components/dashboard-services.tsx`, `src/styles/dashboard.css`: 프로젝트 목록 바로 위에 개발 서버/운영 서버/개발 DB/운영 DB 네 카드를 배치한다. 실행·중지·처리 중·확인 필요 수를 오른쪽 정렬하고 푸터 바로 가기에 환경을 포함한다. PC 가용 폭 44rem부터 4열, 태블릿 2열, 작은 화면 1열이다.
 - `src/app/api/service-overview/route.ts`, `src/lib/service-overview.ts`: 관리자 인증 한 번으로 기존 상태 조회를 모아 반환한다. 동시 요청을 공유하고 실패·연결 불가는 중지/정상으로 계산하지 않는다. `servers/page.tsx`, `databases/page.tsx`는 URL의 target을 공통 관리 화면 초기값으로 전달한다.
 - `src/components/page-refresh-button.tsx`: 프로젝트/배포 기록/배포 대상 정보는 공통 새로고침을 사용해 URL 검색 조건과 입력을 유지한다. 클라이언트 조회 화면은 각 기존 조회 함수를 사용하며 헤더의 새로고침 버튼을 중복하지 않는다. 로그인에는 업무 데이터 새로고침을 추가하지 않는다.
 - 실제 브라우저 크기 에뮬레이션 증거: `C:/ForestDeploy/staging/manual-backups/deploy-transfer-cards/`, `dashboard-service-overview/`, `C:/ForestDeploy/staging/manual-backup-ui/`. 서비스 상태 네 그룹의 실제 읽기 API와 6개 화면 크기·밝은/어두운 모드, 바로 가기 네 환경, 새로고침 후 검색 조건 유지가 통과했다. 백업 UI 모의 요청과 실제 백업 검증은 구분한다.
+
+## 2026-10-24 원본 백업·카드 정렬 추가 요청
+
+- `src/app/files/page.tsx`, `src/lib/file-backup-list.ts`: 개발 수동 백업은 원본 소스, 운영 수동 백업은 배포 파일이다. 개발 배포 시 생성한 과거 백업과 새 원본 백업은 `archiveKind`로 구분해 보관 기록에 표시한다. 원본을 백업하려고 개발 서버를 시작하거나 최초 배포를 강제하지 않는다.
+- `src/app/page.tsx`: 카드 하단의 배포 기록 보기는 기존 공통 보조 버튼과 History 아이콘으로 표시한다. 상단 전체 보기의 프로젝트 이동 기능은 유지한다.
+- `src/styles/dashboard.css`, `src/styles/databases.css`: 전체 개수 안내와 관계없이 페이지 이동을 실제 목록 가운데에 배치한다. 파일 관리는 기존 가운데 정렬 공통 페이지 이동을 사용한다. 휴대폰의 안내 문구는 별도 행으로 내려간다.
+- `src/app/deploy/page.tsx`, `src/styles/deploy.css`: PC 가용 폭에서는 배포 카드 3열, 태블릿 2열, 휴대폰 1열이다. 프로젝트명은 줄바꿈하되 개발/운영 단어는 한 단위로 유지하고, 같은 행의 작업 버튼은 카드 하단에 맞춘다.
+- `src/lib/service-overview.ts`, `src/components/dashboard-services.tsx`: 확인 필요 중 `DEV_FIRST_DEPLOY_REQUIRED` 개수를 별도로 설명한다. 실제 개발 PC에서 Vast Forest 및 Edu 웹 4개가 최초 배포 필요, ERP 실행, 동관리 중지임을 읽기 전용으로 확인했다. 배포 필요를 정상 실행이나 일반 중지로 바꾸어 집계하지 않는다.
+- 추가 UI 검증: `C:/ForestDeploy/staging/dashboard-cards/recheck-20261024/results.json`, `C:/ForestDeploy/staging/manual-backups/deploy-three-column-polished-final/results.json`. 타입·린트 원시는 `C:/ForestDeploy/staging/manual-backups/integrated-final-*.log`, 전체 146개 단위/회귀 테스트 결과는 `integrated-release-tests.log`에 보관한다. 실제 원본 백업과 운영 반영 결과는 `MANUAL_BACKUPS_20261024.md`에 이어서 기록한다.

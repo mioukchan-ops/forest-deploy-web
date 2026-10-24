@@ -146,7 +146,7 @@ async function queryAvailability() {
         typeof item.available !== "boolean") throw Error();
       seen.add(item.projectId);
       return { kind: "source" as const, target: "dev" as const, projectId: item.projectId,
-        reason: item.available ? "" : item.reason === "DEV_CURRENT_RELEASE_MISSING" ? item.reason : "DEV_CURRENT_RELEASE_INVALID" };
+        reason: item.available ? "" : item.reason === "DEV_SOURCE_INVALID" ? item.reason : "DEV_SOURCE_UNAVAILABLE" };
     }).filter(row => !!row.reason);
   } catch {
     value = devIds.map(projectId => ({ kind: "source", target: "dev", projectId,

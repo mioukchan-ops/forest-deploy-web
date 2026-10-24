@@ -37,7 +37,12 @@ test("development response rejects injected metadata and reports unavailable wit
   assert.equal(result[0].source.status, "verified");
   assert.equal(result[0].source.release, archive.release);
   assert.equal(result[0].source.lastBackupAt, archive.createdAt);
-  assert.deepEqual(result[0].archives[0], archive);
+  assert.deepEqual(result[0].archives[0], { ...archive, archiveKind: "deployed-runtime" });
+  const original = parseDevelopmentArchives({ status: "ok", backups: [{ projectId: "vastForest-erp",
+    archives: [{ ...archive, archiveKind: "original-source" }] }] });
+  assert.equal(original[0].archives[0].archiveKind, "original-source");
+  assert.throws(() => parseDevelopmentArchives({ status: "ok", backups: [{ projectId: "vastForest-erp",
+    archives: [{ ...archive, archiveKind: "unknown" }] }] }), /DEV_BACKUP_RESPONSE_INVALID/);
   assert.throws(() => parseDevelopmentArchives({ status: "ok", backups: [{ projectId: "../escape", archives: [] }] }), /DEV_BACKUP_RESPONSE_INVALID/);
   assert.throws(() => parseDevelopmentArchives({ status: "ok", backups: [{ projectId: "vastForest-erp", archives: [{ ...archive, sha256: "bad" }] }] }), /DEV_BACKUP_RESPONSE_INVALID/);
   assert.throws(() => parseDevelopmentArchives({ status: "ok", backups: [{ projectId: "vastForest-erp", archives: [{ ...archive, backupId: "../escape" }] }] }), /DEV_BACKUP_RESPONSE_INVALID/);

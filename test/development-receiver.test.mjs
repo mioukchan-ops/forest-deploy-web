@@ -4,33 +4,100 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { backupCurrentRelease, checkedArchive, digestPublicEnv, listSourceBackups, manualSourceBackup, publicEnvironment, sourceBackupAvailability, validateArchiveEntries, validateManifest } from '../tools/development-receiver.mjs';
+import { backupCurrentRelease, checkedArchive, digestPublicEnv, listSourceBackups, localOriginalSourceRoot, manualSourceBackup, publicEnvironment, sourceBackupAvailability, validateArchiveEntries, validateManifest } from '../tools/development-receiver.mjs';
 
-test('manual source backup requires current release and releases the development work lock', async () => {
+test('manual source resolves only the exact registered local D share', () => {
+  const id = 'vastForest';
+  assert.equal(path.win32.normalize(localOriginalSourceRoot(id, () => ({ Name: 'ForestSource-vastForest', Path: 'D:/vastForest' }))).toLowerCase(), 'd:\\vastforest');
+  for (const share of [
+    { Name: 'ForestSource-other', Path: 'D:/vastForest' },
+    { Name: 'ForestSource-vastForest', Path: 'C:/vastForest' },
+    { Name: 'ForestSource-vastForest', Path: 'D:/../outside' },
+    { Name: 'ForestSource-vastForest', Path: 'D:/' },
+  ]) assert.throws(() => localOriginalSourceRoot(id, () => share), /DEV_SOURCE_SHARE_INVALID|PATH_OUTSIDE_DEV_ROOT/);
+  assert.throws(() => localOriginalSourceRoot('../other', () => ({})), /DEV_PROJECT_UNSUPPORTED/);
+});
+
+test('manual original source backup works without a deployed current release and excludes secrets and build caches', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-manual-dev-backup-'));
-  const sourceRoot = path.join(temp, 'deployed'), storeRoot = path.join(temp, 'backups');
-  const projectId = 'vastForest-erp', release = 'e45fd213-74ac-4b4d-91fd-63b9ecf26b4e';
+  const sourceRoot = path.join(temp, 'source'), storeRoot = path.join(temp, 'backups'), snapshotRoot = path.join(temp, 'snapshots');
+  const projectId = 'vastForest-erp', jobId = '22222222-2222-4222-8222-222222222222';
+  const now = new Date('2026-10-24T06:00:00Z');
   let released = 0;
   const acquire = () => ({ release() { released++; } });
   try {
-    assert.equal(sourceBackupAvailability({ sourceRoot }).availability.find(row => row.projectId === projectId).reason,
-      'DEV_CURRENT_RELEASE_MISSING');
+    assert.equal(sourceBackupAvailability({ rootFor: () => sourceRoot }).availability.find(row => row.projectId === projectId).reason,
+      'DEV_SOURCE_UNAVAILABLE');
     await assert.rejects(manualSourceBackup(projectId, '11111111-1111-4111-8111-111111111111',
-      { sourceRoot, storeRoot, acquire }), /DEV_CURRENT_RELEASE_MISSING/);
+      { storeRoot, snapshotRoot, acquire, rootFor: () => sourceRoot, minFreeBytes: 0 }), /DEV_SOURCE_UNAVAILABLE/);
     assert.equal(released, 1);
-    const directory = path.join(sourceRoot, 'releases', projectId, release);
-    fs.mkdirSync(path.join(directory, '.next'), { recursive: true });
-    fs.mkdirSync(path.join(sourceRoot, 'current'), { recursive: true });
-    fs.writeFileSync(path.join(directory, 'server.js'), 'fixture');
-    fs.writeFileSync(path.join(directory, '.next', 'BUILD_ID'), 'build-one');
-    fs.writeFileSync(path.join(sourceRoot, 'current', projectId + '.json'), JSON.stringify({ projectId, release, buildId: 'build-one' }));
-    assert.equal(sourceBackupAvailability({ sourceRoot }).availability.find(row => row.projectId === projectId).available, true);
-    const result = await manualSourceBackup(projectId, '22222222-2222-4222-8222-222222222222',
-      { sourceRoot, storeRoot, acquire });
+    fs.mkdirSync(path.join(sourceRoot, 'src', 'secrets'), { recursive: true });
+    for (const dir of ['.git', 'node_modules', '.next', '.next-admin-fixture', '.test-build', 'artifacts', '.local',
+      'playwright-report', 'test-results', 'supabase/.temp', 'supabase/.branches']) fs.mkdirSync(path.join(sourceRoot, dir), { recursive: true });
+    fs.writeFileSync(path.join(sourceRoot, 'package.json'), '{"name":"fixture"}');
+    fs.writeFileSync(path.join(sourceRoot, 'src', 'page.tsx'), 'export default function Page() {}');
+    fs.writeFileSync(path.join(sourceRoot, 'src', 'secret-manager.ts'), 'export function load() {}');
+    fs.writeFileSync(path.join(sourceRoot, 'src', 'credential-utils.ts'), 'export function check() {}');
+    fs.writeFileSync(path.join(sourceRoot, 'src', 'secrets', 'secret-manager.ts'), 'export function safe() {}');
+    fs.writeFileSync(path.join(sourceRoot, 'src', 'secrets', 'credentials.json'), 'PRIVATE=fixture');
+    fs.writeFileSync(path.join(sourceRoot, '.env.example'), 'EXAMPLE=1');
+    fs.writeFileSync(path.join(sourceRoot, '.env.production'), 'PRIVATE=fixture');
+    fs.writeFileSync(path.join(sourceRoot, 'credentials.json'), 'PRIVATE=fixture');
+    for (const dir of ['.git', 'node_modules', '.next', '.next-admin-fixture', '.test-build', 'artifacts', '.local',
+      'playwright-report', 'test-results', 'supabase/.temp', 'supabase/.branches']) fs.writeFileSync(path.join(sourceRoot, dir, 'ignored.txt'), 'cache');
+    for (const name of ['next-env.d.ts', 'build.tsbuildinfo', 'compile.log']) fs.writeFileSync(path.join(sourceRoot, name), 'cache');
+    assert.equal(sourceBackupAvailability({ rootFor: () => sourceRoot }).availability.find(row => row.projectId === projectId).available, true);
+    const result = await manualSourceBackup(projectId, jobId,
+      { sourceRoot, storeRoot, snapshotRoot, acquire, minFreeBytes: 0, now });
     assert.equal(result.status, 'ok');
-    assert.equal(result.release, release);
+    assert.equal(result.release, jobId);
     assert.equal(released, 2);
+    const archive = (await listSourceBackups({ storeRoot })).backups.find(row => row.projectId === projectId).archives[0];
+    assert.equal(archive.archiveKind, 'original-source');
+    const category = fs.readdirSync(path.join(storeRoot, projectId))[0];
+    const backup = path.join(storeRoot, projectId, category, archive.date);
+    const folder = path.join(backup, fs.readdirSync(backup)[0]);
+    const listed = spawnSync('tar.exe', ['-tzf', path.join(folder, 'source.tgz')], { encoding: 'utf8' }).stdout;
+    assert.match(listed, /package\.json/);
+    assert.match(listed, /\.env\.example/);
+    assert.match(listed, /secret-manager\.ts/);
+    assert.match(listed, /credential-utils\.ts/);
+    for (const secret of ['.env.production', 'credentials.json', 'node_modules', '.next-admin-fixture', '.next', '.git', '.test-build',
+      'artifacts', '.local', 'playwright-report', 'test-results', 'supabase/.temp', 'supabase/.branches',
+      'next-env.d.ts', 'build.tsbuildinfo', 'compile.log']) assert.equal(listed.includes(secret), false);
+    assert.equal(fs.existsSync(path.join(snapshotRoot, jobId)), false);
+    const verifiedBytes = fs.readFileSync(path.join(folder, 'source.tgz'));
+    await assert.rejects(manualSourceBackup(projectId, jobId,
+      { sourceRoot, storeRoot, snapshotRoot, acquire, minFreeBytes: 0, now }), /DEV_SOURCE_BACKUP_EXISTS/);
+    assert.deepEqual(fs.readFileSync(path.join(folder, 'source.tgz')), verifiedBytes);
+    const collisionId = '55555555-5555-4555-8555-555555555555';
+    fs.mkdirSync(path.join(snapshotRoot, collisionId));
+    fs.writeFileSync(path.join(snapshotRoot, collisionId, 'keep.txt'), 'keep');
+    await assert.rejects(manualSourceBackup(projectId, collisionId,
+      { sourceRoot, storeRoot, snapshotRoot, acquire, minFreeBytes: 0, now }), /DEV_SOURCE_SNAPSHOT_EXISTS/);
+    assert.equal(fs.readFileSync(path.join(snapshotRoot, collisionId, 'keep.txt'), 'utf8'), 'keep');
     assert.equal((await listSourceBackups({ storeRoot })).backups.find(row => row.projectId === projectId).archives.length, 1);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+test('changed original source fails without a verified archive', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-dev-source-changed-'));
+  const sourceRoot = path.join(temp, 'source'), storeRoot = path.join(temp, 'backups'), snapshotRoot = path.join(temp, 'snapshots');
+  const id = 'vastForest-erp', jobId = '33333333-3333-4333-8333-333333333333';
+  let released = false;
+  try {
+    fs.mkdirSync(sourceRoot);
+    fs.writeFileSync(path.join(sourceRoot, 'package.json'), '{"name":"before"}');
+    await assert.rejects(manualSourceBackup(id, jobId, { sourceRoot, storeRoot, snapshotRoot, minFreeBytes: 0,
+      acquire: () => ({ release() { released = true; } }),
+      run: (exe, args) => {
+        const result = spawnSync(exe, args, { encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr);
+        fs.writeFileSync(path.join(sourceRoot, 'package.json'), '{"name":"after"}');
+        return result.stdout;
+      } }), /DEV_SOURCE_CHANGED/);
+    assert.equal(released, true);
+    assert.equal(fs.existsSync(path.join(snapshotRoot, jobId)), false);
+    assert.equal((await listSourceBackups({ storeRoot })).backups.find(row => row.projectId === id).archives.length, 0);
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 });
 

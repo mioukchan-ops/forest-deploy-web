@@ -8,7 +8,7 @@ import { query } from "@/lib/query-repository";
 import { ManualBackupAction, useManualBackups } from "@/components/manual-backup-action";
 import "@/styles/files.css";
 
-type Archive = { backupId?: string; release: string; date: string; createdAt?: string; bytes: number; sha256: string };
+type Archive = { backupId?: string; archiveKind?: "original-source" | "deployed-runtime"; release: string; date: string; createdAt?: string; bytes: number; sha256: string };
 type Source = { status: "verified" | "failed" | "not_configured" | "not_run" | "unavailable";
   lastBackupAt: string | null; release: string | null; sha256: string | null; bytes: number | null;
   storageLocation: "operating-local" | null; localVerified: boolean | null; reasonCode: string | null };
@@ -22,11 +22,9 @@ const dateLabel = (value: string | null) => value && Number.isFinite(Date.parse(
   ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "기록 없음";
 const sizeLabel = (bytes: number | null) => bytes === null ? "기록 없음" : `${(bytes / 1024 ** 2).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} MB`;
 function devBackupReason(items: ReturnType<typeof useManualBackups>["unavailableTargets"], projectId: string) {
-  const reason = items.find(item => item.projectId === projectId)?.reason;
-  return reason === "DEV_CURRENT_RELEASE_MISSING" ? "기존 개발 배포본이 없어 백업할 파일이 없습니다." :
-    reason === "DEV_BACKUP_AVAILABILITY_UNKNOWN" ? "개발 PC의 배포본을 확인할 수 없습니다." :
-    reason === "DEV_CURRENT_RELEASE_INVALID" ? "개발 PC의 배포본 상태가 올바르지 않습니다." :
-    reason ? "개발 PC의 배포본을 확인할 수 없습니다." : undefined;
+  const reason = items.find(item => item.kind === "source" && item.target === "dev" && item.projectId === projectId)?.reason;
+  return reason === "DEV_SOURCE_INVALID" ? "개발 PC의 원본 소스 경로가 올바르지 않습니다." :
+    reason ? "개발 PC의 원본 소스를 확인할 수 없습니다." : undefined;
 }
 
 export default function FilesPage() {
@@ -56,26 +54,27 @@ export default function FilesPage() {
   }
   const rows = listing?.backups ?? [];
   return <div className="deploy-files">
-    <header className="page-heading deploy-files__header"><div><h1><span className="page-title-icon"><FolderArchive size={22} aria-hidden="true" /></span><span>파일 관리</span></h1><p>개발·운영 소스 백업 상태와 보관 기록을 확인합니다.</p></div>
+    <header className="page-heading deploy-files__header"><div><h1><span className="page-title-icon"><FolderArchive size={22} aria-hidden="true" /></span><span>파일 관리</span></h1><p>개발 원본 소스와 운영 배포 파일의 백업 상태·보관 기록을 확인합니다.</p></div>
       <Button icon={RefreshCw} disabled={loading} onClick={() => void refreshAll()}>{loading ? "새로고침 중…" : "새로고침"}</Button></header>
-    <div className="deploy-files__controls"><EnvironmentSwitch value={target} onChange={setTarget} noun="소스 백업" icon={FolderArchive} /></div>
+    <div className="deploy-files__controls"><EnvironmentSwitch value={target} onChange={setTarget} noun="파일 백업" icon={FolderArchive} /></div>
+    <p className="deploy-files__hint">{target === "dev" ? "개발 PC의 원본 소스를 백업합니다. node_modules, .next, .git, .env 등 비밀 파일은 제외합니다." : "운영 PC에서 현재 배포 중인 파일을 백업합니다."}</p>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
     {loading && !listing && <p role="status">백업 목록을 확인하는 중입니다.</p>}
     {listing?.availability === "unconfigured" && <p className="erp-card deploy-files__empty">개발 소스 백업 조회가 아직 연결되지 않았습니다.</p>}
     {listing?.availability === "unavailable" && <p className="erp-card deploy-files__empty">{target === "dev" ? "개발" : "운영"} PC의 소스 백업 상태를 확인할 수 없습니다.</p>}
     {listing?.availability === "available" && rows.length === 0 && <p className="erp-card deploy-files__empty">등록된 소스 백업 대상이 없습니다.</p>}
     {listing?.availability === "available" && rows.length > 0 && <>
-      <section className="dong-card-grid deploy-files__list" aria-label={`${target === "dev" ? "개발" : "운영"} 소스 백업 목록`}>
+      <section className="dong-card-grid deploy-files__list" aria-label={`${target === "dev" ? "개발 원본 소스" : "운영 배포 파일"} 백업 목록`}>
         {rows.slice((page - 1) * 5, page * 5).map(row => <article className="erp-card dong-query-card deploy-files__card" key={row.projectId}>
           <div className="deploy-files__card-head"><h2 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{row.projectId}</span></h2><strong data-state={row.source.status}>{statusLabel[row.source.status]}</strong></div>
           <dl className="deploy-key-values">
             <div><dt>마지막 백업</dt><dd>{dateLabel(row.source.lastBackupAt)}</dd></div>
-            <div><dt>소스 버전</dt><dd>{row.source.release ?? "기록 없음"}</dd></div>
+            <div><dt>{target === "dev" ? "백업 식별자" : "배포 버전"}</dt><dd>{row.source.release ?? "기록 없음"}</dd></div>
             <div><dt>크기</dt><dd data-align={row.source.bytes === null ? "left" : "right"}>{sizeLabel(row.source.bytes)}</dd></div>
             {row.source.reasonCode && <div><dt>상태 코드</dt><dd>{row.source.reasonCode}</dd></div>}
           </dl>
           <details className="deploy-files__archives"><summary>보관 기록 {row.archives.length}건</summary>
-            {row.archives.length ? <ul>{row.archives.map((item, index) => <li key={item.backupId ?? `${item.date}-${item.release}-${index}`}><span>{item.createdAt ? dateLabel(item.createdAt) : `${item.date} · ${item.release}`}</span><span>{sizeLabel(item.bytes)}</span></li>)}</ul>
+            {row.archives.length ? <ul>{row.archives.map((item, index) => <li key={item.backupId ?? `${item.date}-${item.release}-${index}`}><span>{target === "dev" ? item.archiveKind === "original-source" ? "원본 소스" : "배포 파일" : "배포 파일"} · {item.createdAt ? dateLabel(item.createdAt) : item.date} · {item.release}</span><span>{sizeLabel(item.bytes)}</span></li>)}</ul>
               : <p>보관된 백업 기록이 없습니다.</p>}
           </details>
           <ManualBackupAction kind="source" target={target} projectId={row.projectId}
@@ -87,7 +86,7 @@ export default function FilesPage() {
             onStart={() => void manual.request("source", target, row.projectId)} />
         </article>)}
       </section>
-      {rows.length > 5 && <RecordPagination page={page} total={rows.length} pageSize={5} change={setPage} label="소스 백업" />}
+      {rows.length > 5 && <RecordPagination page={page} total={rows.length} pageSize={5} change={setPage} label="파일 백업" />}
     </>}
   </div>;
 }

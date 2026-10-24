@@ -4,7 +4,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readBackupStatuses } from "./backup-status";
 
-type Archive = { backupId?: string; release: string; date: string; bytes: number; sha256: string; createdAt?: string };
+type Archive = { backupId?: string; release: string; archiveKind?: "original-source" | "deployed-runtime";
+  date: string; bytes: number; sha256: string; createdAt?: string };
 type Source = Awaited<ReturnType<typeof readBackupStatuses>>[number]["source"];
 type ProjectListing = { projectId: string; source: Source; archives: Archive[] };
 const releasePattern = /^(\d{8}-\d{6})\.receipt\.json$/;
@@ -64,9 +65,11 @@ export function parseDevelopmentArchives(raw: unknown): ProjectListing[] {
         !/^[A-Za-z0-9_-]{1,100}$/.test(archive.release) || typeof archive.date !== "string" ||
         !/^\d{4}-\d{2}-\d{2}$/.test(archive.date) || !Number.isSafeInteger(archive.bytes) ||
         archive.bytes! <= 0 || typeof archive.sha256 !== "string" || !shaPattern.test(archive.sha256) ||
-        (archive.backupId !== undefined && (typeof archive.backupId !== "string" || !/^[0-9a-f-]{36}$/i.test(archive.backupId))))
+        (archive.backupId !== undefined && (typeof archive.backupId !== "string" || !/^[0-9a-f-]{36}$/i.test(archive.backupId))) ||
+        (archive.archiveKind !== undefined && !["original-source", "deployed-runtime"].includes(archive.archiveKind)))
         throw Error("DEV_BACKUP_RESPONSE_INVALID");
-      return { backupId: archive.backupId, release: archive.release, date: archive.date, bytes: archive.bytes!, sha256: archive.sha256,
+      return { backupId: archive.backupId, release: archive.release, archiveKind: archive.archiveKind ?? "deployed-runtime",
+        date: archive.date, bytes: archive.bytes!, sha256: archive.sha256,
         createdAt: typeof archive.createdAt === "string" && Number.isFinite(Date.parse(archive.createdAt)) ? archive.createdAt : undefined };
     });
     const latest = archives[0];
