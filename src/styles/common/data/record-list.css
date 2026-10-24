@@ -91,7 +91,7 @@ body[data-print-frame="true"] .list-action-card {
 }
 .master-tabs,
 :is(.record-actions),
-:is(.master-pagination, .record-pagination) {
+.master-pagination {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -100,11 +100,11 @@ body[data-print-frame="true"] .list-action-card {
 .master-tabs {
   margin-bottom: 18px;
 }
-:is(.master-pagination, .record-pagination) {
+.master-pagination {
   justify-content: center;
   margin: 18px 0;
 }
-:is(.master-pagination, .record-pagination) span {
+.master-pagination span {
   color: var(--color-text-muted);
   font-size: var(--text-small);
 }

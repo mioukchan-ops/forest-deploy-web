@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Database, Play, RefreshCw, Server, Square } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
-import { RecordPagination } from "@/shared/components/record-pagination";
+import { useScrollList } from "@/components/use-scroll-list";
 import { EnvironmentSwitch } from "@/shared/components/environment-switch";
 import { useInteraction } from "@/shared/components/interaction-provider";
 import { clearQueries, query } from "@/lib/query-repository";
@@ -20,7 +20,6 @@ type ResponseData = { target: Target; items: DatabaseCard[]; jobs: Job[] };
 const actionNames = { start: "시작", stop: "중지", restart: "재시작" };
 const stateNames: Record<string, string> = { running: "실행 중", stopped: "중지됨", processing: "처리 중", unknown: "상태 확인 불가", unavailable: "연결 확인 필요" };
 const terminal = new Set(["succeeded", "failed", "blocked_configuration", "cancelled"]);
-const pageSize = 5;
 function reasonText(reason?: string) {
   if (!reason) return "";
   const messages: Record<string, string> = {
@@ -69,11 +68,9 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [page, setPage] = useState(1);
   const [now, setNow] = useState(0);
   const currentTarget = useRef<Target>(initialTarget);
   const submitting = useRef(false);
-  const listRef = useRef<HTMLDivElement>(null);
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
       const result = await query<{ target: Target; databases?: DatabaseCard[]; servers?: DatabaseCard[]; jobs: Job[] }>(`${apiBase}?target=${target}`, { fresh: true, signal });
@@ -100,13 +97,13 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
     return () => { controller.abort(); if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
   }, [refresh]);
   const databases = data?.items ?? [];
-  const currentPage = Math.min(page, Math.max(1, Math.ceil(databases.length / pageSize)));
-  const visible = databases.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const { visibleCount, listRef, endRef } = useScrollList(databases.length, `${resource}:${target}`);
+  const visible = databases.slice(0, visibleCount);
   const environment = target === "dev" ? "개발" : "운영";
 
   function selectTarget(next: Target) {
     if (busy || currentTarget.current === next) return;
-    currentTarget.current = next; setTarget(next); setData(null); setError(""); setActionError(""); setLoading(true); setPage(1);
+    currentTarget.current = next; setTarget(next); setData(null); setError(""); setActionError(""); setLoading(true);
     listRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }
   async function execute(database: DatabaseCard, action: Action) {
@@ -129,7 +126,7 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
     {target === "prod" && <p className="deploy-databases__production">운영 {noun} 관리 화면입니다. 중지·재시작은 연결된 운영 서비스에 영향을 줍니다.</p>}
     {error && <p role="alert" className="deploy-databases__error">{error} {data ? "마지막 조회 결과이며, 상태를 다시 확인할 때까지 실행할 수 없습니다." : ""}</p>}
     {actionError && <p role="alert" className="deploy-databases__error">{actionError}</p>}
-    <div className="deploy-databases__scroll" ref={listRef} role="region" aria-label={`${environment} ${noun} 목록`} tabIndex={0}>
+    <div className="scroll-card-list deploy-databases__scroll" ref={listRef} role="region" aria-label={`${environment} ${noun} 목록`} tabIndex={0}>
       {loading && !data ? <p role="status">{noun} 상태를 확인하는 중…</p> : !databases.length ? <p className="erp-card deploy-databases__empty">{error ? `${noun} 목록을 확인할 수 없습니다.` : `등록된 ${noun}가 없습니다.`}</p> : <ul className="dong-card-grid deploy-databases__list">
         {visible.map(database => {
           const job = data?.jobs.filter(item => (resource === "database" ? item.databaseId : item.serverId) === database.id && item.target === target).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
@@ -141,7 +138,8 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
           </li>;
         })}
       </ul>}
+      <div ref={endRef} className="scroll-card-list__end" aria-hidden="true" />
     </div>
-    {databases.length > 0 && <div className="deploy-databases__pagination"><span>전체 {databases.length.toLocaleString("ko-KR")}개 · 페이지당 {pageSize}개</span><RecordPagination page={currentPage} total={databases.length} pageSize={pageSize} busy={busy} label={`${noun} 목록`} change={next => { setPage(next); listRef.current?.scrollTo({ top: 0, behavior: "instant" }); }} /></div>}
+    {databases.length > 0 && <p className="scroll-card-list__summary">전체 {databases.length.toLocaleString("ko-KR")}개 · {visibleCount.toLocaleString("ko-KR")}개 표시</p>}
   </div>;
 }

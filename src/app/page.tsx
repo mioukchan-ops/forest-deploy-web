@@ -2,20 +2,19 @@
 import { FolderKanban, History, LayoutDashboard, Server } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { BatchStatus } from "@/lib/batch-status";
 import { query } from "@/lib/query-repository";
 import { ProjectDevelopmentStatus } from "@/components/project-development-status";
 import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
-import { RecordPagination } from "@/shared/components/record-pagination";
+import { useScrollList } from "@/components/use-scroll-list";
 import { CardJobProgress, type CardJob } from "@/components/card-job-progress";
 import { DashboardServices } from "@/components/dashboard-services";
 import "../styles/dashboard.css";
 
 type Project = { id: string; name?: string; stack?: string; configured?: boolean; status?: string };
 type Batch = BatchStatus;
-const PROJECT_PAGE_SIZE = 5;
 
 function label(value: unknown, fallback = "확인되지 않음") {
   return typeof value === "string" && value.trim() ? value : fallback;
@@ -28,9 +27,8 @@ function time(value: string | null | undefined) {
 }
 
 export default function DashboardPage() {
-  const projectListRef = useRef<HTMLDivElement>(null);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [projectPage, setProjectPage] = useState(1);
+  const { visibleCount, listRef: projectListRef, endRef: projectEndRef } = useScrollList(projects.length, "dashboard-projects");
   const [jobs, setJobs] = useState<(CardJob & { projectId: string; target: string; createdAt: string })[]>([]);
   const [jobsError, setJobsError] = useState("");
   const [now, setNow] = useState(0);
@@ -85,8 +83,7 @@ export default function DashboardPage() {
   }, []);
 
   const configured = projects.filter((project) => project.configured).length;
-  const currentPage = Math.min(projectPage, Math.max(1, Math.ceil(projects.length / PROJECT_PAGE_SIZE)));
-  const visibleProjects = projects.slice((currentPage - 1) * PROJECT_PAGE_SIZE, currentPage * PROJECT_PAGE_SIZE);
+  const visibleProjects = projects.slice(0, visibleCount);
   const needsSetup = projects.length - configured;
   const batchState = batch?.operationalState ?? "unknown";
   const batchStateLabel = { running: "실행 중", stopped: "중지", error: "중지", stale: "최근 활동 없음", unknown: "상태 확인 필요" }[batchState];
@@ -117,10 +114,10 @@ export default function DashboardPage() {
       <div className="dong-card-grid deploy-dashboard__grid">
         <section className="deploy-dashboard__panel" aria-labelledby="dashboard-projects">
           <div className="deploy-dashboard__panel-heading"><h2 id="dashboard-projects">프로젝트 관리</h2><div className="deploy-dashboard__project-actions"><Link href="/projects" prefetch={false} className="button secondary"><FolderKanban size={16} aria-hidden="true" /><span>전체 보기</span></Link><DialogScrollCue label="프로젝트 목록을 위아래로 스크롤하세요" targetRef={projectListRef} /></div></div>
-          <div ref={projectListRef} className="deploy-dashboard__project-scroll" role="region" aria-label="전체 프로젝트 목록" tabIndex={0}>
+          <div ref={projectListRef} className="scroll-card-list" role="region" aria-label="전체 프로젝트 목록" tabIndex={0}>
           {jobsError && <p role="alert" className="deploy-dashboard__error">{jobsError}</p>}
           {projectsError ? <p role="alert" className="deploy-dashboard__error">{projectsError}</p> : loading && !projects.length ? <p>불러오는 중…</p> : projects.length ? (
-            <ul className="dong-card-grid deploy-dashboard__project-list">
+            <><ul className="dong-card-grid deploy-dashboard__project-list">
               {visibleProjects.map((project) => <li className="erp-card dong-query-card deploy-dashboard__project-card" key={project.id}>
                 <header className="deploy-dashboard__project-heading"><h3 className="project-card-title"><Server aria-hidden="true" /><span>{label(project.name, project.id)}</span></h3></header>
                 <dl className="deploy-key-values deploy-dashboard__project-details">
@@ -136,9 +133,9 @@ export default function DashboardPage() {
                 </ProjectDevelopmentStatus>
               </li>)}
             </ul>
+            <div ref={projectEndRef} className="scroll-card-list__end" aria-hidden="true" /></>
           ) : <p>발견한 프로젝트가 없습니다.</p>}
           </div>
-          {!projectsError && projects.length > 0 && <div className="deploy-dashboard__pagination"><span>전체 {projects.length.toLocaleString("ko-KR")}개 · 페이지당 5개</span><RecordPagination page={currentPage} total={projects.length} pageSize={PROJECT_PAGE_SIZE} busy={loading} label="프로젝트 목록" change={(page) => { setProjectPage(page); projectListRef.current?.scrollTo({ top: 0, behavior: "instant" }); }} /></div>}
         </section>
 
         <section className="erp-card dong-query-card deploy-dashboard__panel" aria-labelledby="dashboard-batch">

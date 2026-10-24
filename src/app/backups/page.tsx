@@ -2,6 +2,8 @@
 import { DatabaseBackup, RefreshCw, Server } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { SwitchField } from "@/shared/components/switch-field";
+import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
+import { useScrollList } from "@/components/use-scroll-list";
 import { useInteraction } from "@/shared/components/interaction-provider";
 
 import { useCallback, useEffect, useState } from "react";
@@ -87,6 +89,7 @@ export default function BackupsPage() {
   }
 
   const visibleBackups = backups.filter(backup => backup.hasDatabase);
+  const { visibleCount, listRef, endRef } = useScrollList(visibleBackups.length, "database-backups");
 
   return <div className="deploy-backups">
     <header className="page-heading deploy-backups__header"><div><h1><span className="page-title-icon"><DatabaseBackup size={22} aria-hidden="true" /></span><span>DB 백업</span></h1><p>운영 DB의 정기 일정과 프로젝트별 마지막 백업 기록을 확인합니다.</p></div>
@@ -112,8 +115,8 @@ export default function BackupsPage() {
     </section>
     {error && <p className="deploy-backups__error" role="alert">{error}</p>}
     {backups.length > 0 && visibleBackups.length === 0 && <p className="erp-card deploy-backups__empty">DB 백업 대상이 없습니다.</p>}
-    {visibleBackups.length > 0 && <section className="dong-card-grid deploy-backups__list" aria-label="프로젝트별 백업 상태">
-      {visibleBackups.map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
+    {visibleBackups.length > 0 && <section className="deploy-backups__list-section" aria-label="프로젝트별 DB 백업 상태"><div className="deploy-backups__list-toolbar"><h2>프로젝트별 DB 백업</h2><DialogScrollCue label="DB 백업 목록을 위아래로 스크롤하세요" targetRef={listRef} /></div><div className="scroll-card-list" ref={listRef} role="region" aria-label="프로젝트별 DB 백업 목록" tabIndex={0}><div className="dong-card-grid deploy-backups__list">
+      {visibleBackups.slice(0, visibleCount).map((backup) => <article className="erp-card dong-query-card deploy-backups__card" key={backup.projectId}>
         <header className="deploy-backups__card-head"><h2 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{backup.projectId}</span></h2><strong data-state={backup.state}>{stateLabel[backup.state]}</strong></header>
         <dl className="deploy-key-values">
           <div><dt>실행 이유</dt><dd>{backup.trigger === "scheduled" ? "정기" : backup.trigger === "deployment" ? "배포 전" : backup.trigger === "manual" ? "수동" : "기록 없음"}{backup.requestSource ? ` · ${backup.requestSource === "ai" ? "AI" : backup.requestSource === "web" ? "웹" : "스케줄러"}` : ""}{backup.releaseId ? ` · ${backup.releaseId}` : ""}</dd></div>
@@ -129,6 +132,6 @@ export default function BackupsPage() {
           issue={manual.issues[`database:prod:${backup.projectId}`]}
           onStart={() => void manual.request("database", "prod", backup.projectId)} />
       </article>)}
-    </section>}
+    </div><div className="scroll-card-list__end" ref={endRef} aria-hidden="true" /></div><p className="scroll-card-list__summary">전체 {visibleBackups.length}개 · {Math.min(visibleCount,visibleBackups.length)}개 표시</p></section>}
   </div>;
 }

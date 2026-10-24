@@ -1,0 +1,5 @@
+.scroll-card-list{max-height:65dvh;overflow-y:auto;scrollbar-width:none;min-width:0;padding:2px}
+.scroll-card-list::-webkit-scrollbar{display:none}
+.scroll-card-list:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+.scroll-card-list__end{height:1px;pointer-events:none}
+.scroll-card-list__summary{margin:12px 0 0;font-size:var(--text-small);color:var(--color-text-muted);text-align:right}

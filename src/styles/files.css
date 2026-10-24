@@ -3,4 +3,5 @@
 .deploy-files__archives{border-top:1px solid var(--color-border);margin-top:16px;padding-top:12px}.deploy-files__archives summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}.deploy-files__archives ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}.deploy-files__archives li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:var(--text-small)}.deploy-files__archives li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}.deploy-files__empty{text-align:center;color:var(--color-text-muted)}
 .deploy-files__card > dl{margin-block:16px}.deploy-files__card > .manual-backup{margin-top:auto}
 .deploy-files__hint{margin:0 0 var(--content-block-gap);font-size:var(--text-small);color:var(--color-text-muted)}
+.deploy-files__list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.deploy-files__list-heading h2{margin:0;font-size:var(--text-section)}.deploy-files__list-heading .dialog-scroll-cue{margin:0}
 @media(max-width:48rem){.deploy-files__list{grid-template-columns:1fr}}

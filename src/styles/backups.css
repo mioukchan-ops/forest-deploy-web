@@ -20,3 +20,5 @@
 .deploy-backups__card > .manual-backup{margin-top:auto}
 .deploy-backups__card .deploy-backups__date{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:37.5rem), (any-pointer:coarse) and (max-height:30rem){.deploy-backups__schedule-fields{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow:visible}}
+
+.deploy-backups__list-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.deploy-backups__list-toolbar h2{margin:0;font-size:var(--text-section)}

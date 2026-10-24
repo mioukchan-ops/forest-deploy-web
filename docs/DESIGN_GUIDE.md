@@ -168,3 +168,12 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/app/deploy/page.tsx`와 `src/styles/deploy.css`: 단일 프로젝트 선택 영역을 공통 `erp-card dong-query-card` 프로젝트 카드 목록으로 바꿨다. 헤더는 Server 아이콘과 프로젝트명, 본문은 공통 `deploy-key-values`, 푸터는 공통 selection-switch를 우측 한 줄(좁으면 자연 줄바꿈)로 놓고 그 아래 운영·개발 배포 버튼을 우측 정렬한다. 카드 목록은 PC 3열, 태블릿 2열, 휴대폰 1열이다.
 - 배포 버튼은 기존 Git 변경 파일 선택·커밋·plan·요청 흐름을 공통 `Modal`에서 연다. 선택하지 않은 변경 파일은 배포에서 제외하며 기존 HEAD를 배포할 수 있다. 선택한 파일이 커밋 대기 중이면 요청 버튼을 잠근다. 개발 배포에는 DB 백업을 적용하지 않는다. 딥링크와 실패 재요청은 해당 프로젝트의 검토창을 연다.
 - 프로젝트 목록은 기존 `/api/projects`를 한 번 조회하고 Git은 카드 선택 시 조회한다. 활성 요청 중 카드 중복 조작을 막으며 plan 결과를 프로젝트·환경·버전 키와 대조한다. 요청 접수 성공 뒤 상태 조회가 실패해도 재접수하지 않고 지연 안내를 보인다.
+## 2026-10-24 검색 없는 소량 목록의 내부 스크롤
+
+- 서버 목록의 다음 페이지가 2개였던 이유는 기존 공통 관리 화면이 5개씩 나눴기 때문이다. 페이지 버튼과 페이지 상태를 제거하고 `src/components/use-scroll-list.ts`를 공통으로 사용한다. 첫 3개를 표시하고 내부 목록의 끝이 보일 때 3개씩 덧붙인다. 화면이 아직 차지 않으면 스크롤이 가능해질 때까지 같은 단위로 채운다.
+- 적용 위치: `src/components/service-management.tsx`(서버/DB), `src/app/backups/page.tsx`, `src/app/database-transfer/page.tsx`(프로젝트 카드), `src/app/files/page.tsx`, `src/app/page.tsx`(대시보드 프로젝트).
+- `src/styles/scroll-list.css`가 내부 최대 높이 65dvh, 숨긴 세로 스크롤바, 키보드 초점과 끝 감지 영역을 공유한다. 기존 `DialogScrollCue`는 내용이 넘칠 때만 목록 제목 옆에 표시한다. 서버/DB 카드는 PC 3열, 태블릿 2열, 휴대폰 1열이다.
+- 서버/DB 및 파일의 환경 전환은 표시 개수·스크롤을 초기화한다. 같은 환경의 자동 상태 갱신은 이미 펼친 항목과 위치를 유지한다. 기존 API가 전체 소량 목록을 반환하므로 스크롤마다 추가 인증·API 조회를 만들지 않는다.
+- 검색 조건이 있는 프로젝트/배포 기록 화면의 조회·검색은 변경하지 않았다. 데이터 이관의 작업 기록 제한도 이번 프로젝트 목록 변경과 구분해 보존했다.
+- 참조가 없어진 `src/shared/components/record-pagination.tsx`를 제거하고 전용 CSS 별칭 및 화면별 페이징 CSS를 함께 제거했다. 기존 master-pagination과 검색 구성은 보존했다.
+- 정적 검사: `C:/ForestDeploy/staging/scroll-lists/tests.log` 146/146 PASS, `typecheck.log`/`lint.log` 각 exit 0. 브라우저·운영 최종 증거는 별도 검증 문서에 기록한다.

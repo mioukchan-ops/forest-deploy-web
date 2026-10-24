@@ -5,6 +5,8 @@ import { ArrowRightLeft, RefreshCw, Server } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/modal";
 import { CardJobProgress } from "@/components/card-job-progress";
+import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
+import { useScrollList } from "@/components/use-scroll-list";
 import "@/styles/database-transfer.css";
 
 type Project = { id: string; name: string };
@@ -53,6 +55,7 @@ export default function DatabaseTransferPage() {
     };
     void poll();return () => { controller.abort();clearTimeout(timer); };
   }, [projectId, refresh]);
+  const { visibleCount, listRef, endRef } = useScrollList(data?.projects.length ?? 0, "database-transfer");
   const project = data?.projects.find(item => item.id === projectId);
   const backups = data?.backups ?? [];
   const selectedBackup = choice?.mode === "backup" ? backups.find(item => item.id === choice.backupId) : null;
@@ -75,9 +78,9 @@ export default function DatabaseTransferPage() {
   }
   return <div className="deploy-transfer">
     <header className="page-heading"><div><h1><span className="page-title-icon"><ArrowRightLeft size={22} aria-hidden="true" /></span><span>데이터 이관</span></h1><p>운영 DB 백업을 선택한 프로젝트의 개발 DB에 적용합니다.</p></div><Button icon={RefreshCw} disabled={busy || loading} onClick={() => void refresh(projectId)}>새로고침</Button></header>
-    <section className="deploy-transfer__project-section" aria-labelledby="transfer-setup-title"><h2 id="transfer-setup-title">이관 대상</h2>
+    <section className="deploy-transfer__project-section" aria-labelledby="transfer-setup-title"><div className="deploy-transfer__project-toolbar"><h2 id="transfer-setup-title">이관 대상</h2>{data && <DialogScrollCue label="데이터 이관 프로젝트 목록을 위아래로 스크롤하세요" targetRef={listRef} />}</div>
       <p className="erp-help">운영 DB는 변경하지 않습니다. 선택한 프로젝트의 개발 DB만 교체합니다.</p>
-      {data && <ul className="dong-card-grid deploy-transfer__projects">{data.projects.map(item => {
+      {data && <div className="scroll-card-list" ref={listRef} role="region" aria-label="데이터 이관 프로젝트 목록" tabIndex={0}><ul className="dong-card-grid deploy-transfer__projects">{data.projects.slice(0, visibleCount).map(item => {
         const recent = data.jobs.find(job => job.projectId === item.id);
         const disabled = !data.available || loading || busy || anyCurrent || locked || Boolean(error);
         return <li key={item.id} className="erp-card dong-query-card deploy-transfer__project-card">
@@ -85,7 +88,7 @@ export default function DatabaseTransferPage() {
           <dl className="deploy-key-values"><div><dt>최근 이관</dt><dd>{recent ? stages[recent.status] ?? stages[recent.progressStage] ?? recent.status : ""}</dd></div><div><dt>마지막 요청</dt><dd>{recent ? dateTime(recent.createdAt) : ""}</dd></div></dl>
           <footer><Button aria-label={`${item.name} 데이터 이관`} disabled={disabled} onClick={() => {if(projectId !== item.id) selectProject(item.id);setScope("data");setTyped("");setChoice({mode:"latest",backupId:null});}}>데이터 이관</Button><Button variant="secondary" aria-label={`${item.name} 선택 데이터 이관`} disabled={disabled} onClick={() => {if(projectId !== item.id) selectProject(item.id);setDay("");setBrowse(true);}}>선택 데이터 이관</Button></footer>
         </li>;
-      })}</ul>}
+      })}</ul><div className="scroll-card-list__end" ref={endRef} aria-hidden="true" /></div>}{data && <p className="scroll-card-list__summary">전체 {data.projects.length}개 · {Math.min(visibleCount,data.projects.length)}개 표시</p>}
     </section>    {loading && !data && <p role="status">이관 대상을 확인하고 있습니다.</p>}
     {error && <p className="erp-error" role="alert">{error} {data && "마지막 조회 결과를 표시하지만 새 요청은 할 수 없습니다."}</p>}
     {data && !data.available && <p className="erp-error" role="alert">이관 실행기를 사용할 수 없습니다. 상태를 확인해 주세요.</p>}

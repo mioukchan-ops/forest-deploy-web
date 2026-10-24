@@ -2,7 +2,8 @@
 import { FolderArchive, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EnvironmentSwitch } from "@/shared/components/environment-switch";
-import { RecordPagination } from "@/shared/components/record-pagination";
+import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
+import { useScrollList } from "@/components/use-scroll-list";
 import { Button } from "@/shared/components/ui/button";
 import { query } from "@/lib/query-repository";
 import { ManualBackupAction, useManualBackups } from "@/components/manual-backup-action";
@@ -32,11 +33,10 @@ export default function FilesPage() {
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [page, setPage] = useState(1);
   const manual = useManualBackups(() => void refresh());
   useEffect(() => {
     let active = true;
-    setLoading(true); setError(""); setListing(null); setPage(1);
+    setLoading(true); setError(""); setListing(null);
     query<Listing>(`/api/files?target=${target}`, { fresh: true })
       .then(value => { if (active) setListing(value); })
       .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "소스 백업 목록을 읽지 못했습니다."); })
@@ -52,7 +52,8 @@ export default function FilesPage() {
   async function refreshAll() {
     await Promise.allSettled([refresh(), manual.refreshJobs()]);
   }
-  const rows = listing?.backups ?? [];
+  const rows = listing?.target === target ? listing.backups : [];
+  const { visibleCount, listRef, endRef } = useScrollList(rows.length, target);
   return <div className="deploy-files">
     <header className="page-heading deploy-files__header"><div><h1><span className="page-title-icon"><FolderArchive size={22} aria-hidden="true" /></span><span>파일 관리</span></h1><p>개발 원본 소스와 운영 배포 파일의 백업 상태·보관 기록을 확인합니다.</p></div>
       <Button icon={RefreshCw} disabled={loading} onClick={() => void refreshAll()}>{loading ? "새로고침 중…" : "새로고침"}</Button></header>
@@ -64,8 +65,10 @@ export default function FilesPage() {
     {listing?.availability === "unavailable" && <p className="erp-card deploy-files__empty">{target === "dev" ? "개발" : "운영"} PC의 소스 백업 상태를 확인할 수 없습니다.</p>}
     {listing?.availability === "available" && rows.length === 0 && <p className="erp-card deploy-files__empty">등록된 소스 백업 대상이 없습니다.</p>}
     {listing?.availability === "available" && rows.length > 0 && <>
-      <section className="dong-card-grid deploy-files__list" aria-label={`${target === "dev" ? "개발 원본 소스" : "운영 배포 파일"} 백업 목록`}>
-        {rows.slice((page - 1) * 5, page * 5).map(row => <article className="erp-card dong-query-card deploy-files__card" key={row.projectId}>
+      <div className="deploy-files__list-heading"><h2>백업 목록</h2><DialogScrollCue label="파일 백업 목록을 위아래로 스크롤하세요" targetRef={listRef} /></div>
+      <div ref={listRef} className="scroll-card-list" role="region" aria-label={`${target === "dev" ? "개발 원본 소스" : "운영 배포 파일"} 백업 목록`} tabIndex={0}>
+      <section className="dong-card-grid deploy-files__list">
+        {rows.slice(0, visibleCount).map(row => <article className="erp-card dong-query-card deploy-files__card" key={row.projectId}>
           <header className="deploy-files__card-head"><h2 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{row.projectId}</span></h2><strong data-state={row.source.status}>{statusLabel[row.source.status]}</strong></header>
           <dl className="deploy-key-values">
             <div><dt>마지막 백업</dt><dd>{dateLabel(row.source.lastBackupAt)}</dd></div>
@@ -86,7 +89,8 @@ export default function FilesPage() {
             onStart={() => void manual.request("source", target, row.projectId)} />
         </article>)}
       </section>
-      {rows.length > 5 && <RecordPagination page={page} total={rows.length} pageSize={5} change={setPage} label="파일 백업" />}
+      <div ref={endRef} className="scroll-card-list__end" aria-hidden="true" />
+      </div>
     </>}
   </div>;
 }
