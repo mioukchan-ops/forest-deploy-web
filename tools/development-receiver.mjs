@@ -155,12 +155,13 @@ async function awaitStopped(port) {
   }
   throw Error('DEV_PORT_STILL_OWNED');
 }
-async function health(port) {
-  // The existing development profile verifies Windows ACLs before starting Node.
-  const deadline = Date.now() + 120_000;
+export async function health(port, timeoutMs = 10 * 60_000) {
+  // Windows ACL checks and cold module reads can exceed two minutes under memory pressure.
+  // Keep a bounded wait and require an actual HTTP response before activating a release.
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/`, { redirect: 'manual', signal: AbortSignal.timeout(800) });
+      const response = await fetch(`http://127.0.0.1:${port}/`, { redirect: 'manual', signal: AbortSignal.timeout(Math.max(1, Math.min(30_000, deadline - Date.now()))) });
       await response.body?.cancel();
       if (response.status >= 200 && response.status < 400) return;
     } catch {}
