@@ -82,10 +82,27 @@ test('status uses a fresh privileged snapshot and fails closed when stale',async
  try{fs.writeFileSync(file,JSON.stringify([row]));
   fs.writeFileSync(snapshot,JSON.stringify({version:1,checkedAt:new Date().toISOString(),servers:[{target:'prod',id:row.id,state:'running'}]}));
   assert.equal((await readServerSnapshot(snapshot)).servers[0].state,'running');
-  assert.equal((await listServerCards('prod',file,snapshot))[0].state,'running');
+  assert.equal((await listServerCards('prod',file,snapshot,async()=>true))[0].state,'running');
   fs.writeFileSync(snapshot,JSON.stringify({version:1,checkedAt:'2020-01-01T00:00:00Z',servers:[{target:'prod',id:row.id,state:'running'}]}));
   assert.equal(await readServerSnapshot(snapshot),null);
   const unavailable=(await listServerCards('prod',file,snapshot))[0];assert.equal(unavailable.state,'unavailable');assert.equal(unavailable.actions.restart,false);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('live response checks reject stale running states without enabling unverified control',async()=>{
+ const dir=temporary(),file=path.join(dir,'projects.json'),snapshot=path.join(dir,'status.json');
+ try{fs.writeFileSync(file,JSON.stringify([row]));
+  const save=(target,state,reason)=>fs.writeFileSync(snapshot,JSON.stringify({version:1,checkedAt:new Date().toISOString(),servers:[{target,id:row.id,state,reason}]}));
+  save('prod','running');let calls=0;
+  const failed=(await listServerCards('prod',file,snapshot,async url=>{calls++;assert.equal(url,'http://127.0.0.1:3620/login');return false;}))[0];
+  assert.equal(failed.state,'unknown');assert.equal(failed.reason,'SERVER_HEALTH_FAILED');assert.ok(Object.values(failed.actions).every(value=>!value));assert.equal(calls,1);
+  assert.equal((await listServerCards('prod',file,snapshot,async()=>true))[0].state,'running');
+  save('dev','stopped');
+  const changed=(await listServerCards('dev',file,snapshot,async url=>{assert.equal(url,'http://192.168.0.2:4720/login');return true;}))[0];
+  assert.equal(changed.state,'unknown');assert.equal(changed.reason,'SERVER_STATE_CONFLICT');assert.ok(Object.values(changed.actions).every(value=>!value));
+  assert.equal((await listServerCards('dev',file,snapshot,async()=>false))[0].state,'stopped');
+  save('dev','unavailable','DEV_FIRST_DEPLOY_REQUIRED');
+  const missing=(await listServerCards('dev',file,snapshot,async()=>{throw Error('MUST_NOT_PROBE_UNCONFIGURED');}))[0];
+  assert.equal(missing.state,'unavailable');assert.equal(missing.reason,'DEV_FIRST_DEPLOY_REQUIRED');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('daemon recovery marks interrupted work failed without replay and keeps live gate owner untouched',()=>{

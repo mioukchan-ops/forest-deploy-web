@@ -36,7 +36,7 @@ export function query<T>(url: string, { fresh = false, signal }: Options = {}): 
   entries.set(url, entry);
   entry.promise = (async () => {
     try {
-      const response = await fetch(url, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(url === "/api/service-overview" ? 20_000 : 10_000)]) });
+      const response = await fetch(url, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(url.split("?")[0] === "/api/service-overview" ? 20_000 : 10_000)]) });
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) clearQueries();
         throw new QueryError(response.status);

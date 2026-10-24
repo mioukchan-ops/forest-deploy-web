@@ -198,3 +198,11 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/components/manual-backup-action.tsx`, `api/manual-backups/route.ts`: 운영 DB/파일 화면은 target=prod로 조회하여 불필요한 개발 PC 백업 가능 여부 SSH 조회를 생략한다. 개발 화면은 기존 검사를 유지하고, 환경을 바꾸면 그 환경의 조회가 끝나기 전까지 백업 실행을 막는다. 조회 결과의 jobs는 기존 전체 작업 범위를 유지해 동시 백업 방지 동작을 보존한다.
 - DB/인증 스키마, 실제 서버/DB 시작·중지, 백업 일정은 이 변경에서 실행하거나 변경하지 않았다. 원격 초기 상태 수집 자체의 시간과 반복 조회의 재사용 효과를 구분해 측정한다.
 - `src/shared/components/card-sort-controls.tsx`: 실제 휴대폰 Tab 검사에서 마지막 정렬 버튼이 일부 가려져, 초점을 받을 때 기존 가로 스크롤 영역 안에 버튼이 드러나도록 보완했다. 동관리에서 가져온 디자인은 유지한다. 서버·DB·DB 백업·파일 4개 화면과 5개 화면 크기의 브라우저 검사 42건을 통과했으며 정렬/스크롤의 추가 조회와 업무 실행 POST는 0건이다.
+
+## 2026-10-25 서버·DB 상태 새로고침
+
+- `src/components/dashboard-services.tsx`, `src/styles/dashboard.css`: 상태 카드 위에 최근 확인 시각과 우측 공통 새로고침 버튼을 배치한다. 확인 중 중복 클릭을 막고 실패하면 실행 건수를 비워 오래된 정상 상태로 오해하지 않게 한다. 페이지 전체 새로고침도 같은 강제 조회에 연결한다.
+- `src/components/service-management.tsx`, `api/databases/route.ts`, `api/service-overview/route.ts`, `src/lib/query-repository.ts`: 수동 새로고침은 refresh=1로 3초 DB 조회 저장분을 건너뛴다. 먼저 시작한 조회가 늦게 도착해 새 결과를 덮어쓰지 않게 순서를 확인한다. 인증·환경 검증 뒤에만 무효화하며 대시보드 강제 조회도 기존 20초 제한을 사용한다.
+- `src/lib/server-control.ts`: 매 조회에서 등록된 개발/운영 서버의 HTTP 응답을 병렬로 확인한다. 실행기 기록이 실행 중이어도 응답 실패면 상태 확인 불가로 표시하고 제어 버튼을 잠근다. 중지 기록과 응답이 모순될 때도 실행기 확인 전에는 제어를 허용하지 않는다. 응답만으로 실행 소유권을 인정하지 않으며 최초 배포 미완료/실행기 장애 안내를 보존한다. 연결 검사는 읽기 전용이고 최대 2.5초로 제한한다.
+- 사용자 요청에 따라 수동 새로고침을 추가했다. 기존 서버 관리 5초/대시보드 15초 자동 조회는 유지하며, 이를 지연 없는 실시간으로 표현하지 않는다. 실행 소유권 자료는 기존 실행기가 약 20초마다 수집한다.
+- `test/server-control.test.mjs`: 끊긴 연결/다시 응답하는 서버/실행기와 불일치/배포 미완료 시 제어 차단을 검증한다. 전체 155개 테스트, 타입/린트 exit 0. 소스 브라우저에서 10개 검사(5개 화면 크기, 수동 갱신, 실패·재시도, 중복 방지) PASS. 원시 결과 `C:/ForestDeploy/staging/live-refresh`.

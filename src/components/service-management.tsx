@@ -52,8 +52,8 @@ function reasonText(reason?: string) {
     SERVER_RECOVERY_REQUIRES_OPERATOR: "서버 복구를 완료하지 못했습니다. 실제 실행 상태를 확인해 주세요.",
     DEV_SERVER_HELPER_UNAVAILABLE: "개발 서버 실행기 연결을 확인해야 합니다.",
     SERVER_OPERATION_BUSY: "배포·백업 또는 다른 서버 작업이 진행 중입니다. 완료 후 다시 실행해 주세요.",
-    SERVER_STATE_CONFLICT: "서버 상태가 변경되었습니다. 새로고침한 뒤 다시 확인해 주세요.",
-    SERVER_HEALTH_FAILED: "서버가 시작된 뒤 정상 응답을 확인하지 못했습니다.",
+    SERVER_STATE_CONFLICT: "서버 응답과 실행 상태가 달라 실행기 확인이 필요합니다. 잠시 후 새로고침해 주세요.",
+    SERVER_HEALTH_FAILED: "서버의 정상 응답을 확인하지 못했습니다. 연결 상태를 확인해 주세요.",
     DEV_FIRST_DEPLOY_REQUIRED: "웹 배포본이 없습니다. 먼저 해당 프로젝트를 개발에 배포해 주세요.",
   };
   return messages[reason] ?? (/^[A-Z0-9_]+$/.test(reason) ? `작업을 완료하지 못했습니다. 오류 코드: ${reason}` : reason);
@@ -73,17 +73,19 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
   const [now, setNow] = useState(0);
   const [sorts, setSorts] = useState<string[]>([]);
   const currentTarget = useRef<Target>(initialTarget);
+  const readVersion = useRef(0);
   const submitting = useRef(false);
-  const refresh = useCallback(async (signal?: AbortSignal) => {
+  const refresh = useCallback(async (signal?: AbortSignal, force = false) => {
+    const version = ++readVersion.current;
     try {
-      const result = await query<{ target: Target; databases?: DatabaseCard[]; servers?: DatabaseCard[]; jobs: Job[] }>(`${apiBase}?target=${target}`, { fresh: true, signal });
-      if (signal?.aborted || currentTarget.current !== target) return;
+      const result = await query<{ target: Target; databases?: DatabaseCard[]; servers?: DatabaseCard[]; jobs: Job[] }>(`${apiBase}?target=${target}${force ? "&refresh=1" : ""}`, { fresh: true, signal });
+      if (signal?.aborted || currentTarget.current !== target || version !== readVersion.current) return;
       if (result.target !== target) throw Error(`${noun} 환경이 일치하지 않습니다.`);
       setData({ target: result.target, items: (resource === "database" ? result.databases : result.servers) ?? [], jobs: result.jobs }); setError(""); setNow(Date.now());
     } catch (cause) {
-      if (!signal?.aborted && currentTarget.current === target) setError(cause instanceof Error ? cause.message : `${noun} 상태를 불러오지 못했습니다.`);
+      if (!signal?.aborted && currentTarget.current === target && version === readVersion.current) setError(cause instanceof Error ? cause.message : `${noun} 상태를 불러오지 못했습니다.`);
     } finally {
-      if (!signal?.aborted && currentTarget.current === target) setLoading(false);
+      if (!signal?.aborted && currentTarget.current === target && version === readVersion.current) setLoading(false);
     }
   }, [target, apiBase, noun, resource]);
   useEffect(() => {
@@ -129,12 +131,12 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
       const result = await response.json() as { job?: Job; error?: string; message?: string };
       if (result.job) setData(previous => previous ? { ...previous, jobs: [result.job!, ...previous.jobs.filter(job => job.id !== result.job!.id)] } : previous);
       if (!response.ok) throw Error(reasonText(result.message ?? result.error ?? result.job?.reason) || `${noun} 요청을 처리하지 못했습니다.`);
-      clearQueries(); await refresh();
+      clearQueries(); await refresh(undefined, true);
     } catch (cause) { setActionError(cause instanceof Error ? cause.message : `${noun} 요청 실패`); }
     finally { submitting.current = false; setBusy(false); }
   }
   return <div className="deploy-databases">
-    <header className="page-heading"><div><h1><span className="page-title-icon"><Icon size={22} aria-hidden="true" /></span><span>{noun} 관리</span></h1><p>환경별 {noun} 상태를 확인하고 시작·재시작·중지를 실행합니다.</p></div><Button icon={RefreshCw} disabled={loading || busy} onClick={() => { setLoading(true); void refresh(); }}>새로고침</Button></header>
+    <header className="page-heading"><div><h1><span className="page-title-icon"><Icon size={22} aria-hidden="true" /></span><span>{noun} 관리</span></h1><p>환경별 {noun} 상태를 확인하고 시작·재시작·중지를 실행합니다.</p></div><Button icon={RefreshCw} disabled={loading || busy} onClick={() => { setLoading(true); void refresh(undefined, true); }}>{loading ? "확인 중…" : "새로고침"}</Button></header>
     <div className="deploy-databases__toolbar"><h2>{environment} {noun} 목록</h2><EnvironmentSwitch value={target} onChange={selectTarget} noun={noun} icon={Icon} disabled={busy} /><DialogScrollCue label={`${noun} 목록을 위아래로 스크롤하세요`} targetRef={listRef} /></div>
     <CardSortControls label={`${environment} ${noun} 목록 정렬`} value={sorts} onChange={setSorts}
       options={[{ value: "name", label: "프로젝트명" }, { value: "state", label: `${noun} 상태` }, { value: "last", label: "최근 실행" }]} />

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeDatabaseRequest, listControlJobs, listDatabaseCards, parseTarget } from "@/lib/database-control";
+import { invalidateStatusReads } from "@/lib/status-read-repository";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401, headers });
   const target = parseTarget(new URL(request.url).searchParams.get("target"));
   if (!target) return NextResponse.json({ error: "DATABASE_TARGET_INVALID" }, { status: 400, headers });
+  if (new URL(request.url).searchParams.get("refresh") === "1") invalidateStatusReads(`databases:${target}`, "overview");
   try {
     const [cards, jobs] = await Promise.all([listDatabaseCards(target), listControlJobs()]);
     const active = new Set(jobs.filter((job) => job.target === target && ["queued", "validating", "executing", "checking"].includes(job.status))

@@ -73,17 +73,32 @@ export async function readServerSnapshot(file = snapshotFile): Promise<{ checked
     return { checkedAt: value.checkedAt!, servers: value.servers };
   } catch { return null; }
 }
-export async function listServerCards(target: ServerTarget, configFile = catalog, snapshotPath = snapshotFile): Promise<ServerCard[]> {
+async function responds(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(2500) });
+    await response.body?.cancel();
+    return response.status > 0 && response.status < 500;
+  } catch { return false; }
+}
+export async function listServerCards(target: ServerTarget, configFile = catalog, snapshotPath = snapshotFile, probe = responds): Promise<ServerCard[]> {
   const rows = await registeredServers(target, configFile);
   const snapshot = await readServerSnapshot(snapshotPath);
   const available = Boolean(snapshot) && existsSync(worker) && existsSync(node);
   return Promise.all(rows.map(async (row): Promise<ServerCard> => {
     const recorded = snapshot?.servers.find(item => item.target === target && item.id === row.id);
-    const state = recorded && ["running", "stopped", "unknown", "unavailable"].includes(recorded.state) ? recorded.state : "unavailable";
+    let state = recorded && ["running", "stopped", "unknown", "unavailable"].includes(recorded.state) ? recorded.state : "unavailable";
+    let reason = recorded?.reason;
+    if (state === "running" || state === "stopped") {
+      const reachable = await probe(`http://${target === "prod" ? "127.0.0.1" : "192.168.0.2"}:${row.port}${row.healthPath}`).catch(() => false);
+      if (reachable !== (state === "running")) {
+        reason = reachable ? "SERVER_STATE_CONFLICT" : "SERVER_HEALTH_FAILED";
+        state = "unknown";
+      }
+    }
     const stopAllowed = !(target === "prod" && ["forest-deploy-web", "vastForest"].includes(row.id));
     return { id: row.id, name: row.name, state, projects: [row.id],
       actions: available ? { start: state === "stopped", stop: state === "running" && stopAllowed, restart: state === "running" } : { ...unavailableActions },
-      ...(state === "unknown" ? { reason: recorded?.reason ?? "SERVER_TASK_OR_HEALTH_UNAVAILABLE" } : state === "unavailable" ? { reason: recorded?.reason ?? (snapshot ? "SERVER_STATUS_UNAVAILABLE" : "SERVER_STATUS_STALE") } :
+      ...(state === "unknown" ? { reason: reason ?? "SERVER_TASK_OR_HEALTH_UNAVAILABLE" } : state === "unavailable" ? { reason: reason ?? (snapshot ? "SERVER_STATUS_UNAVAILABLE" : "SERVER_STATUS_STALE") } :
         available ? !stopAllowed ? { reason: row.id === "forest-deploy-web" ? "CONTROL_SITE_STOP_BLOCKED" : "AUTH_WEB_STOP_BLOCKED" } : {} : { reason: "SERVER_CONTROL_ADAPTER_REQUIRED" }) };
   }));
 }
