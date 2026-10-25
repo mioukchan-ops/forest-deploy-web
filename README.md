@@ -6,6 +6,7 @@
 
 ## 현재 실행 구조
 
+- 로컬 수정 확인은 `npm run dev`로 `http://127.0.0.1:4640`에서 한다. 운영 실행 포트와 배포 API 주소는 기존 4630을 유지한다.
 - 개발 원본은 `\\192.168.0.2\ForestSource-forest-deploy-web`, 운영 작업본은 `D:/ForestFiles/ForestDeploy/source`이다. 확정한 Git 커밋을 운영 D:의 요청별 격리 폴더에서 빌드한다.
 - 웹 로그인은 기존 Vast Forest 운영 `/api/auth/login`과 `/api/admin/context`를 사용한다. 비밀번호를 복제하지 않으며, 매 요청마다 최고 관리자 및 비밀번호 변경 완료 상태를 확인한다. 로그인 세션은 암호화된 HttpOnly 쿠키이고 변경 요청은 같은 출처만 허용한다.
 - AI는 `tools/deployctl.ps1`로 암호화된 운영 인증 값을 자식 프로세스에만 전달한다. 웹과 같은 `/api/deploy/run`, `/api/deploy/rollback`을 호출하며 요청 경로는 서버가 웹/AI로 구분한다.
