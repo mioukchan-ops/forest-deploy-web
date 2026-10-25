@@ -226,3 +226,9 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/constants/batch-labels.ts`: 화면용 배치 문구를 한곳에서 관리한다. 실제 운영값 LIFE_SCIENCE, SUBJECT_ANALYSIS_PDF_STARTED, PDF_QUESTION_BOUNDARY_AMBIGUOUS 등 과목·단계·분석·오류를 한글로 표시하고 연도/문항에 년/번을 붙인다. 알 수 없는 영문 코드는 성공으로 오해하지 않도록 상태 확인 필요로 표시한다. 원본 API·작업자 코드는 변경하지 않으며 상세 원본은 해당 값의 title에 보존한다.
 - `test/batch-labels.test.mjs`: 실제 운영 코드, 누락값, 새 코드, 기존 한글, 대소문자 처리를 검사한다. 기존 batch-status 검사와 합계 5개 PASS. 타입 검사는 검사용 Next 서버 시작과 동시에 실행되어 생성 중인 타입 파일 누락으로 한 차례 실패했으며 서버 준비 후 재검사 exit 0. 변경 파일 린트 exit 0.
 - 소스 브라우저: 1440×900, 820×1180, 1180×820, 390×844, 844×390, 320×800에서 헤더 안의 버튼·스크롤 안내, PC 같은 행 헤더·카드 높이 오차 1px 이내, 한글 상태·오류, 문서 가로 넘침 없음 PASS. 실제 휠 내부 스크롤, 전체 보기 이동, 빈 목록 스크롤 안내 숨김, 기존 새로고침/오류·재시도 동작 PASS. 합성 로그인/자료, 업무 쓰기 0건. 증거: `C:/ForestDeploy/staging/dashboard-panels`.
+
+## 2026-10-25 개발 서버 최초 배포 상태 구분
+
+- `src/components/service-management.tsx`: 실행기가 DEV_FIRST_DEPLOY_REQUIRED를 반환한 미배포 서버는 연결 확인 필요 대신 최초 배포 필요로 표시한다. 목록 정렬과 상태 표시에 같은 함수를 재사용한다. 개발 DB 필수 서비스 누락 이유도 한글로 표시한다.
+- 버튼은 실제 서버 API가 허용한 시작/재시작/중지만 활성화한다. 상태 오류나 배포본 부재를 무시하고 버튼을 켜지 않는다.
+- 타입/변경 파일 린트 exit 0. 브라우저 7개 검사 PASS: 미배포 구분, 중지 시 시작, 실행 시 재시작/중지, 최신 조회 후 상태 전환, 조회 실패 시 비활성, PC/태블릿/휴대폰 가로·세로 넘침 없음. UI 검사는 합성 로그인/자료이며 실제 쓰기 0건. 증거 `C:/ForestDeploy/staging/dev-edu-controls/source-ui/results.json`.

@@ -21,6 +21,10 @@ type Job = { id: string; databaseId?: string; serverId?: string; target: Target;
 type ResponseData = { target: Target; items: DatabaseCard[]; jobs: Job[] };
 const actionNames = { start: "시작", stop: "중지", restart: "재시작" };
 const stateNames: Record<string, string> = { running: "실행 중", stopped: "중지됨", processing: "처리 중", unknown: "상태 확인 불가", unavailable: "연결 확인 필요" };
+function stateLabel(card: DatabaseCard) {
+  return card.state === "unavailable" && card.reason === "DEV_FIRST_DEPLOY_REQUIRED"
+    ? "최초 배포 필요" : stateNames[card.state] ?? "상태 확인 불가";
+}
 const terminal = new Set(["succeeded", "failed", "blocked_configuration", "cancelled"]);
 function reasonText(reason?: string) {
   if (!reason) return "";
@@ -55,6 +59,7 @@ function reasonText(reason?: string) {
     SERVER_STATE_CONFLICT: "서버 응답과 실행 상태가 달라 실행기 확인이 필요합니다. 잠시 후 새로고침해 주세요.",
     SERVER_HEALTH_FAILED: "서버의 정상 응답을 확인하지 못했습니다. 연결 상태를 확인해 주세요.",
     DEV_FIRST_DEPLOY_REQUIRED: "웹 배포본이 없습니다. 먼저 해당 프로젝트를 개발에 배포해 주세요.",
+    DEV_REQUIRED_SERVICE_MISSING: "개발 DB의 필수 로그인·API 서비스가 없습니다. 개발 서비스 구성을 복구해야 합니다.",
   };
   return messages[reason] ?? (/^[A-Z0-9_]+$/.test(reason) ? `작업을 완료하지 못했습니다. 오류 코드: ${reason}` : reason);
 }
@@ -110,7 +115,7 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
   });
   const sorted = sorts.length ? rows.sort((a, b) => compareRecordSortChain(a, b, sorts, {
     name: { kind: "text", value: row => row.database.name },
-    state: { kind: "text", value: row => row.active ? "처리 중" : stateNames[row.database.state] ?? "상태 확인 불가" },
+    state: { kind: "text", value: row => row.active ? "처리 중" : stateLabel(row.database) },
     last: { kind: "number", value: row => { const time = Date.parse(row.job?.createdAt ?? ""); return Number.isFinite(time) ? time : null; } },
   }, (a, b) => a.index - b.index)) : rows;
   const { visibleCount, listRef, endRef } = useScrollList(sorted.length, `${resource}:${target}:${sorts.join(",")}`);
@@ -148,7 +153,7 @@ export function ServiceManagement({ resource, initialTarget = "dev" }: { resourc
         {visible.map(({ database, job, active }) => {
           return <li className="erp-card dong-query-card deploy-databases__card" key={database.id}>
             <header className="deploy-databases__card-heading"><h3 className="project-card-title"><Server size={20} aria-hidden="true" /><span>{database.name}</span></h3></header>
-            <div className="deploy-databases__body"><dl className="deploy-key-values"><div><dt>환경</dt><dd>{environment}</dd></div><div><dt>{noun} 상태</dt><dd><span className="deploy-databases__state" data-state={active ? "processing" : database.state}>{active ? "처리 중" : stateNames[database.state] ?? "상태 확인 불가"}</span></dd></div><div><dt>연결 프로젝트</dt><dd>{database.projects.join(", ") || "등록된 연결 없음"}</dd></div>{job && <div><dt>최근 실행</dt><dd>{actionNames[job.action]} · {job.requestSource === "ai" ? "AI" : "웹"}</dd></div>}</dl>{database.reason && <p className="deploy-databases__reason">{reasonText(database.reason)}</p>}<CardJobProgress job={job ? { ...job, reason: reasonText(job.reason) } : undefined} label={`${environment} ${database.name}`} now={now} unavailable={Boolean(error)} /></div>
+            <div className="deploy-databases__body"><dl className="deploy-key-values"><div><dt>환경</dt><dd>{environment}</dd></div><div><dt>{noun} 상태</dt><dd><span className="deploy-databases__state" data-state={active ? "processing" : database.state}>{active ? "처리 중" : stateLabel(database)}</span></dd></div><div><dt>연결 프로젝트</dt><dd>{database.projects.join(", ") || "등록된 연결 없음"}</dd></div>{job && <div><dt>최근 실행</dt><dd>{actionNames[job.action]} · {job.requestSource === "ai" ? "AI" : "웹"}</dd></div>}</dl>{database.reason && <p className="deploy-databases__reason">{reasonText(database.reason)}</p>}<CardJobProgress job={job ? { ...job, reason: reasonText(job.reason) } : undefined} label={`${environment} ${database.name}`} now={now} unavailable={Boolean(error)} /></div>
             <footer className="deploy-databases__controls"><div className="deploy-databases__actions"><Button icon={Play} disabled={busy || active || Boolean(error) || !database.actions.start} onClick={() => void execute(database, "start")}>시작</Button><Button icon={RefreshCw} disabled={busy || active || Boolean(error) || !database.actions.restart} onClick={() => void execute(database, "restart")}>재시작</Button><Button icon={Square} disabled={busy || active || Boolean(error) || !database.actions.stop} onClick={() => void execute(database, "stop")}>중지</Button></div></footer>
           </li>;
         })}
