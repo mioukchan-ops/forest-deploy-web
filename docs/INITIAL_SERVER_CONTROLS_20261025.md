@@ -42,3 +42,25 @@
 개발 PC 여유 메모리 확보 후 기존 API로 EduAI DB를 시작하고 health/실제 읽기를 확인한다. 네 웹의 승인된 커밋을 기존 순차 배포 실행기로 최초 배포한 뒤 실제 시작·재시작·중지와 도메인을 검증한다. 현재 네 웹 제어 버튼이 사용 가능하다고 보고하면 안 된다.
 
 확인한 깨끗한 커밋: admin `500db6bfd8cc2ec091bacd1a80a0a0b8d4677ca4`, student `91410386753d39967cd81e082246cdfec466c707`, academy `d7c7082c59a77713ac8d189b21269bb7d65e450c`, parent `07d1782eb2251db55725b5692d3c32181e4d535a`. 재개 시 현재 변경·작업 충돌 여부를 다시 확인한다.
+
+## 13시 재확인 및 추가 복구
+
+사용자의 ‘확인해봐’ 요청 후 메모리 3154MiB를 확인하고 공통 API로 재개했다. 네 소스 커밋은 위와 동일하고 작업 트리는 모두 clean이었다.
+
+1. `bae95334-8f8a-4443-860f-fd2012dbd156`: 메모리 검사는 통과했으나 로그인 서비스가 `lookup db ... server misbehaving`으로 종료했다. 실제 DB는 `none` 네트워크에 분리되어 있었다. 작업 복구가 끝난 뒤 공통 잠금 안에서 기존 DB를 정상 기동하고 `none`을 해제, `forest-development-edu-ai-network`에 `db` 별칭으로 연결했다. `pg_isready -h db` 통과, 기존 DB ID·데이터 볼륨 동일, 다시 정상 중지했다. `network-repair.log` passed=true.
+2. `8827a5b5-c0fb-4a05-b336-a0c1840e4e84`: 재시작 후 DB/Auth/REST/gateway/Storage/imgproxy/Realtime 모두 실제 healthy 확인. Functions는 JSR 라이브러리 DNS 조회 실패로 종료했다. 실행기 제한시간 초과로 작업에는 DEV_CONTROL_TIMEOUT이 기록됐으며 원격 복구 절차가 끝날 때까지 기다렸다.
+3. WSL 기본 DNS `172.22.80.1`에 직접 질의하면 timeout. Windows에 구성된 DNS `210.220.163.82`, `219.250.36.130`은 WSL에서 동일 질의에 정상 응답했다. `dns-probe.jsonl`: 두 서버 rcode=0, answers=2.
+4. 개발 EduAI의 `D:/ForestDeploy/environments/profiles/development/edu_ai/stack/compose.override.yaml`에서 functions 서비스에만 검증한 두 DNS를 지정했다. 원본 백업은 `D:/ForestDeploy/environments/backups/20261025-edu-functions-dns/compose.override.yaml`. Functions 컨테이너만 같은 고정 이미지·기존 캐시 볼륨으로 재생성했으며 DB는 동일한 ID·볼륨을 유지했다. 전역 DNS·다른 프로젝트 설정은 변경하지 않았다.
+5. `verify-edu-functions-dns.mjs`: 공통 잠금과 메모리 검사 후 Functions를 실제 시작, `main function started` 확인, 검증 후 정상 중지. `functions-dns-verification.json`: passed=true, databasePreserved=true, mainFunctionStarted=true. 캐시와 데이터 볼륨을 삭제하지 않았다.
+6. 전체 시작 재시도 `9e6d5286-5973-40bc-9a8b-5deee9adfbe4`는 Windows 여유 메모리 감소로 DEV_MEMORY_INSUFFICIENT. 최종 재확인 2396MiB, DB stopped. `continue-edu-deploy.ps1`는 실패를 감지하고 종료했으며 웹 배포 요청은 발행하지 않았다. 대기 실행기나 검증 서비스를 남기지 않았다.
+
+잠시 다른 개발 Vast Forest 복원 작업이 공통 잠금을 점유했으며, 해당 작업 종료 후에만 DNS 수정을 진행했다. 다른 작업의 잠금·프로세스를 해제하지 않았다.
+
+### 추가 검증 및 남은 작업
+
+- 실제 원격 네트워크 연결·DNS·함수 시작 검증 PASS. 원시 결과는 앞의 증거 루트에 보존했다.
+- 운영 서버 재조회: 8/8 running (`production-servers-after-db-repairs.json`).
+- 개별 DB 서비스 healthy와 Functions 시작은 확인했으나 전체 그룹의 최종 동시 기동, 실제 업무 사용자 로그인, 네 웹 최초 배포와 버튼 동작은 아직 NOT_VERIFIED.
+- 현재 차단 조건은 개발 PC 여유 메모리다. 시작 중 변동을 감안해 3.5~4GiB 정도 확보 후 공통 API로 재개한다. 기존 메모리 보호를 우회하지 않았다.
+- 이번 추가 작업은 원격 환경 설정 복구이며 제품 UI/실행기 코드 변경은 없다. 앞선 타입/린트/160개 회귀 검사 결과와 구분한다.
+- 네트워크 조작은 Docker의 [connect](https://docs.docker.com/reference/cli/docker/network/connect/) / [disconnect](https://docs.docker.com/reference/cli/docker/network/disconnect/) 계약을 확인하고 실제 DB 식별자·별칭·연결로 검증했다.
