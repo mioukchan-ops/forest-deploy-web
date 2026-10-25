@@ -43,6 +43,23 @@
 - `compiled-fixture-final/git-http-results.json`: 작성자 설정을 제거한 임시 저장소에서도 실제 HTTP 선택 커밋 및 `Forest Deploy <forest-deploy@localhost>` 작성자 확인 PASS. 기존 비밀 파일/오래된 snapshot 거절과 다른 staging 보존도 PASS.
 - `compiled-ui/results.json`: 운영용 빌드에서 동일한 개발/운영 진행·완료, Git 지연/재시도, 6개 크기 검증 PASS. 합성 상태 응답이며 실제 업무 배포 요청은 발생하지 않는다.
 
-## 운영 반영
+## 운영 반영 — VERIFIED PASS
 
-진행 중. 실제 배포 결과와 후속 검증은 완료 후 기록한다.
+- 코드 커밋: `08723af25d69f597be8e98338d51d86e9a9e1a53`.
+- 운영 배포 요청: `82e6c08f-bbcf-4f04-ba7b-b19be2e36d5c`, 릴리스 `20261026-025925`.
+- 2026-10-26 03:00:26 KST 완료, **deployed / 100% / AI 요청**, 실제 실행 7분 8초. 대기 시간은 별도이다.
+- 운영 실행기 회귀 **166 PASS / 0 FAIL**, 타입 검사·운영 빌드 성공. `production-build.log`, `production-release.log`에 원시 결과를 보존했다. 소스 백업 확인 후 Stage/Activate 실행, `RELEASE_ACTIVE` 확인.
+- `production/results.json`: 공개/로컬 로그인 HTTP 200, 비로그인 배포 API 401, 활성 릴리스 경로와 커밋 일치, 공개 배포 화면 JS와 활성 런타임 파일 해시 일치 PASS.
+- 실제 운영 Git API: 동관리 2.826초, EduAI 학생 2.199초, 큰숲 2.623초. 세 프로젝트 모두 실제 HEAD를 반환하고 그 값으로 개발/운영 준비 검사 6건 PASS. 캐시·네트워크 상태에 따라 시간은 달라질 수 있다.
+- `production/production-servers.json`: 운영 웹 8개 모두 running 확인.
+- `live-ui/results.json`: 활성 릴리스의 화면과 실제 운영 API 조회 자료를 연결하여 Forest Deploy 운영/큰숲 개발/EduAI 학생 개발 카드의 **배포 완료·100%·실제 소요시간** 확인. 환경 필터 및 PC/휴대폰 표시 PASS. 로그인만 합성 관리자이며 업무 쓰기는 0건이다.
+- 최종 빌드의 `compiled-ui-final/results.json`: 6개 주요 흐름 및 6개 화면 크기 PASS. 커밋 후 준비 조회 실패 시 배포 차단·재조회도 확인했다.
+- 실제 자료 표시용 검증 스크립트의 첫 시도는 종료 중 요청 처리와 `vastForest`/`vastForest-erp` 부분 일치 선택 때문에 실패했다. 요청 종료 처리와 정확한 이름 선택으로 검사기를 수정한 뒤 재실행하여 PASS했다. 제품 오류를 숨기거나 테스트 결과를 성공으로 바꾸지 않았다.
+- 임시 웹 검증 실행기(4631/4632)는 모두 종료했다. 기존 운영 웹·DB·문제 생성 배치는 중지하지 않았다.
+
+## 완료 구분
+
+- IMPLEMENTED / VERIFIED PASS: 요청한 진행 표시, 예상/완료 시간, 선택 커밋 자동 연결, 운영 반영 및 위 회귀 확인.
+- 남은 필수 작업: 없음.
+- NOT VERIFIED: 개인 관리자 계정의 새 브라우저 로그인은 이번 검증에서 사용하지 않았다. 기존 인증 변경은 없으며 운영 AI 인증 조회와 합성 관리자 웹 흐름을 구분해 검증했다. 실제 업무 저장소에 시험용 커밋이나 추가 업무 배포를 만들지 않았다.
+- 이 최종 검증 기록은 배포 완료 후 문서만 추가 기록한 것이다. 운영 실행 코드는 위 코드 커밋과 동일하다.
