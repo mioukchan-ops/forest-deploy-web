@@ -64,3 +64,13 @@
 - 현재 차단 조건은 개발 PC 여유 메모리다. 시작 중 변동을 감안해 3.5~4GiB 정도 확보 후 공통 API로 재개한다. 기존 메모리 보호를 우회하지 않았다.
 - 이번 추가 작업은 원격 환경 설정 복구이며 제품 UI/실행기 코드 변경은 없다. 앞선 타입/린트/160개 회귀 검사 결과와 구분한다.
 - 네트워크 조작은 Docker의 [connect](https://docs.docker.com/reference/cli/docker/network/connect/) / [disconnect](https://docs.docker.com/reference/cli/docker/network/disconnect/) 계약을 확인하고 실제 DB 식별자·별칭·연결로 검증했다.
+
+## 16시 메모리 재확인과 캐시 회수
+
+- 재개 시 Windows 여유 2279MiB, DB stopped, 작업 잠금 없음. 개발 profile/58300 대상 재확인.
+- WSL Cached 2182752KiB, Buffers 167496KiB. `sync` 후 Linux의 일회성 clean cache 회수 및 free memory compaction 실행. 원시 결과 `cache-reclaim.log`: CLEAN_CACHE_RECLAIMED, `memory-compaction.log`: FREE_MEMORY_COMPACTED. 프로세스 종료·디스크 파일 삭제·영구 설정 변경은 하지 않았다.
+- 캐시 회수 후 Cached 694592KiB, Windows 여유 2460MiB. Compaction 이후 2676MiB, 이후 관측 2889~2931MiB. [Linux 커널 문서](https://docs.kernel.org/admin-guide/sysctl/vm.html)와 [Microsoft WSL 메모리 회수 문서](https://devblogs.microsoft.com/commandline/memory-reclaim-in-the-windows-subsystem-for-linux-2/)를 확인한 일회성 진단이며 주기 작업으로 등록하지 않았다.
+- 공통 실행기의 실제 시작 전 검사 `eef39176-86ca-4024-8314-042b668689f1`: FAILED / DEV_MEMORY_INSUFFICIENT. 배포 연계 스크립트는 실패를 감지해 종료, 웹 배포 요청 없음.
+- 네 웹 커밋은 이전과 동일, 작업 트리 모두 clean 재확인.
+- Chrome 26개 프로세스의 working set 합계 4273MiB, Code 20개 2321MiB. 공유 페이지가 포함되는 합계이며 독점 물리 메모리 수치가 아니다. 일반 Chrome과 자동화용 Chrome이 함께 있었고 소유 작업을 확정하지 못해 임의 종료하지 않았다. 사용자에게 직접 탭 정리 또는 저장 후 Chrome 종료 여부를 요청했다.
+- 원시 결과: resume-check.log, resume-memory-detail.log, memory-after-cache.jsonl, memory-after-compaction.json, application-memory.jsonl 및 시작 작업 JSON. 메모리 기준 우회 없음. 전체 시작·첫 웹 배포·버튼 검증은 여전히 미완료.
