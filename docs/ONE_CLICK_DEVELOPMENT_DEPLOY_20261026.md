@@ -28,4 +28,17 @@
 
 ## 운영 반영
 
-실행기와 웹의 운영 반영 및 활성 릴리스 검증 결과는 아래에 추가 기록한다.
+- **VERIFIED PASS**: 코드 `c033f26d8c7e6efc785959acf12f910a103e7ac2`, 요청 `f9ffd433-f7a3-4328-b700-3fde289054c2`, 릴리스 `20261026-035707`.
+- 2026-10-26 03:58:00 KST `deployed / 100%`. 소스 백업 검증, `RELEASE_READY`, `RELEASE_ACTIVE` 확인. 실행 시간 약 7분 29초.
+- 운영용 고정 커밋 빌드: **176 PASS / 0 FAIL**, 타입/린트/Next 빌드 성공. canonical 저장소의 기존 추가 검사 3개도 보존했다. `production-build.log`, `production-release.log`에 원시 명령 결과를 보존했다.
+- `production/results.json`: 로컬/공개 로그인 HTTP 200, 비로그인 상태/자동 배포 요청 401, 잘못된 자동 커밋 입력 400, 활성 런타임과 공개 JS 해시 일치, 실제 3개 프로젝트 Git 읽기 및 6개 환경 준비 검사 PASS. 업무 소스/DB 쓰기 0건.
+- `live-ui/results.json`: 실제 설치된 standalone 릴리스에서도 개발 한 번 클릭/진행률/실패/재시도/운영 수동 커밋 회귀와 6개 크기 PASS. 합성 관리자/단계 응답임을 구분한다. 브라우저 및 자신이 만든 4632 검증 프로세스 종료 확인.
+- 실행기 설치 첫 import 검사에서 새 Git 모듈의 `runtime-path.ts` 의존 파일 누락을 발견했다. 파일을 함께 설치한 뒤 import PASS, 5개 설치 파일 해시 일치, `Forest-DeployWorker` Running을 확인하고 운영 요청을 시작했다. 기존 실행기 파일 백업과 수정 전 실패 로그도 `install/`, `install.log`에 보존했다.
+- 설치 실행기와 검사 사용자는 모두 `DESKTOP-R8QJCL9/user`이다. 실제 개발 PC Git 저장소에 이번 배포 프로그램의 명시적 변경 파일 커밋도 성공했다.
+- `cli-results.json`: 설치된 AI CLI의 `dev auto` 요청 계약, 운영 auto 금지, 기존 SHA 방식 유지 PASS.
+
+## 완료와 검증 범위
+
+- IMPLEMENTED / VERIFIED PASS: 요청한 개발 자동 커밋 큐·실행기·화면, 테스트, 운영 웹/실행기 반영. 필수 남은 작업 없음.
+- NOT VERIFIED: 개인 관리자 계정으로 로그인한 수동 사용자 검사, 실제 업무 프로젝트의 자동 커밋부터 개발 서버 활성화까지 추가 배포. 이번 작업은 시험 저장소에서 실제 커밋·API·확정 SHA checkout을 검증했고, 기존 개발 수신기 실행 경로는 회귀 검사했다. 업무 프로젝트에 시험용 소스 변경/커밋/DB 쓰기는 만들지 않았다.
+- 최종 문서 보완은 운영 배포 후 문서만 기록하며, 실행 코드는 위 코드 커밋이다.
