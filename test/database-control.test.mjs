@@ -16,6 +16,8 @@ const { developmentWeb, developmentWebStatuses, readDevelopmentTaskSnapshot, ver
 test('development worker preserves the shared lock reason without exposing remote text', () => {
   for (const code of ['RESOURCE_JOB_ALREADY_RUNNING', 'DEV_MEMORY_INSUFFICIENT'])
     assert.equal(developmentFailureReason(JSON.stringify({ status: 'failed', code })), code);
+  assert.equal(developmentFailureReason('{"status":"failed","code":"DEV_WEB_HEALTH_FAILED"}', 'DEV_SERVER_COMMAND_FAILED'), 'DEV_WEB_HEALTH_FAILED');
+  assert.equal(developmentFailureReason('private remote output', 'DEV_SERVER_COMMAND_FAILED'), 'DEV_SERVER_COMMAND_FAILED');
   for (const output of ['private remote output', '{', JSON.stringify({ status: 'ok', code: 'RESOURCE_JOB_ALREADY_RUNNING' }),
     JSON.stringify({ status: 'failed', code: 'password=private' }), JSON.stringify({ status: 'failed', code: 'RESOURCE_UNKNOWN' })])
     assert.equal(developmentFailureReason(output), 'DEV_CONTROL_FAILED');

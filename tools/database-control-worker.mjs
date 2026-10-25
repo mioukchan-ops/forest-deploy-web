@@ -40,13 +40,13 @@ export function validateJob(job, config) {
   return known;
 }
 
-export function developmentFailureReason(output) {
+export function developmentFailureReason(output, fallback = 'DEV_CONTROL_FAILED') {
   try {
     const response = JSON.parse(output.trim());
     if (response.status === 'failed' && (response.code === 'RESOURCE_JOB_ALREADY_RUNNING' ||
       /^DEV_[A-Z0-9_]+$/.test(response.code))) return response.code;
   } catch { /* Suppress remote text and malformed responses. */ }
-  return 'DEV_CONTROL_FAILED';
+  return fallback;
 }
 
 function remote(id, action) {

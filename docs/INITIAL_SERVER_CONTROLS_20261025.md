@@ -1,10 +1,42 @@
 # 개발 EduAI 서버 제어 복구 — 2026-10-25
 
-## 결과
+## 최종 결과 — 2026-10-26
 
-- 화면 수정 IMPLEMENTED / VERIFIED PASS / 운영 반영 완료.
-- 개발 EduAI 4개 웹의 실제 시작·재시작·중지: NOT_VERIFIED. 첫 배포본이 없으며 선행 DB 시작은 실제 개발 PC 메모리 검사에서 거절됐다. 전체 요청은 미완료다.
-- 다른 운영 서버 8개는 작업 전후 모두 running.
+- IMPLEMENTED / VERIFIED PASS: EduAI 개발 웹 4개 최초 배포 완료, 각각 실제 재시작·중지·시작 총 12개 검증 통과. 모든 완료 작업은 진행률 100%, 요청자 AI로 기록됐고 네 웹 모두 실행 중으로 복귀했다.
+- 네 웹의 커밋별 타입·린트·단위 검사·Next 빌드 통과. 단위 검사 관리자 635, 학생 554, 학원 462, 학부모 434: 총 2,085개. 배포 웹의 앞선 161개 검사 및 이번 실행기 보완 33개 회귀 검사는 별도 결과다.
+- 실제 개발 PC에서 로컬 주소 4개와 개발 도메인 4개 모두 HTTP 200. 각 예약 작업 Running 및 배포 커밋 일치 확인.
+- 운영 서버 8/8 running. 개발 EduAI DB의 원래 컨테이너 ID/볼륨 보존, 연결 서비스 7개 healthy, gateway 및 실제 읽기 조회 PASS. 자료는 publicTables=92/authUsers=7.
+- 실제 서버 조회를 연결한 배포본 브라우저 검증 5개 PASS, 오류 0, 업무 쓰기 0. PC 및 모바일 카드의 상태·버튼·진행률 확인. 브라우저 로그인은 격리 fixture이고 실제 API 조회는 승인된 AI 인증을 사용했다. 이를 업무 계정 로그인 증거로 간주하지 않는다.
+- 현재 요청 범위의 남은 작업 없음. 실제 업무 계정 로그인/학습 기능 전체 E2E는 NOT_VERIFIED. 아래에는 당시의 실패와 복구 과정을 시간순으로 보존한다.
+
+### 최종 배포 버전
+
+| 웹 | 커밋 | 배포 요청 |
+| --- | --- | --- |
+| 관리자 | `09496a54e198f1c76295c5d69d076c422f4cf8e1` | `732b3470-8037-4d86-b9f3-7caf0226554e` |
+| 학생 | `01464afc7202c68b7d6ad66ebb88c74aedbd5da4` | `352ca5c8-0ffc-4809-b0ea-3ae6af0025f8` |
+| 학원 | `1db27a5f4e1819f6660ebfcd9e7300cdcc287756` | `51ced5c9-9d03-44e1-9558-5a30da4a26b2` |
+| 학부모 | `8598981fb2076cad584028f9b64b7e04f45ad93c` | `0ce52d2d-bc15-4646-ac08-bd6ddc74caef` |
+
+### 실행기 오류 기록 보완과 실제 재검증
+
+- 학생 첫 재시작 `98f0bd62-2ddc-403a-8b4a-a911267e6e56`은 `DEV_SERVER_COMMAND_FAILED`로 실패했다. 기존 복구 로직 후 서버가 실행 중이며 로컬/도메인 200인 것을 확인했다. 당시 실행기가 원격 원인 코드를 버렸으므로 세부 원인은 확정할 수 없다. 실패 이력을 성공으로 변경하지 않았다.
+- `tools/server-control-worker.mjs`가 기존 DB 실행기의 `developmentFailureReason`을 재사용해 안전한 원인 코드만 보존하도록 수정했다. `tools/database-control-worker.mjs`는 호출자별 기본 오류 코드 인자를 받는다. 임의 원격 문구·비밀값은 계속 숨긴다. `test/database-control.test.mjs`에 서버 실패 코드/비정상 응답 회귀 검사를 추가했다.
+- `node --test test/server-control.test.mjs test/database-control.test.mjs`: tests 33 / pass 33 / fail 0 / skipped 0. 원본과 설치 해시를 보존하고 활성 작업이 없는 것을 확인한 뒤 `Forest-ServerControl-Worker`만 재시작했다. 업무 웹·DB는 설치 과정에서 중지하지 않았다.
+- 보완 후 학생 실제 재시작 `30d4a556-bdda-433c-b582-11bc0b7722ca`, `31778465-b4d9-4525-a103-de26b1e5ce24` 모두 succeeded/100%. 그 뒤 학생 중지·시작과 학원/학부모의 세 동작 모두 통과했다. 이 결과를 첫 실패의 세부 원인이 확인됐다는 의미로 해석하지 않는다.
+- 비로그인 조회/실행 및 출처 차단 8개 PASS. 최초 검증 스크립트는 출처 없는 POST까지 401로 기대해 실패했으나 실제 계약은 먼저 403 출처 차단이다. 운영 허용 출처를 사용한 비로그인 POST는 401이다. 기대값을 실제 계약에 맞춰 수정했고 최초 결과도 별도 보존했다. 인증 제품 코드는 변경하지 않았다.
+
+### 최종 실행 명령과 원시 증거
+
+증거 루트: `C:/ForestDeploy/staging/dev-edu-controls`.
+
+- `deployctl.ps1 run <project> dev <revision> --source-backup=on --db-backup=off`: `edu-final-jobs.json`, 각 `edu-ai-*-web-final-build.log`에 원시 배포/검사 결과.
+- `verify-edu-server-controls.ps1` 및 `-ContinueAfterAdmin`: `ALL_EDU_SERVER_CONTROLS_PASS`; `server-lifecycle-results.json` 12개 성공, `server-jobs/`에 원래 작업 JSON.
+- 개발 PC `node D:/TEMP/verify-edu-services.mjs`: `database-after-web-controls.json` passed=true. 읽기 역할은 supabase_admin이며 업무 사용자 인증은 NOT_VERIFIED.
+- `service-request.ps1 -Resource servers -Target prod`: `production-after-edu-controls.json` 8개 running.
+- 개발 PC `powershell.exe -File D:/TEMP/verify-edu-domains.ps1`: `domain-results.json` passed=true, 8개 HTTP 200, 커밋·작업 상태 일치.
+- `node C:/ForestDeploy/verification/dong-template/verify-live-edu-controls.mjs`: `live-ui/results.json` passed=true, checks=5, errors=[], actualWrites=0. 실제 상태 응답과 스크린샷 보존. 검증 서버 PID 19380은 소유자·포트·생성 시각을 확인하고 종료했다 (`live-ui-runtime/cleanup.json`).
+- 실행기 보완 증거: `server-restart-repair/parser-regression.log`, `installation-hashes.json`, 원본 파일 및 최초 실패/재시도 JSON. 운영 예약 작업이나 사용자 서버를 정리 대상으로 삼지 않았다.
 
 ## 수정 위치와 원인
 
@@ -104,3 +136,12 @@
 - 학원 요청 `2f735314-91ab-4b77-84cf-c81ee7ef3fb9`, 학부모 요청 `f4dd7559-2b1b-420f-ae80-bd734657de06`. 학원부터 수정된 실행기를 사용한다.
 - 실패한 두 빌드 폴더는 해당 작업이 실패 상태임을 확인하고 job 폴더 내부에서 `source`를 각 프로젝트명으로 이동해 수정 검증에 재사용했다. 원래 실패 로그와 작업 이력은 보존했고, 이 수정 검증을 원래 커밋의 성공으로 간주하지 않는다.
 - 남은 검증: 네 웹 실제 배포 완료, 공통 API의 12개 제어 요청, 실제 조회 목록의 버튼 상태 및 개발 도메인 확인.
+
+## 개발 환경에서의 공통 테스트 수정과 최종 재배포
+
+- 학생 경계 수정 검증: 타입 검사/린트 PASS, 65파일 554검사 PASS. `student-auth.spec.ts --list`는 5개 검사를 수집했다. 전체 Playwright 수집은 별도 기존 JSON import attribute 오류로 실패했다. 실제 업무 로그인 검증으로 간주하지 않는다.
+- 학원/학부모 최초 빌드는 공통 `member-web-access.test.ts`의 두 검사에서 실패했다. 운영 공유 도메인을 검사하는 테스트가 실제 빌드의 `FOREST_ENVIRONMENT=development`를 상속한 것이 원인이다. 제품의 개발 쿠키 보호 로직은 그대로 두고 테스트의 beforeEach에서 운영 환경을 명시했다.
+- 공통 테스트 원본과 기존 동기화 도구를 사용해 Edu 네 웹의 해당 테스트/lock hash만 갱신했다. 실제 개발 빌드와 같은 환경으로 전체 단위 검사 관리자 635, 학생 554, 학원 462 PASS. 학부모 관련 쿠키/웹 접근 검사 22 PASS 및 동일 개발 환경 전체 434검사 PASS. 최종 배포는 각 커밋에서 전체 검사와 빌드를 다시 수행한다.
+- 중간 관리자/학생 대기 요청 `9e95759b-304c-4f32-bbe8-940cb7fb99b9`, `faca15bc-ee16-450b-b3e0-9ef1b0e8eba6`은 실행 전 취소했다. 원본 JSON을 보관하고 `SUPERSEDED_BY_VERIFIED_TEST_FIX` 사유와 AI 요청자를 기록했다. 실행 중 작업은 변경하지 않았다.
+- 최종 커밋/요청은 `C:/ForestDeploy/staging/dev-edu-controls/final-revisions.json`, `final-requests.json`에 보관했다. 관리자 `732b3470-8037-4d86-b9f3-7caf0226554e`, 학생 `352ca5c8-0ffc-4809-b0ea-3ae6af0025f8`, 학원 `51ced5c9-9d03-44e1-9558-5a30da4a26b2`, 학부모 `0ce52d2d-bc15-4646-ac08-bd6ddc74caef`. 모두 공통 AI 배포 API를 사용하며 소스 백업 on / DB 백업 off이다.
+- 이 절 작성 시 배포 진행 중이며 실제 제어/도메인 검증은 아직 완료되지 않았다.

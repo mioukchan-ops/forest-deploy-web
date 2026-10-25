@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { reserveOperation } from './database-operation-gate.mjs';
+import { developmentFailureReason } from './database-control-worker.mjs';
 import { registered, operatingStatus, controlOperating, waitOperating } from './server-control-operating.mjs';
 
 const root='C:/ForestDeploy';
@@ -43,7 +44,7 @@ function remote(id,operation) {
     const timer=setTimeout(()=>{child.kill();finish('DEV_SERVER_TIMEOUT');},operation==='status'?20000:120000);
     child.stdout.on('data',chunk=>{output+=chunk.toString('utf8');if(output.length>4096){child.kill();finish('DEV_SERVER_OUTPUT_INVALID');}});
     child.on('error',()=>finish('DEV_SERVER_UNAVAILABLE'));
-    child.on('close',code=>finish(code===0?null:'DEV_SERVER_COMMAND_FAILED'));
+    child.on('close',code=>finish(code===0?null:developmentFailureReason(output,'DEV_SERVER_COMMAND_FAILED')));
   });
 }
 function remoteAll() {
@@ -54,7 +55,7 @@ function remoteAll() {
     const timer=setTimeout(()=>{child.kill();finish('DEV_SERVER_TIMEOUT');},20000);
     child.stdout.on('data',chunk=>{output+=chunk.toString('utf8');if(output.length>4096){child.kill();finish('DEV_SERVER_OUTPUT_INVALID');}});
     child.on('error',()=>finish('DEV_SERVER_UNAVAILABLE'));
-    child.on('close',code=>finish(code===0?null:'DEV_SERVER_COMMAND_FAILED'));
+    child.on('close',code=>finish(code===0?null:developmentFailureReason(output,'DEV_SERVER_COMMAND_FAILED')));
   });
 }
 export async function execute(job,{development=remote,operate=controlOperating,status=operatingStatus,wait=waitOperating,onStage=()=>{}}={}) {
