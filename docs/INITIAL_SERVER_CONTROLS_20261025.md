@@ -74,3 +74,33 @@
 - 네 웹 커밋은 이전과 동일, 작업 트리 모두 clean 재확인.
 - Chrome 26개 프로세스의 working set 합계 4273MiB, Code 20개 2321MiB. 공유 페이지가 포함되는 합계이며 독점 물리 메모리 수치가 아니다. 일반 Chrome과 자동화용 Chrome이 함께 있었고 소유 작업을 확정하지 못해 임의 종료하지 않았다. 사용자에게 직접 탭 정리 또는 저장 후 Chrome 종료 여부를 요청했다.
 - 원시 결과: resume-check.log, resume-memory-detail.log, memory-after-cache.jsonl, memory-after-compaction.json, application-memory.jsonl 및 시작 작업 JSON. 메모리 기준 우회 없음. 전체 시작·첫 웹 배포·버튼 검증은 여전히 미완료.
+
+## 21시 재개: 메모리 확보와 공통 잠금 진단
+
+- 사용자 진행 요청 후 승인된 개발 PC Chrome만 종료했다. `chrome-close-memory.jsonl`: 12개 대상, 잔여 0개, Windows 여유 6373MiB. 이후 7128MiB도 관측했다. 현재 차단 원인은 메모리가 아니다.
+- 개발 profile `FOREST_ENVIRONMENT=development`, `SUPABASE_URL=http://127.0.0.1:58300` 재확인. DB 상태 stopped.
+- `c411a744-4a6b-417c-a256-493494854695`는 3초 만에 DEV_CONTROL_FAILED. 원격 원인은 RESOURCE_JOB_ALREADY_RUNNING이었다.
+- 실제 잠금 소유자 PID 7400은 `D:/ForestDeploy/environments/run-application.mjs --application vastForest --mode dev`, 자식 PID 13944는 Next 개발 서버 포트 4600이다. 소유 프로세스 생성 시각이 잠금 생성보다 먼저이며 실제 실행 중이다. 남은 잠금으로 간주하거나 제거하지 않았다. 실행기 소스는 개발 서버가 종료될 때까지 공통 잠금을 유지한다.
+- 사용자 개발 세션 보존 규칙에 따라 해당 개발 서버 종료 여부를 질문했다. 응답 전에는 종료하거나 잠금을 삭제하지 않는다. 다른 프로젝트 실행기 소스도 변경하지 않았다.
+- `tools/database-control-worker.mjs`: 확인된 RESOURCE_JOB_ALREADY_RUNNING 코드를 공통 작업 기록에 전달한다. 기존 DEV 코드 및 비밀 출력 차단을 유지한다. `src/components/service-management.tsx`는 이 코드의 한글 사유를 표시한다.
+- `test/database-control.test.mjs`에 잠금 사유 전달과 원격 원문/잘못된 응답 비노출 검증 추가. 관련 제어 테스트 38/38 PASS (`lock-reason-regression.log`), 타입 검사 exit 0, 린트 exit 0.
+- 소스 브라우저 검증 8개 PASS, 오류 0, 업무 쓰기 0. PC/태블릿/휴대폰 가로·세로, 최초 배포 안내, 상태별 버튼, 조회 실패 복구, 새 잠금 사유 표시 확인. `lock-reason-source-ui/results.json`. 인증·목록은 격리 fixture이며 실제 업무 로그인 검증으로 주장하지 않는다. 준비 전 첫 연결 실패는 준비 완료 후 재실행하여 통과했다.
+- 설치 전 기존 실행기 파일을 `database-control-worker.before-lock-reason.mjs`로 보존하고 변경 파일만 해시 대조 후 설치. 요청별 새 프로세스로 실행되므로 실행 중 작업을 종료하지 않았다.
+- 실제 공통 API 재검증 `c1769250-6bd2-44bb-8ad2-bda2c5727200`: FAILED / RESOURCE_JOB_ALREADY_RUNNING. 원인 표시 수정은 PASS이며 DB 시작 자체는 여전히 실패다. 해당 실패를 성공으로 처리하거나 기존 이력을 덮어쓰지 않았다.
+- 운영 서버 8/8 running 재확인 (`lock-reason-production-servers.json`). 운영 DB/웹 중지 없음.
+- 변경 커밋 `9fd71c1727032c5a293380439f4228f677ada3b2`. 배포 웹 수정본 요청 `bf3d9726-246c-41e1-bf8b-e4d5f67c8b2a`는 소스 백업 on, DB 백업 off. 운영 배포 실행기가 Ready/종료 상태여서 기존 등록 작업의 경로를 확인하고 다시 시작했다 (`worker-restart-result.json`: State 4).
+- EduAI 첫 배포 요청은 아직 발행하지 않았다. DB 시작, 4개 웹 최초 배포, 실제 시작·재시작·중지, 실제 업무 사용자 로그인은 NOT_VERIFIED.
+## 승인 후 실행 및 독립 빌드 경계 복구
+
+- 사용자가 큰숲 개발 서버 종료 후 진행을 승인했다. PID/명령/부모 관계와 포트 4600을 확인해 해당 Next 서버만 종료했다. 래퍼 PID 7400이 자연 종료하면서 공통 잠금도 해제됐다. 승인 대상 외 서버는 종료하지 않았다. `approved-dev-session-stop.log`: lockReleased=true, freeMiB=7312.
+- EduAI DB 시작 `c3249579-4204-4f56-9a21-f0837156bcba`: succeeded/100%, 약 295초. 원래 DB ID 그대로, 모든 7개 연결 서비스 healthy, CPU 임시 상향 원복. 실제 읽기 publicTables=92/authUsers=7, gateway healthy. 읽기 역할은 supabase_admin이며 업무 사용자 로그인은 NOT_VERIFIED.
+- 배포 웹 오류 안내 수정본 `bf3d9726-246c-41e1-bf8b-e4d5f67c8b2a`: deployed/100%, release `20261025-213942`. typecheck/lint/161개 단위 테스트 및 빌드 PASS. 운영 응답 9개 검사와 컴파일본 브라우저 8개 검사 PASS. 검증용 서버 PID 1120 정상 정리. 원시 증거 `lock-reason-release/`.
+- 관리자 첫 배포 `7c6ae981-a99c-40c8-8de3-c24a40e8a877`는 backend 소유 파일을 직접 import하는 단위 테스트 때문에 TS2307 실패. 세 검사를 소유 저장소 `edu-ai/test/external-api-settings.test.mjs`로 이동하고 Node 기본 테스트로 3/3 통과. 백엔드 업무 구현·DB 변경 없음. EduAI 커밋 `5157ceb780125e9dcf6931d40ab5a62b11ead15e`.
+- 관리자 웹에서는 해당 테스트와 FILE_GUIDE 행을 정리했다. 타입 검사/린트 통과, 문서 검사 904개 위반 0, Vitest 71파일/635검사 PASS. 관리자 커밋 `f3f555c514114c034f781ac15739c6d2c43b2e94`, 재배포 요청 `9e95759b-304c-4f32-bbe8-940cb7fb99b9`.
+- 배포 실행기가 `source` 폴더에 checkout하여 프로젝트명 기반 문서 검사가 실패하는 문제도 재현했다. `tools/build-worker.mjs`에서 고정된 EduAI 네 웹만 프로젝트 ID를 checkout 폴더명으로 사용한다. 검사 생략 없이 원래 문서 검사 계약을 보존한다. 관련 실행기/개발 릴리스 회귀 9/9 PASS, 실제 관리자 문서 검사 904/0 확인.
+- 학생 첫 요청 `67248573-5e44-41ce-bec0-de0a600f6a79`의 종료 후, 활성 빌드가 없는 구간에서 기존 예약 작업을 중지하고 파일 해시·백업을 검증해 수정 실행기를 적용한 뒤 다시 시작했다. 증거 `workspace-worker-install.json`, 원본 `build-worker.before-workspace-name.mjs`. 업무 서버·DB 중지 없음.
+- 학생 첫 요청은 실제 브라우저 검사 fixture의 형제 저장소 직접 import 때문에 TS2307 실패. `tests/fixtures/student-auth-fixture.ts`에서 실제 로그인 검사 함수가 호출될 때만 원본 도구를 동적 로드하도록 변경했다. 없으면 실제 검사는 계속 실패하며 제품 코드·로컬 DB 보호 조건은 변경하지 않는다. 타입 검사 통과, 문서 검사 763/0까지 확인. 나머지 검증 진행 중.
+- 변경 전 관리자/학생 파일 백업: 개발 PC `D:/ForestBackups/2026-10-25/deployment-test-boundary`.
+- 학원 요청 `2f735314-91ab-4b77-84cf-c81ee7ef3fb9`, 학부모 요청 `f4dd7559-2b1b-420f-ae80-bd734657de06`. 학원부터 수정된 실행기를 사용한다.
+- 실패한 두 빌드 폴더는 해당 작업이 실패 상태임을 확인하고 job 폴더 내부에서 `source`를 각 프로젝트명으로 이동해 수정 검증에 재사용했다. 원래 실패 로그와 작업 이력은 보존했고, 이 수정 검증을 원래 커밋의 성공으로 간주하지 않는다.
+- 남은 검증: 네 웹 실제 배포 완료, 공통 API의 12개 제어 요청, 실제 조회 목록의 버튼 상태 및 개발 도메인 확인.

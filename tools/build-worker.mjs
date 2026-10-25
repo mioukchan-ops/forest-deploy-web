@@ -183,7 +183,8 @@ export async function processNext() {
       }
       const approvedBuildsRoot = assertBuildRoot(buildsRoot);
       const work = path.join(approvedBuildsRoot, job.id);
-      const source = path.join(work, "source");
+      // Edu documentation checks validate headers against the checkout folder name.
+      const source = path.join(work, /^edu-ai-(admin|student|academy|parent)-web$/.test(job.projectId) ? job.projectId : "source");
       const output = path.join(work, "runtime");
       try {
         fs.mkdirSync(approvedBuildsRoot, { recursive: true });
