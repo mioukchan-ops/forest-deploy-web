@@ -20,7 +20,7 @@ const rollbackProgress: Record<string, number> = { queued: 0, activating: 50, ro
 
 export function progressForJob(job: ProgressJob): { progressPercent: number; progressStage: string } {
   const stages = job.operation === "rollback" ? rollbackProgress : deploymentProgress;
-  if (job.status === "failed" || job.status === "blocked_configuration") {
+  if (["failed", "blocked_configuration", "cancelled"].includes(job.status)) {
     const last = Number.isInteger(job.progressPercent) && job.progressPercent! >= 0 && job.progressPercent! < 100
       ? job.progressPercent! : 0;
     return { progressPercent: last, progressStage: job.progressStage && job.progressStage !== "failed" ? job.progressStage : "queued" };
@@ -28,10 +28,11 @@ export function progressForJob(job: ProgressJob): { progressPercent: number; pro
   return { progressPercent: stages[job.status] ?? 0, progressStage: job.status };
 }
 
-export function estimatedDurationSeconds(job: ProgressJob, history: ProgressJob[]): number | null {
-  if (["built", "deployed", "rolled_back", "failed", "blocked_configuration"].includes(job.status)) return null;
+export function estimateForJob(job: ProgressJob, history: ProgressJob[]): { estimatedDurationSeconds: number | null; estimatedSampleCount: number } {
+  const unavailable = { estimatedDurationSeconds: null, estimatedSampleCount: 0 };
+  if (["built", "deployed", "rolled_back", "failed", "blocked_configuration", "cancelled"].includes(job.status)) return unavailable;
   const created = Date.parse(job.createdAt ?? "");
-  if (!Number.isFinite(created)) return null;
+  if (!Number.isFinite(created)) return unavailable;
   const selection = JSON.stringify(job.backupSelection ?? null);
   const operation = job.operation ?? "deploy";
   const success = operation === "rollback" ? "rolled_back" : "deployed";
@@ -43,7 +44,10 @@ export function estimatedDurationSeconds(job: ProgressJob, history: ProgressJob[
       finished > started && finished <= created)
     .sort((a, b) => b.finished - a.finished).slice(0, 5)
     .map(({ started, finished }) => (finished - started) / 1000).sort((a, b) => a - b);
-  if (seconds.length < 3) return null;
+  if (!seconds.length) return unavailable;
   const middle = Math.floor(seconds.length / 2);
-  return Math.round(seconds.length % 2 ? seconds[middle] : (seconds[middle - 1] + seconds[middle]) / 2);
+  return {
+    estimatedDurationSeconds: Math.round(seconds.length % 2 ? seconds[middle] : (seconds[middle - 1] + seconds[middle]) / 2),
+    estimatedSampleCount: seconds.length,
+  };
 }

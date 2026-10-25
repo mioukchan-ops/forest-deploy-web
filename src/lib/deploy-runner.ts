@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Project } from "./projects";
 import { validatePlanInput } from "./deploy-plan";
 import { deploymentDatabases, parseBackupSelection, type BackupSelection } from "./backup-selection";
-import { estimatedDurationSeconds, progressForJob } from "./deploy-progress";
+import { estimateForJob, progressForJob } from "./deploy-progress";
 import { operatingPath } from "./runtime-path";
 
 export type DeployJob = {
@@ -16,10 +16,11 @@ export type DeployJob = {
   requestSource: "web" | "ai";
   backupSelection?: BackupSelection;
   retryOf?: string;
-  status: "queued" | "waiting_memory" | "building" | "built" | "packaging" | "backing_up" | "staging" | "activating" | "deployed" | "rolled_back" | "blocked_configuration" | "failed";
+  status: "queued" | "waiting_memory" | "building" | "built" | "packaging" | "backing_up" | "staging" | "activating" | "deployed" | "rolled_back" | "blocked_configuration" | "failed" | "cancelled";
   progressPercent?: number;
   progressStage?: string;
   estimatedDurationSeconds?: number | null;
+  estimatedSampleCount?: number;
   release?: string;
   operation?: "deploy" | "rollback";
   rollbackOf?: string;
@@ -90,7 +91,7 @@ export async function enqueueJob(input: unknown, projects: Project[], root = que
   return job;
 }
 
-export async function listJobs(limit = 25, root = queueRoot()): Promise<DeployJob[]> {
+export async function listJobs(limit = 25, root = queueRoot(), options: { includeProjectStatus?: boolean } = {}): Promise<DeployJob[]> {
   const folder = path.join(root, "jobs");
   let names: string[];
   try { names = await readdir(folder); } catch { return []; }
@@ -102,8 +103,16 @@ export async function listJobs(limit = 25, root = queueRoot()): Promise<DeployJo
     }
     catch { /* Ignore a partial or invalid job without modifying it. */ }
   }
-  const recent = jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, Math.max(50, limit));
-  return recent.slice(0, limit).map(job => ({ ...job, estimatedDurationSeconds: estimatedDurationSeconds(job, recent) }));
+  jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const latestProjects = new Set<string>();
+  const selected = options.includeProjectStatus ? jobs.filter((job, index) => {
+    const key = `${job.projectId}:${job.target}`;
+    const latest = !latestProjects.has(key);
+    latestProjects.add(key);
+    const active = ["queued", "waiting_memory", "building", "packaging", "backing_up", "staging", "activating"].includes(job.status);
+    return index < limit || latest || active;
+  }) : jobs.slice(0, limit);
+  return selected.map(job => ({ ...job, ...estimateForJob(job, jobs) }));
 }
 
 export async function enqueueRollback(id: unknown, requestSource: "web" | "ai", root = queueRoot()) {

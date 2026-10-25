@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { estimatedDurationSeconds, progressForJob } from "../src/lib/deploy-progress.ts";
+import { estimateForJob, progressForJob } from "../src/lib/deploy-progress.ts";
 
 test("deployment progress follows completed stage transitions and preserves failure", () => {
   const stages = ["queued", "waiting_memory", "building", "packaging", "backing_up", "staging", "activating", "deployed"];
@@ -10,6 +10,8 @@ test("deployment progress follows completed stage transitions and preserves fail
   assert.deepEqual(progressForJob({ status: "failed", progressPercent: 85, progressStage: "staging" }),
     { progressPercent: 85, progressStage: "staging" });
   assert.equal(progressForJob({ status: "failed", progressPercent: 100 }).progressPercent, 0);
+  assert.deepEqual(progressForJob({ status: "cancelled", progressPercent: 65, progressStage: "packaging" }),
+    { progressPercent: 65, progressStage: "packaging" });
 });
 
 test("rollback uses its own stages", () => {
@@ -26,20 +28,25 @@ test("ETA uses the latest five matching successes, excluding failures and invali
     finishedAt: new Date(Date.parse("2026-10-24T11:00:00Z") + seconds * 1000).toISOString(), ...changes });
   const matching = [completed("a", 40), completed("b", 60), completed("c", 80), completed("d", 100), completed("e", 120),
     completed("old", 999, { startedAt: "2026-10-23T11:00:00Z", finishedAt: "2026-10-23T11:16:39Z" })];
-  assert.equal(estimatedDurationSeconds(job, matching), 80);
-  assert.equal(estimatedDurationSeconds({ ...job, status: "queued" }, matching), 80);
-  assert.equal(estimatedDurationSeconds({ ...job, status: "built" }, matching), null);
-  assert.equal(estimatedDurationSeconds({ ...job, status: "waiting_memory" }, matching), 80);
-  assert.equal(estimatedDurationSeconds(job, matching.slice(0, 2)), null);
-  assert.equal(estimatedDurationSeconds(job, [completed("a", 40), completed("b", 60), completed("c", 80, { status: "failed" })]), null);
-  assert.equal(estimatedDurationSeconds(job, [completed("a", 40), completed("b", 60), completed("c", 80,
-    { backupSelection: { source: false, database: false } })]), null);
-  assert.equal(estimatedDurationSeconds(job, [completed("a", 40), completed("b", 60), completed("c", 80,
-    { target: "dev" })]), null);
-  assert.equal(estimatedDurationSeconds(job, [completed("a", 40), completed("b", 60), completed("c", 80,
-    { startedAt: "invalid" })]), null);
-  assert.equal(estimatedDurationSeconds(job, [completed("a", 40), completed("b", 60), completed("c", 80,
-    { finishedAt: "2026-10-25T00:00:00Z" })]), null);
-  assert.equal(estimatedDurationSeconds({ ...job, operation: "rollback" }, matching), null);
-  assert.equal(estimatedDurationSeconds({ ...job, createdAt: "invalid" }, matching), null);
+  assert.deepEqual(estimateForJob(job, matching), { estimatedDurationSeconds: 80, estimatedSampleCount: 5 });
+  for (const status of ["queued", "waiting_memory"])
+    assert.deepEqual(estimateForJob({ ...job, status }, matching), { estimatedDurationSeconds: 80, estimatedSampleCount: 5 });
+  for (const status of ["built", "deployed", "rolled_back", "failed", "blocked_configuration", "cancelled"])
+    assert.deepEqual(estimateForJob({ ...job, status }, matching), { estimatedDurationSeconds: null, estimatedSampleCount: 0 });
+  assert.deepEqual(estimateForJob(job, matching.slice(0, 1)), { estimatedDurationSeconds: 40, estimatedSampleCount: 1 });
+  assert.deepEqual(estimateForJob(job, matching.slice(0, 2)), { estimatedDurationSeconds: 50, estimatedSampleCount: 2 });
+  for (const changes of [{ status: "failed" }, { status: "cancelled" }, { projectId: "other" },
+    { backupSelection: { source: false, database: false } }, { target: "dev" }, { operation: "rollback" },
+    { startedAt: "invalid" }, { finishedAt: "2026-10-25T00:00:00Z" }, { finishedAt: "2026-10-24T10:00:00Z" }]) {
+    assert.deepEqual(estimateForJob(job, [completed("a", 40), completed("b", 60), completed("c", 80, changes)]),
+      { estimatedDurationSeconds: 50, estimatedSampleCount: 2 });
+    assert.deepEqual(estimateForJob(job, [completed("c", 80, changes)]),
+      { estimatedDurationSeconds: null, estimatedSampleCount: 0 });
+  }
+  assert.deepEqual(estimateForJob({ ...job, operation: "rollback" }, matching), { estimatedDurationSeconds: null, estimatedSampleCount: 0 });
+  assert.deepEqual(estimateForJob({ ...job, createdAt: "invalid" }, matching), { estimatedDurationSeconds: null, estimatedSampleCount: 0 });
+  assert.deepEqual(estimateForJob(job, []), { estimatedDurationSeconds: null, estimatedSampleCount: 0 });
+  const rollback = { ...job, operation: "rollback", backupSelection: undefined };
+  assert.deepEqual(estimateForJob(rollback, [completed("rollback", 30, { ...rollback, id: "rollback", status: "rolled_back" })]),
+    { estimatedDurationSeconds: 30, estimatedSampleCount: 1 });
 });
