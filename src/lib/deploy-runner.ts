@@ -1,6 +1,7 @@
 import { timingSafeEqual, randomUUID } from "node:crypto";
 import { mkdir, writeFile, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { openSync, closeSync, unlinkSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Project } from "./projects";
 import { validatePlanInput } from "./deploy-plan";
 import { deploymentDatabases, parseBackupSelection, type BackupSelection } from "./backup-selection";
@@ -12,11 +13,14 @@ export type DeployJob = {
   projectId: string;
   target: "dev" | "prod";
   revision: string;
+  autoCommit?: boolean;
+  committedFileCount?: number;
+  excludedFileCount?: number;
   source: string;
   requestSource: "web" | "ai";
   backupSelection?: BackupSelection;
   retryOf?: string;
-  status: "queued" | "waiting_memory" | "building" | "built" | "packaging" | "backing_up" | "staging" | "activating" | "deployed" | "rolled_back" | "blocked_configuration" | "failed" | "cancelled";
+  status: "queued" | "waiting_memory" | "committing" | "building" | "built" | "packaging" | "backing_up" | "staging" | "activating" | "deployed" | "rolled_back" | "blocked_configuration" | "failed" | "cancelled";
   progressPercent?: number;
   progressStage?: string;
   estimatedDurationSeconds?: number | null;
@@ -52,13 +56,16 @@ export function authorized(token: string | null, expected: string | undefined): 
 }
 
 export function validateRunInput(input: unknown, projects: Project[]):
-  { project: Project; target: "dev" | "prod"; revision: string; requestSource: "web" | "ai"; backupSelection: BackupSelection; retryOf?: string } | { code: string } {
+  { project: Project; target: "dev" | "prod"; revision: string; autoCommit: boolean; requestSource: "web" | "ai"; backupSelection: BackupSelection; retryOf?: string } | { code: string } {
   const base = validatePlanInput(input);
   if (!base || !input || typeof input !== "object" || Array.isArray(input)) return { code: "RUN_INPUT_INVALID" };
   const revision = (input as Record<string, unknown>).revision;
   const requestSource = (input as Record<string, unknown>).source;
   const retryOf = (input as Record<string, unknown>).retryOf;
-  if (typeof revision !== "string" || !/^[a-f0-9]{40}$/i.test(revision)) return { code: "REVISION_REQUIRED" };
+  const autoCommit = (input as Record<string, unknown>).autoCommit;
+  if (autoCommit !== undefined && typeof autoCommit !== "boolean") return { code: "RUN_INPUT_INVALID" };
+  if (autoCommit === true && (base.target !== "dev" || revision !== undefined)) return { code: "AUTO_COMMIT_DEVELOPMENT_ONLY" };
+  if (!autoCommit && (typeof revision !== "string" || !/^[a-f0-9]{40}$/i.test(revision))) return { code: "REVISION_REQUIRED" };
   if (requestSource !== undefined && requestSource !== "web" && requestSource !== "ai") return { code: "RUN_INPUT_INVALID" };
   if (retryOf !== undefined && (typeof retryOf !== "string" || !JOB_ID.test(retryOf))) return { code: "RUN_INPUT_INVALID" };
   const project = projects.find((item) => item.id === base.projectId);
@@ -67,7 +74,7 @@ export function validateRunInput(input: unknown, projects: Project[]):
   if (!backupSelection) return { code: "BACKUP_SELECTION_REQUIRED" };
   if (base.target === "dev" && backupSelection.database) return { code: "DATABASE_BACKUP_PRODUCTION_ONLY" };
   if (backupSelection.database && !deploymentDatabases[project.id]) return { code: "DATABASE_BACKUP_NOT_AVAILABLE" };
-  return { project, target: base.target, revision: revision.toLowerCase(), requestSource: requestSource ?? "web", backupSelection, retryOf };
+  return { project, target: base.target, revision: autoCommit ? "" : (revision as string).toLowerCase(), autoCommit: autoCommit === true, requestSource: requestSource ?? "web", backupSelection, retryOf };
 }
 
 export async function enqueueJob(input: unknown, projects: Project[], root = queueRoot()): Promise<DeployJob | { code: string }> {
@@ -77,7 +84,7 @@ export async function enqueueJob(input: unknown, projects: Project[], root = que
     try {
       const previous = JSON.parse(await readFile(path.join(root, "jobs", `${valid.retryOf}.json`), "utf8")) as DeployJob;
       if (previous.projectId !== valid.project.id || previous.target !== valid.target ||
-        !["failed", "blocked_configuration"].includes(previous.status)) return { code: "RETRY_NOT_ALLOWED" };
+        !["failed", "blocked_configuration", "cancelled"].includes(previous.status)) return { code: "RETRY_NOT_ALLOWED" };
     } catch { return { code: "RETRY_NOT_FOUND" }; }
   }
   await mkdir(path.join(root, "jobs"), { recursive: true });
@@ -85,9 +92,25 @@ export async function enqueueJob(input: unknown, projects: Project[], root = que
   const job: DeployJob = { id: randomUUID(), projectId: valid.project.id, target: valid.target,
     revision: valid.revision, source: valid.project.source, requestSource: valid.requestSource,
     backupSelection: valid.backupSelection,
+    ...(valid.autoCommit ? { autoCommit: true } : {}),
     ...(valid.retryOf ? { retryOf: valid.retryOf } : {}),
     status: "queued", progressPercent: 0, progressStage: "queued", createdAt: now, updatedAt: now };
-  await writeFile(path.join(root, "jobs", `${job.id}.json`), JSON.stringify(job), { flag: "wx" });
+  // Keep the short enqueue check/write atomic across web processes. Never lock a running deployment here.
+  const lock = path.join(root, "enqueue.lock");
+  let fd: number;
+  try { fd = openSync(lock, "wx"); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "EEXIST") return { code: "QUEUE_BUSY" }; throw error; }
+  try {
+    for (const name of readdirSync(path.join(root, "jobs")).filter(name => /^[0-9a-f-]{36}\.json$/.test(name))) {
+      let previous: DeployJob;
+      try { previous = JSON.parse(readFileSync(path.join(root, "jobs", name), "utf8")); }
+      catch { return { code: "QUEUE_BUSY" }; }
+      if ((valid.autoCommit || previous.autoCommit) && previous.projectId === job.projectId &&
+        ["queued", "waiting_memory", "committing", "building", "packaging", "backing_up", "staging", "activating"].includes(previous.status))
+        return { code: "DEPLOYMENT_ALREADY_ACTIVE" };
+    }
+    writeFileSync(path.join(root, "jobs", `${job.id}.json`), JSON.stringify(job), { flag: "wx" });
+  } finally { closeSync(fd); unlinkSync(lock); }
   return job;
 }
 
@@ -109,7 +132,7 @@ export async function listJobs(limit = 25, root = queueRoot(), options: { includ
     const key = `${job.projectId}:${job.target}`;
     const latest = !latestProjects.has(key);
     latestProjects.add(key);
-    const active = ["queued", "waiting_memory", "building", "packaging", "backing_up", "staging", "activating"].includes(job.status);
+    const active = ["queued", "waiting_memory", "committing", "building", "packaging", "backing_up", "staging", "activating"].includes(job.status);
     return index < limit || latest || active;
   }) : jobs.slice(0, limit);
   return selected.map(job => ({ ...job, ...estimateForJob(job, jobs) }));

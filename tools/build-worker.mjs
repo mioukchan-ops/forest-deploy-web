@@ -9,6 +9,7 @@ import { prepareOperatingRelease, executeRelease, selectionForJob } from "./oper
 import { fetchDevelopmentPublicEnv, prepareDevelopmentRelease, reuseVerifiedDevelopmentBuild } from "./development-release.mjs";
 import { progressForJob } from "../src/lib/deploy-progress.ts";
 import { reserveOperation } from "./database-operation-gate.mjs";
+import { commitDevelopmentChanges, requireProject } from "../src/lib/git-changes.ts";
 
 const queueRoot = process.env.FOREST_DEPLOY_QUEUE_ROOT ?? "C:/ForestDeploy/queue";
 const buildsRoot = process.env.FOREST_DEPLOY_BUILDS_ROOT ?? "D:/ForestFiles/ForestDeploy/builds";
@@ -17,6 +18,16 @@ const git = "C:/ForestServer/runtime/mingit/cmd/git.exe";
 const buildModule = "C:/ForestDeploy/tools/build-runtime.mjs";
 const jobPattern = /^[0-9a-f-]{36}\.json$/;
 const reasonText = {
+  GIT_COMMAND_FAILED: "개발 소스의 Git 처리에 실패했습니다. 공유 폴더 연결과 저장소 상태를 확인해 주세요.",
+  SNAPSHOT_CHANGED: "자동 커밋 중 개발 파일이 변경되어 중단했습니다. 저장을 마친 후 다시 배포해 주세요.",
+  GIT_INDEX_BUSY: "개발 저장소에서 다른 Git 작업이 실행 중입니다. 완료 후 다시 배포해 주세요.",
+  GIT_CONFLICT: "개발 소스에 Git 충돌이 있습니다. 충돌을 해결한 후 다시 배포해 주세요.",
+  GIT_UNSAFE_RENAME: "비밀 설정 파일과 일반 소스 사이에 이름 변경이 있어 자동 커밋을 중단했습니다.",
+  GIT_UNSUPPORTED_FILE: "자동 커밋 대상에 링크 또는 하위 Git 저장소가 있어 중단했습니다. 해당 파일을 확인해 주세요.",
+  SELECTION_CHANGED: "자동 커밋 대상이 변경되었습니다. 개발 파일 저장을 마친 후 다시 배포해 주세요.",
+  PROJECT_SOURCE_NOT_APPROVED: "자동 커밋할 개발 소스 폴더가 승인되지 않았습니다.",
+  FILE_NOT_ALLOWED: "자동 커밋할 수 없는 파일이 있어 중단했습니다. 개발 저장소를 확인해 주세요.",
+  PROJECT_NOT_GIT_ROOT: "개발 소스 폴더가 독립된 Git 저장소가 아닙니다.",
   DEVELOPMENT_TARGET_INVALID: "개발 배포 대상이 승인되지 않았습니다.",
   DEVELOPMENT_TARGET_NOT_APPROVED: "이 프로젝트의 개발 서버 배포 설정이 아직 완료되지 않았습니다.",
   DEVELOPMENT_ENV_UNAVAILABLE: "개발 서버의 빌드 설정을 가져오지 못했습니다.",
@@ -99,7 +110,7 @@ function update(file, job, status, code, extra = {}) {
   Object.assign(next, progressForJob(next));
   delete next.availableMemoryGiB;
   delete next.requiredMemoryGiB;
-  if ((status === "building" || job.operation === "rollback" && status === "activating") && !next.startedAt) next.startedAt = next.updatedAt;
+  if ((status === "committing" || status === "building" || job.operation === "rollback" && status === "activating") && !next.startedAt) next.startedAt = next.updatedAt;
   if (["built", "deployed", "rolled_back", "blocked_configuration", "failed"].includes(status)) next.finishedAt = next.updatedAt;
   if (code) { next.reasonCode = code; next.message = reasonText[code] ?? reasonText.BUILD_FAILED; }
   else { delete next.reasonCode; delete next.message; }
@@ -135,6 +146,18 @@ function approvedProject(job) {
   return project;
 }
 
+/** Called only after target approval and the shared operation gate, before checkout/build. */
+export async function prepareJobRevision(job, project, save) {
+  if (!job.autoCommit) return job;
+  if (job.target !== "dev" || job.revision !== "" || project.id !== job.projectId || project.source !== job.source)
+    throw Error("JOB_INVALID");
+  job = save(job, "committing");
+  const root = requireProject(job.projectId, [project]);
+  const commit = await commitDevelopmentChanges(root, `Deploy ${job.projectId} to development (${job.id})`);
+  if (!/^[a-f0-9]{40}$/.test(commit.revision)) throw Error("REVISION_MISMATCH");
+  return save(job, "committing", commit);
+}
+
 export async function processNext() {
   const root = assertRoot(queueRoot);
   const jobsFolder = path.join(root, "jobs");
@@ -152,7 +175,8 @@ export async function processNext() {
       const file = path.join(jobsFolder, name);
       let job = initialJob;
       if (!(["queued", "waiting_memory"].includes(job.status))) continue;
-      if (!/^[a-f0-9]{40}$/.test(job.revision) || !/^[A-Za-z0-9_-]{1,80}$/.test(job.projectId) ||
+      const automatic = job.autoCommit === true && job.target === "dev" && !job.operation && job.revision === "";
+      if ((job.autoCommit && !automatic) || (!automatic && !/^[a-f0-9]{40}$/.test(job.revision)) || !/^[A-Za-z0-9_-]{1,80}$/.test(job.projectId) ||
         !["dev", "prod"].includes(job.target) || job.id + ".json" !== name) {
         update(file, job, "failed", "JOB_INVALID");
         return { status: "failed", code: "JOB_INVALID" };
@@ -176,6 +200,7 @@ export async function processNext() {
         }
         if (job.operation && job.operation !== 'deploy') throw Error('JOB_INVALID');
         if (job.target === 'prod') selectionForJob(job);
+        if (job.target === 'dev' && (!job.backupSelection || typeof job.backupSelection.source !== 'boolean' || job.backupSelection.database !== false)) throw Error('BACKUP_SELECTION_INVALID');
         if (!fs.existsSync(git) || !fs.existsSync(buildModule)) throw Error("BUILD_ADAPTER_MISSING");
       } catch (error) {
         update(file, job, "blocked_configuration", /^[A-Z_]+$/.test(error.message) ? error.message : "WORKER_CONFIG_INVALID");
@@ -189,8 +214,9 @@ export async function processNext() {
       try {
         fs.mkdirSync(approvedBuildsRoot, { recursive: true });
         fs.mkdirSync(work, { recursive: false });
-        job = update(file, job, "building");
         const developmentEnv = job.target === "dev" ? fetchDevelopmentPublicEnv(job.projectId) : null;
+        job = await prepareJobRevision(job, project, (current, status, extra) => update(file, current, status, undefined, extra));
+        job = update(file, job, "building");
         let result = null;
         if (job.target === "dev" && job.retryOf && /^[0-9a-f-]{36}$/.test(job.retryOf)) {
           let previous = null;
@@ -273,7 +299,7 @@ export function repairStaleWorker() {
     if (fs.existsSync(jobsFolder)) for (const name of fs.readdirSync(jobsFolder).filter((value) => jobPattern.test(value))) {
       const file = path.join(jobsFolder, name);
       const job = JSON.parse(fs.readFileSync(file, "utf8"));
-      if (["building", "packaging", "backing_up", "staging", "activating"].includes(job.status)) { update(file, job, "failed", "WORKER_INTERRUPTED"); interrupted++; }
+      if (["committing", "building", "packaging", "backing_up", "staging", "activating"].includes(job.status)) { update(file, job, "failed", "WORKER_INTERRUPTED"); interrupted++; }
     }
     return { status: "repaired", interrupted };
   } finally { fs.closeSync(fd); fs.unlinkSync(lock); }

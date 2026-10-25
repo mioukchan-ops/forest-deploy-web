@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const requestSource = request.headers.get("x-forest-request-source") === "web" ? "web" : "ai";
     const job = await enqueueJob(input && typeof input === "object" && !Array.isArray(input) ? { ...input, source: requestSource } : input, await discoverProjects());
     if ("code" in job) return NextResponse.json({ error: job.code }, {
-      status: job.code === "PROJECT_UNKNOWN" ? 404 : 400,
+      status: job.code === "PROJECT_UNKNOWN" ? 404 : ["DEPLOYMENT_ALREADY_ACTIVE", "QUEUE_BUSY"].includes(job.code) ? 409 : 400,
     });
     return NextResponse.json({ job }, { status: 202, headers: { "Cache-Control": "no-store" } });
   } catch {

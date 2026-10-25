@@ -245,3 +245,7 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - Git 조회 중에는 커밋 번호 입력 오류를 표시하지 않는다. 실패 시 재조회 버튼을 제공하며 선택 커밋 결과를 자동으로 배포 버전에 연결한다. 커밋 설명 입력에는 기존 Input의 힌트를 적용한다.
 - 실제 검증 및 운영 반영 기록: `docs/DEPLOY_FEEDBACK_20261026.md`. 기존 동관리 디자인을 재복사하거나 업무 코드·DB를 동기화하지 않았다.
 
+
+## 개발 배포 자동 커밋 (2026-10-26)
+기존 배포 카드와 공통 버튼을 유지한다. src/app/deploy/page.tsx의 개발 버튼은 수동 커밋 모달 없이 요청하며, committing 상태와 확정 전 버전을 표시한다. src/components/card-job-progress.tsx도 같은 한글 상태를 사용한다. PC/태블릿/휴대폰 6크기 브라우저 검사 통과. 상세: docs/ONE_CLICK_DEVELOPMENT_DEPLOY_20261026.md.
+

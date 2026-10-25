@@ -10,7 +10,7 @@ process.env.FOREST_DEPLOY_QUEUE_ROOT = root;
 process.env.FOREST_DEPLOY_WORKER_CONFIG = path.join(root, "config.json");
 // Stop before any checkout/build while proving legacy memory-wait jobs advance.
 process.env.FOREST_DEPLOY_BUILDS_ROOT = path.join(root, "not-an-approved-build-root");
-const { processNext, repairStaleWorker, approvedSource, assertBuildRoot, buildPublicEnvironment } = await import("../tools/build-worker.mjs");
+const { processNext, repairStaleWorker, approvedSource, assertBuildRoot, buildPublicEnvironment, prepareJobRevision } = await import("../tools/build-worker.mjs");
 
 test("accepts only the mapped project's own source share and fixed D build root", () => {
   assert.notEqual(path.dirname(root), path.resolve("C:/ForestDeploy"), "fixture operation gate must never use production state");
@@ -98,4 +98,17 @@ test("development target without explicit enabled activation is blocked before c
       "DEVELOPMENT_TARGET_NOT_APPROVED");
     assert.equal(fs.existsSync(path.join(root, "not-an-approved-build-root")), false);
   } finally { fs.rmSync(fixtureRoot, { recursive: true, force: true }); }
+});
+
+test('automatic commit rejects production and survives interruption with its visible stage', async () => {
+  await assert.rejects(prepareJobRevision({autoCommit:true,target:'prod',revision:''},{},()=>assert.fail('must not save')),/JOB_INVALID/);
+  const id=randomUUID(),file=path.join(root,'jobs',id+'.json');
+  try {
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    fs.writeFileSync(file,JSON.stringify({id,projectId:'sample',target:'dev',autoCommit:true,revision:'',status:'committing',progressPercent:5,progressStage:'committing'}));
+    assert.equal(repairStaleWorker().interrupted,1);
+    const job=JSON.parse(fs.readFileSync(file,'utf8'));
+    assert.equal(job.status,'failed');assert.equal(job.progressPercent,5);assert.equal(job.progressStage,'committing');
+    assert.equal(job.reasonCode,'WORKER_INTERRUPTED');
+  } finally { fs.rmSync(fixtureRoot,{recursive:true,force:true}); }
 });

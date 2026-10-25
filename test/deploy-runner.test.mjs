@@ -134,3 +134,29 @@ test('backup choices must be explicit booleans and match the target/database cap
   assert.equal(validateRunInput({projectId,target:'dev',revision,backupSelection:{source:false,database:true}},supported).code,'DATABASE_BACKUP_PRODUCTION_ONLY');
   assert.deepEqual(validateRunInput({projectId,target:'dev',revision,backupSelection},supported).backupSelection,backupSelection);
 });
+
+test('automatic commit is explicit, development-only, and never accepts a client revision', async () => {
+  const input = {projectId:'sample',target:'dev',autoCommit:true,backupSelection};
+  assert.equal(validateRunInput(input,projects).revision,'');
+  assert.equal(validateRunInput({...input,target:'prod'},projects).code,'AUTO_COMMIT_DEVELOPMENT_ONLY');
+  assert.equal(validateRunInput({...input,revision},projects).code,'AUTO_COMMIT_DEVELOPMENT_ONLY');
+  assert.equal(validateRunInput({...input,autoCommit:'true'},projects).code,'RUN_INPUT_INVALID');
+  assert.equal(validateRunInput({...input,backupSelection:{source:true,database:true}},projects).code,'DATABASE_BACKUP_PRODUCTION_ONLY');
+  const root = await mkdtemp(path.join(os.tmpdir(),'forest-auto-queue-'));
+  try {
+    const requests = await Promise.all(Array.from({length:5},()=>enqueueJob(input,projects,root)));
+    const accepted = requests.filter(item=>item.id);
+    assert.equal(accepted.length,1);
+    assert.equal(accepted[0].autoCommit,true);
+    assert.equal(accepted[0].revision,'');
+    assert.equal(requests.filter(item=>item.code==='DEPLOYMENT_ALREADY_ACTIVE').length,4);
+    assert.equal((await enqueueJob({projectId:'sample',target:'prod',revision,backupSelection},projects,root)).code,'DEPLOYMENT_ALREADY_ACTIVE');
+    const job=accepted[0];
+    await writeFile(path.join(root,'jobs',job.id+'.json'),JSON.stringify({...job,status:'failed',progressStage:'committing',progressPercent:5}));
+    const retry=await enqueueJob({...input,retryOf:job.id,source:'ai'},projects,root);
+    assert.equal(retry.autoCommit,true);
+    assert.equal(retry.requestSource,'ai');
+    assert.equal(retry.retryOf,job.id);
+    assert.equal((await listJobs(25,root)).length,2);
+  } finally { await rm(root,{recursive:true,force:true}); }
+});

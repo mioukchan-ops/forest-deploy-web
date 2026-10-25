@@ -13,7 +13,7 @@ export type ProgressJob = {
 };
 
 const deploymentProgress: Record<string, number> = {
-  queued: 0, waiting_memory: 5, building: 10, packaging: 65,
+  queued: 0, waiting_memory: 5, committing: 5, building: 10, packaging: 65,
   built: 70, backing_up: 75, staging: 85, activating: 95, deployed: 100,
 };
 const rollbackProgress: Record<string, number> = { queued: 0, activating: 50, rolled_back: 100 };
