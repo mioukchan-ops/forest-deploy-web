@@ -7,22 +7,9 @@
 .deploy-transfer__project-card header .project-card-title{margin:0;font-size:var(--text-section);overflow-wrap:anywhere}
 .deploy-transfer__project-card dl{margin-top:16px;margin-bottom:16px}
 .deploy-transfer__project-card footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:14px;border-top:1px solid var(--color-border)}
-.deploy-transfer__actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}
 .deploy-transfer__job{padding:16px 0;border-top:1px solid var(--color-border)}
 .deploy-transfer__job:first-of-type{border-top:0;padding-top:0}
 .deploy-transfer__job .card-job-progress{margin-top:14px;padding-top:14px;border-top:1px solid var(--color-border)}
-.deploy-transfer__browser,.deploy-transfer__confirm{display:grid;gap:16px;min-width:0;font-size:var(--text-body);line-height:1.6}
-.deploy-transfer__browser p,.deploy-transfer__confirm p{margin:0;overflow-wrap:anywhere}
-.deploy-transfer__files{display:grid;gap:10px;max-height:45dvh;overflow:auto}
-.deploy-transfer__files .button{justify-content:flex-start;min-width:0;overflow-wrap:anywhere}
-.deploy-transfer__warning{margin:0;padding:12px 16px;border-radius:var(--radius-field);background:var(--feedback-warning-background);color:var(--feedback-warning-text)}
-.deploy-transfer__confirm fieldset{border:0;padding:0;margin:0;min-width:0}
-.deploy-transfer__confirm legend{font-size:var(--text-card);font-weight:700;margin-bottom:8px}
-.deploy-transfer__confirm fieldset label{display:flex;flex-direction:row;align-items:flex-start;gap:10px;min-height:44px;margin-top:8px;line-height:1.6;overflow-wrap:anywhere}
-.deploy-transfer__confirm .erp-field{min-width:0}
-.deploy-transfer__confirm .erp-field span{line-height:1.6}
-.deploy-transfer__confirm input[type=radio]{margin-top:.3em;flex:none}
-@media(max-width:480px){.deploy-transfer__actions .button{flex:1 1 100%}.deploy-transfer__files{max-height:35dvh}}
 
 .deploy-transfer__project-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.deploy-transfer__project-toolbar h2{margin:0}
 .deploy-transfer__empty{padding-block:16px;text-align:center}
