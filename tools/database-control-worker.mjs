@@ -40,6 +40,15 @@ export function validateJob(job, config) {
   return known;
 }
 
+export function developmentFailureReason(output) {
+  try {
+    const response = JSON.parse(output.trim());
+    if (response.status === 'failed' && (response.code === 'RESOURCE_JOB_ALREADY_RUNNING' ||
+      /^DEV_[A-Z0-9_]+$/.test(response.code))) return response.code;
+  } catch { /* Suppress remote text and malformed responses. */ }
+  return 'DEV_CONTROL_FAILED';
+}
+
 function remote(id, action) {
   return new Promise((resolve, reject) => {
     const child = spawn(ssh, ['forest-development-history', devNode, devTool, id, action], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -50,10 +59,7 @@ function remote(id, action) {
     child.on('error', () => end('DEV_CONTROL_UNAVAILABLE'));
     child.on('close', code => {
       if (code === 0) return end(null);
-      let safe = 'DEV_CONTROL_FAILED';
-      try { const response = JSON.parse(output.trim());
-        if (response.status === 'failed' && /^DEV_[A-Z0-9_]+$/.test(response.code)) safe = response.code; } catch { /* Suppress remote text. */ }
-      end(safe);
+      end(developmentFailureReason(output));
     });
   });
 }

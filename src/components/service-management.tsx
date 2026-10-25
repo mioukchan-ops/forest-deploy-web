@@ -38,6 +38,7 @@ function reasonText(reason?: string) {
     DATABASE_STATE_CONFLICT: "DB 상태가 변경되었습니다. 새로고침한 뒤 다시 확인해 주세요.",
     HOST_MEMORY_LOW: "서버의 여유 메모리가 부족하여 시작하지 못했습니다.",
     DEV_MEMORY_INSUFFICIENT: "개발 PC의 여유 메모리가 부족하여 시작하지 못했습니다.",
+    RESOURCE_JOB_ALREADY_RUNNING: "개발 PC의 다른 실행 작업이 공통 잠금을 사용 중입니다. 해당 작업 종료 후 다시 실행해 주세요.",
     DATABASE_HEALTH_TIMEOUT: "DB 응답 확인 시간이 초과됐습니다. 실제 상태를 확인해 주세요.",
     DEV_HEALTH_TIMEOUT: "개발 DB 또는 연결 서비스가 준비되지 않았습니다.",
     DATABASE_RECOVERY_REQUIRES_OPERATOR: "DB 재시작 중 복구를 완료하지 못했습니다. 실행기 확인이 필요합니다.",

@@ -10,8 +10,16 @@ registerHooks({ resolve(specifier, context, nextResolve) {
   return nextResolve(names.has(specifier) ? specifier + '.ts' : specifier, context);
 } });
 const { parseRequest, registeredDatabases, projectsForDatabase, requestControl, estimateDuration } = await import('../src/lib/database-control.ts');
-const { execute, executeDevelopment, validateJob, verifyIdentity, verifyProfileIdentity, repairStaleControl, failedControlJob } = await import('../tools/database-control-worker.mjs');
+const { execute, executeDevelopment, validateJob, verifyIdentity, verifyProfileIdentity, repairStaleControl, failedControlJob, developmentFailureReason } = await import('../tools/database-control-worker.mjs');
 const { developmentWeb, developmentWebStatuses, readDevelopmentTaskSnapshot, verifyGateway, control: controlDevelopment } = await import('../tools/database-control-development.mjs');
+
+test('development worker preserves the shared lock reason without exposing remote text', () => {
+  for (const code of ['RESOURCE_JOB_ALREADY_RUNNING', 'DEV_MEMORY_INSUFFICIENT'])
+    assert.equal(developmentFailureReason(JSON.stringify({ status: 'failed', code })), code);
+  for (const output of ['private remote output', '{', JSON.stringify({ status: 'ok', code: 'RESOURCE_JOB_ALREADY_RUNNING' }),
+    JSON.stringify({ status: 'failed', code: 'password=private' }), JSON.stringify({ status: 'failed', code: 'RESOURCE_UNKNOWN' })])
+    assert.equal(developmentFailureReason(output), 'DEV_CONTROL_FAILED');
+});
 
 test('development gateway health uses the validated profile public key and rejects missing or invalid credentials', async () => {
   let key = 'fixture-public-key', status = 200, calls = 0;

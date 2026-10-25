@@ -232,3 +232,9 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - `src/components/service-management.tsx`: 실행기가 DEV_FIRST_DEPLOY_REQUIRED를 반환한 미배포 서버는 연결 확인 필요 대신 최초 배포 필요로 표시한다. 목록 정렬과 상태 표시에 같은 함수를 재사용한다. 개발 DB 필수 서비스 누락 이유도 한글로 표시한다.
 - 버튼은 실제 서버 API가 허용한 시작/재시작/중지만 활성화한다. 상태 오류나 배포본 부재를 무시하고 버튼을 켜지 않는다.
 - 타입/변경 파일 린트 exit 0. 브라우저 7개 검사 PASS: 미배포 구분, 중지 시 시작, 실행 시 재시작/중지, 최신 조회 후 상태 전환, 조회 실패 시 비활성, PC/태블릿/휴대폰 가로·세로 넘침 없음. UI 검사는 합성 로그인/자료이며 실제 쓰기 0건. 증거 `C:/ForestDeploy/staging/dev-edu-controls/source-ui/results.json`.
+# 2026-10-25 개발 DB 실행 차단 사유
+
+- `src/components/service-management.tsx`: 다른 개발 작업이 공통 잠금을 보유한 경우 `RESOURCE_JOB_ALREADY_RUNNING`을 한글로 안내한다. 기존 카드·버튼 배치와 상태별 실행 허용 조건은 유지한다.
+- 실행기 `tools/database-control-worker.mjs`는 이 확인된 오류 코드만 추가로 전달하며 원격 출력 원문은 계속 숨긴다.
+- 검증: 제어 관련 테스트 38개 통과, 타입 검사·린트 통과. 실제 화면 및 운영 반영 결과는 `docs/INITIAL_SERVER_CONTROLS_20261025.md`와 해당 증거 폴더에 기록한다.
+
