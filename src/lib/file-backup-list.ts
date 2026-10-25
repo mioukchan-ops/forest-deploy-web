@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { readBackupStatuses } from "./backup-status";
 
 type Archive = { backupId?: string; release: string; archiveKind?: "original-source" | "deployed-runtime";
-  date: string; bytes: number; sha256: string; createdAt?: string };
+  date: string; bytes: number; sha256: string; createdAt?: string; fileLocation?: string };
 type Source = Awaited<ReturnType<typeof readBackupStatuses>>[number]["source"];
 type ProjectListing = { projectId: string; source: Source; archives: Archive[] };
 const releasePattern = /^(\d{8}-\d{6})\.receipt\.json$/;
@@ -40,7 +40,7 @@ export async function readProjectSourceArchives(root: string, projectId: string)
         if (receipt.tool !== "forest-deploy-file-backup" || receipt.version !== 1 || receipt.project !== projectId ||
           receipt.release !== match[1] || !shaPattern.test(String(receipt.sha256)) ||
           !archive.isFile() || archive.isSymbolicLink() || archive.size <= 0 || archive.size !== receipt.bytes) continue;
-        archives.push({ release: match[1], date, bytes: archive.size, sha256: String(receipt.sha256) });
+        archives.push({ release: match[1], date, bytes: archive.size, sha256: String(receipt.sha256), fileLocation: archivePath });
       } catch { /* Invalid or missing receipt/archive is never displayed as a backup. */ }
     }
   }
@@ -69,9 +69,12 @@ export function parseDevelopmentArchives(raw: unknown): ProjectListing[] {
         (archive.backupId !== undefined && (typeof archive.backupId !== "string" || !/^[0-9a-f-]{36}$/i.test(archive.backupId))) ||
         (archive.archiveKind !== undefined && !["original-source", "deployed-runtime"].includes(archive.archiveKind)))
         throw Error("DEV_BACKUP_RESPONSE_INVALID");
+      const createdAt = typeof archive.createdAt === "string" && Number.isFinite(Date.parse(archive.createdAt)) ? archive.createdAt : undefined;
+      const clock = createdAt ? new Date(Date.parse(createdAt) + 9 * 3600_000).toISOString().slice(11, 19).replaceAll(":", "") : null;
       return { backupId: archive.backupId, release: archive.release, archiveKind: archive.archiveKind ?? "deployed-runtime",
         date: archive.date, bytes: archive.bytes!, sha256: archive.sha256,
-        createdAt: typeof archive.createdAt === "string" && Number.isFinite(Date.parse(archive.createdAt)) ? archive.createdAt : undefined };
+        createdAt, ...(clock && archive.backupId ? { fileLocation: win32.join("D:/개발 백업", row.projectId as string,
+          "소스", archive.date, `${clock}-${archive.backupId}`, "source.tgz") } : {}) };
     });
     const latest = archives[0];
     const source: Source = { status: latest ? "verified" : "not_run", lastBackupAt: latest?.createdAt ?? null,
@@ -100,7 +103,11 @@ export async function readSourceBackupListing(target: "dev" | "prod", root = win
   try { if (!(await lstat(root)).isDirectory()) throw Error("BACKUP_ROOT_UNAVAILABLE"); }
   catch { return { target, availability: "unavailable" as const, backups: [] }; }
   const statuses = (await readBackupStatuses()).filter(row => row.hasSource);
-  return { target, availability: "available" as const, backups: await Promise.all(statuses.map(async row => ({
-    projectId: row.projectId, source: row.source, archives: await readProjectSourceArchives(root, row.projectId),
-  }))) };
+  return { target, availability: "available" as const, backups: await Promise.all(statuses.map(async row => {
+    const archives = await readProjectSourceArchives(root, row.projectId);
+    const present = archives.some(item => item.release === row.source.release && item.bytes === row.source.bytes && item.sha256.toLowerCase() === row.source.sha256?.toLowerCase());
+    const source = row.source.status === "verified" && !present ?
+      { ...row.source, status: "unavailable" as const, localVerified: null, reasonCode: "BACKUP_ARCHIVE_MISSING" } : row.source;
+    return { projectId: row.projectId, source, archives };
+  })) };
 }

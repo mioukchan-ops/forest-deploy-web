@@ -46,6 +46,9 @@ test("request accepts only discovered IDs and SHA-1 revisions", () => {
   assert.equal(validateRunInput({ projectId: "missing", target: "prod", revision }, projects).code, "PROJECT_UNKNOWN");
   assert.equal(validateRunInput({ projectId: "sample", target: "prod", revision: "HEAD" }, projects).code, "REVISION_REQUIRED");
   assert.equal(validateRunInput({ projectId: "sample", target: "prod", revision, backupSelection }, projects).revision, revision);
+  const offline = projects.map(project => ({ ...project, sourceAvailable: false }));
+  assert.equal(validateRunInput({ projectId: "sample", target: "prod", revision, backupSelection }, offline).code, "PROJECT_SOURCE_UNAVAILABLE");
+  assert.equal(validateRunInput({ projectId: "sample", target: "dev", autoCommit: true, backupSelection }, offline).code, "PROJECT_SOURCE_UNAVAILABLE");
 });
 
 test("enqueue writes a read-only job record and status lists it", async () => {

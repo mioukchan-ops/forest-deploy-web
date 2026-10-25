@@ -70,6 +70,7 @@ export function validateRunInput(input: unknown, projects: Project[]):
   if (retryOf !== undefined && (typeof retryOf !== "string" || !JOB_ID.test(retryOf))) return { code: "RUN_INPUT_INVALID" };
   const project = projects.find((item) => item.id === base.projectId);
   if (!project) return { code: "PROJECT_UNKNOWN" };
+  if (project.sourceAvailable === false) return { code: "PROJECT_SOURCE_UNAVAILABLE" };
   const backupSelection = parseBackupSelection((input as Record<string, unknown>).backupSelection);
   if (!backupSelection) return { code: "BACKUP_SELECTION_REQUIRED" };
   if (base.target === "dev" && backupSelection.database) return { code: "DATABASE_BACKUP_PRODUCTION_ONLY" };

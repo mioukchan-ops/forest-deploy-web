@@ -35,7 +35,7 @@ export function useManualBackups(onSuccess: () => void, environment: "dev" | "pr
   const [requesting, setRequesting] = useState<Key | null>(null);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [now, setNow] = useState(0);
-  const watched = useRef<string | null>(null);
+  const observed = useRef<Map<string, string> | null>(null);
   const submitting = useRef(false);
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
@@ -63,11 +63,13 @@ export function useManualBackups(onSuccess: () => void, environment: "dev" | "pr
   }, [refreshJobs]);
 
   useEffect(() => {
-    const completed = jobs.find(job => job.id === watched.current);
-    if (!completed || !["succeeded", "failed"].includes(completed.status)) return;
-    watched.current = null;
-    if (completed.status === "succeeded") onSuccessRef.current();
-  }, [jobs]);
+    if (!now) return;
+    const previous = observed.current;
+    const completedElsewhere = previous !== null && jobs.some(job =>
+      ["succeeded", "failed"].includes(job.status) && previous.get(job.id) !== job.status);
+    observed.current = new Map(jobs.map(job => [job.id, job.status]));
+    if (completedElsewhere) onSuccessRef.current();
+  }, [jobs, now]);
 
   async function request(kind: ManualBackupJob["kind"], target: ManualBackupJob["target"], projectId: string) {
     const selected = key(kind, target, projectId);
@@ -79,7 +81,6 @@ export function useManualBackups(onSuccess: () => void, environment: "dev" | "pr
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, target, projectId }) });
       const data = await response.json();
       if (response.status !== 202 || !data.job?.id) throw Error(data.error ?? data.code ?? `HTTP_${response.status}`);
-      watched.current = data.job.id;
       setJobs(current => [data.job as ManualBackupJob, ...current.filter(job => job.id !== data.job.id)]);
     } catch (cause) {
       setIssues(current => ({ ...current, [selected]: reasonText(cause instanceof Error ? cause.message : "BACKUP_REQUEST_FAILED") }));

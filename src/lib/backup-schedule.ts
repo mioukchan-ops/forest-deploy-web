@@ -8,7 +8,8 @@ export type ScheduleRecord = { schedule: BackupSchedule; revision: string; updat
 export const defaultSchedule: BackupSchedule = { enabled: true, frequency: "daily", time: "03:00", weekday: 0, dayOfMonth: 1 };
 const defaultFile = process.env.FOREST_BACKUP_SCHEDULE_FILE || operatingPath("ForestDeploy", "config", "database-backup-schedule.json");
 const defaultStateFile = process.env.FOREST_BACKUP_SCHEDULE_STATE || operatingPath("ForestDeploy", "state", "database-backups", "schedule-run.json");
-export type ScheduleRunSummary = { state: "running" | "success" | "failed"; scheduledAt: string; startedAt: string; finishedAt: string | null; failureCode: string | null };
+export type ScheduleRunSummary = { state: "waiting" | "running" | "success" | "failed"; scheduledAt: string; startedAt: string; finishedAt: string | null; failureCode: string | null;
+  scheduleRevision?: string; projects?: { projectId: string; state: "waiting" | "success" | "failed"; failureCode: string | null }[] };
 
 export class ScheduleError extends Error {
   readonly status: 400 | 409 | 503;
@@ -94,13 +95,18 @@ export function readScheduleRun({ file = defaultStateFile }: { file?: string } =
   if (!existsSync(file)) return null;
   try {
     const raw = JSON.parse(readFileSync(file, "utf8"));
-    if (raw.version !== 1 || !["running", "success", "failed"].includes(raw.state) ||
+    if (raw.version !== 1 || !["waiting", "running", "success", "failed"].includes(raw.state) ||
       typeof raw.scheduledAt !== "string" || !Number.isFinite(Date.parse(raw.scheduledAt)) ||
       typeof raw.startedAt !== "string" || !Number.isFinite(Date.parse(raw.startedAt)) ||
       (raw.finishedAt !== null && (typeof raw.finishedAt !== "string" || !Number.isFinite(Date.parse(raw.finishedAt)))) ||
       (raw.failureCode !== null && (typeof raw.failureCode !== "string" || !/^[A-Z_]+$/.test(raw.failureCode)))) throw Error();
+    if (raw.projects !== undefined && (!Array.isArray(raw.projects) || raw.projects.some((item: Record<string, unknown>) => !item ||
+      typeof item.projectId !== "string" || !/^[A-Za-z0-9_-]+$/.test(item.projectId) || !["waiting", "success", "failed"].includes(String(item.state)) ||
+      item.failureCode !== null && (typeof item.failureCode !== "string" || !/^[A-Z_]+$/.test(item.failureCode))))) throw Error();
     return { state: raw.state, scheduledAt: raw.scheduledAt, startedAt: raw.startedAt,
-      finishedAt: raw.finishedAt, failureCode: raw.failureCode };
+      finishedAt: raw.finishedAt, failureCode: raw.failureCode,
+      ...(typeof raw.scheduleRevision === "string" ? { scheduleRevision: raw.scheduleRevision } : {}),
+      ...(Array.isArray(raw.projects) ? { projects: raw.projects } : {}) };
   } catch { throw new ScheduleError("SCHEDULE_UNAVAILABLE", 503); }
 }
 

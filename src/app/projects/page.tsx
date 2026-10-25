@@ -14,7 +14,7 @@ const LABEL = {
   description: "\uC5F0\uACB0\uB41C \uAC1C\uBC1C \uC18C\uC2A4 \uD3F4\uB354\uC758 \uBC30\uD3EC \uC900\uBE44 \uC0C1\uD0DC\uB97C \uD655\uC778\uD569\uB2C8\uB2E4.",
   summary: "\uD504\uB85C\uC81D\uD2B8 \uC694\uC57D",
   discovered: "\uBC1C\uACAC\uB41C \uD504\uB85C\uC81D\uD2B8",
-  ready: "\uBC30\uD3EC \uC124\uC815\uB428",
+  ready: "배포 대상 등록됨",
   setup: "\uC124\uC815 \uD544\uC694",
   list: "\uD504\uB85C\uC81D\uD2B8 \uBAA9\uB85D",
   empty: "\uC811\uADFC \uAC00\uB2A5\uD55C \uD504\uB85C\uC81D\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4. \uAC1C\uBC1C PC \uACF5\uC720 \uC5F0\uACB0\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.",
@@ -43,7 +43,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       <div className="erp-card deploy-metric"><span>{LABEL.setup}</span><strong data-align="right">{projects.length - ready}</strong></div>
     </section>
     <SearchPanel action="/projects" method="get" aria-label="프로젝트 검색" className="deploy-projects__search"
-      filters={<label className="erp-field"><span>배포 설정</span><select name="setup" defaultValue={setup}><option value="all">전체</option><option value="configured">설정 완료</option><option value="unconfigured">설정 필요</option></select></label>}
+      filters={<label className="erp-field"><span>배포 대상 등록</span><select name="setup" defaultValue={setup}><option value="all">전체</option><option value="configured">등록됨</option><option value="unconfigured">설정 필요</option></select></label>}
       keyword={<Input type="search" name="q" aria-label="프로젝트명" placeholder="프로젝트명 검색" defaultValue={keyword} />}
       actions={(keyword || setup !== "all") && <Link href="/projects" prefetch={false} className="button secondary">검색 초기화</Link>} />
     <section className="dong-card-grid deploy-projects__list" aria-label={LABEL.list}>
@@ -52,9 +52,9 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         visible.map((project) => <article className="erp-card dong-query-card deploy-projects__card" key={project.id}>
           <header className="deploy-projects__identity"><h2 className="project-card-title"><Server aria-hidden="true" /><span>{project.name}</span></h2><p>{project.source}</p></header>
           <dl className="deploy-key-values"><div><dt>{LABEL.kind}</dt><dd>{project.stack}</dd></div>
-            <div><dt>{LABEL.status}</dt><dd><span className={project.configured ? "deploy-projects__badge deploy-projects__badge--ready" : "deploy-projects__badge"}>{project.status}</span></dd></div>
+            <div><dt>{LABEL.status}</dt><dd><span className={project.configured && project.sourceAvailable ? "deploy-projects__badge deploy-projects__badge--ready" : "deploy-projects__badge"}>{project.status}</span></dd></div>
             <div><dt>{LABEL.target}</dt><dd>{project.target ?? LABEL.unregistered}</dd></div></dl>
-          <ProjectDevelopmentStatus projectId={project.id} configured={project.configured} />
+          <ProjectDevelopmentStatus projectId={project.id} configured={project.configured} sourceAvailable={project.sourceAvailable} />
         </article>)}
     </section>
   </div>;

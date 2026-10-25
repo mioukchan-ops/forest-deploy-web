@@ -252,6 +252,7 @@ export async function backup(config, projectId, deps = {}) {
 export async function backupAll(config, deps = {}) {
   const results = [];
   for (const project of config.projects) {
+    if (deps.skipProjectIds?.includes(project.id)) continue;
     try { results.push(await backup(config, project.id, deps)); }
     catch (error) { results.push({ version: 1, projectId: project.id, state: 'failed', failureCode: /^[A-Z_]+$/.test(error?.message ?? '') ? error.message : 'BACKUP_NOT_STARTED' }); }
   }

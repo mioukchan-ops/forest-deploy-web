@@ -1,11 +1,12 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { operatingPath } from "./runtime-path";
+import { operatingPath } from "./runtime-path.ts";
 
 const LABEL = {
   unknown: "\uC54C \uC218 \uC5C6\uC74C",
-  ready: "\uBC30\uD3EC \uC124\uC815\uB428",
+  ready: "배포 대상 등록됨",
   setup: "\uC124\uC815 \uD544\uC694",
+  offline: "개발 PC 연결 확인 필요",
 } as const;
 
 export type Project = {
@@ -14,7 +15,8 @@ export type Project = {
   source: string;
   stack: "Next.js / React" | "Flutter" | "Node.js" | typeof LABEL.unknown;
   configured: boolean;
-  status: typeof LABEL.ready | typeof LABEL.setup;
+  sourceAvailable: boolean;
+  status: typeof LABEL.ready | typeof LABEL.setup | typeof LABEL.offline;
   target: string | null;
 };
 
@@ -47,7 +49,6 @@ async function stackOf(root: string): Promise<Project["stack"]> {
 export async function discoverProjects(): Promise<Project[]> {
   const mapping = await readJson<SourceMapping>(sourceMapFile);
   const configured = await readJson<RuntimeProject[]>(runtimeMapFile);
-  const projects: Project[] = [];
   const roots = new Map<string, string>();
   try {
     for (const entry of await readdir(sourceRoot, { withFileTypes: true })) {
@@ -60,15 +61,22 @@ export async function discoverProjects(): Promise<Project[]> {
       roots.set(id, `\\\\${sourceServer}\\ForestSource-${id}`);
   }
   roots.set("dongMng-web", `\\\\${sourceServer}\\ForestSource-dongMng-web`);
-  for (const [id, root] of roots) {
-    try {
-      if (!(await stat(root)).isDirectory()) continue;
-      const files = await readdir(root);
-      if (!files.includes("package.json") && !files.includes("pubspec.yaml")) continue;
-      const runtime = configured?.find((item) => item.id === id);
-      projects.push({ id, name: id, source: root, stack: await stackOf(root), configured: Boolean(runtime),
-        status: runtime ? LABEL.ready : LABEL.setup, target: runtime?.directory ?? null });
-    } catch { /* An offline or inaccessible share is not a deployable project. */ }
+  for (const runtime of configured ?? []) {
+    if (/^[A-Za-z0-9_-]+$/.test(runtime.id) && !roots.has(runtime.id))
+      roots.set(runtime.id, `\\\\${sourceServer}\\ForestSource-${runtime.id}`);
   }
-  return projects.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const projects = await Promise.all([...roots].map(async ([id, root]): Promise<Project | null> => {
+    const runtime = configured?.find((item) => item.id === id);
+    const known = Boolean(runtime || Object.hasOwn(mapping?.projects ?? {}, id) || id === "dongMng-web");
+    const unavailable = (): Project | null => known ? { id, name: id, source: root, stack: LABEL.unknown,
+      configured: Boolean(runtime), sourceAvailable: false, status: LABEL.offline, target: runtime?.directory ?? null } : null;
+    try {
+      if (!(await stat(root)).isDirectory()) return unavailable();
+      const files = await readdir(root);
+      if (!files.includes("package.json") && !files.includes("pubspec.yaml")) return unavailable();
+      return { id, name: id, source: root, stack: await stackOf(root), configured: Boolean(runtime), sourceAvailable: true,
+        status: runtime ? LABEL.ready : LABEL.setup, target: runtime?.directory ?? null };
+    } catch { return unavailable(); }
+  }));
+  return projects.filter((project): project is Project => project !== null).sort((a, b) => a.name.localeCompare(b.name, "ko"));
 }

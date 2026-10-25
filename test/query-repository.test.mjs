@@ -53,3 +53,11 @@ test('session loss aborts concurrent status reads with AbortError rather than a 
   const [denied,cancelled]=await results;
   assert.equal(denied.reason.status,401);assert.equal(cancelled.reason.name,'AbortError');clearQueries();
 });
+
+test('remote status reads allow administrator verification plus the development SSH budget', async t => {
+  clearQueries(); const budgets = [];
+  t.mock.method(AbortSignal, 'timeout', milliseconds => { budgets.push(milliseconds); return new AbortController().signal; });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: true }));
+  for (const url of ['/api/databases?target=dev', '/api/servers?target=prod&refresh=1', '/api/service-overview', '/api/batch']) await query(url);
+  assert.deepEqual(budgets, [30000, 30000, 30000, 10000]); clearQueries();
+});

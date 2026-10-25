@@ -25,3 +25,4 @@
 @media(max-width:480px){.deploy-transfer__actions .button{flex:1 1 100%}.deploy-transfer__files{max-height:35dvh}}
 
 .deploy-transfer__project-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.deploy-transfer__project-toolbar h2{margin:0}
+.deploy-transfer__empty{padding-block:16px;text-align:center}

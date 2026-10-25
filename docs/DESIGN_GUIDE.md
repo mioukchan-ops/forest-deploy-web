@@ -249,3 +249,11 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 ## 개발 배포 자동 커밋 (2026-10-26)
 기존 배포 카드와 공통 버튼을 유지한다. src/app/deploy/page.tsx의 개발 버튼은 수동 커밋 모달 없이 요청하며, committing 상태와 확정 전 버전을 표시한다. src/components/card-job-progress.tsx도 같은 한글 상태를 사용한다. PC/태블릿/휴대폰 6크기 브라우저 검사 통과. 상세: docs/ONE_CLICK_DEVELOPMENT_DEPLOY_20261026.md.
 
+## 2026-10-26 전체 사용 흐름 개선
+
+- 로그인은 `src/styles/shell.css`에서 숲 전체 폭·오른쪽 아래 폼·작은 화면 세로 배치로 조정한다. 원본 브랜드와 애니메이션·인증 동작은 유지한다.
+- 배포는 현재 요청과 종료 이력을 분리하고, 기록 검색에 환경/결과를 추가한다. 기록 카드의 본문·푸터 여백과 검색 기본 문구도 공통 기준으로 맞춘다. 상세: [DEPLOY_HISTORY_SEPARATION_20261026.md](DEPLOY_HISTORY_SEPARATION_20261026.md).
+- 첫 백업/외부 완료 갱신/파일 위치 복사와 파일 누락 안내: [BACKUP_RELIABILITY_20261026.md](BACKUP_RELIABILITY_20261026.md).
+- 데이터 이관의 상태 조회·백업 선택 목록을 분리하고 빈 상태와 조회 오류를 구분한다. 상세 및 전체 이관 제한: [DATABASE_TRANSFER_REVIEW_20261026.md](DATABASE_TRANSFER_REVIEW_20261026.md).
+- 프로젝트 연결 상태, 조회 제한, 검증 범위와 운영 반영 근거: [PRODUCT_IMPROVEMENTS_20261026.md](PRODUCT_IMPROVEMENTS_20261026.md).
+

@@ -127,3 +127,32 @@ test('interrupted run is recorded as failed without replaying its occurrence', a
     assert.equal(calls, 1);
   } finally { f.cleanup(); }
 });
+
+test('busy scheduled round retries only pending projects, retains successes, and respects disable or edited schedules', async () => {
+  const f = fixture();
+  const calls = [];
+  try {
+    const saved = saveSchedule(defaultSchedule, 'initial', { file: f.file, now: date('2026-10-23T00:00:00Z') });
+    const options = { schedulePath: f.file, statusPath: f.status, loadConfig: () => ({}),
+      runBackupAll: async (_config, deps) => {
+        calls.push(deps.skipProjectIds);
+        return calls.length === 1 ? [{ projectId: 'vastForest', state: 'success' }, { projectId: 'edu-ai', state: 'waiting', failureCode: 'DB_OPERATION_BUSY' }]
+          : [{ projectId: 'edu-ai', state: 'success' }];
+      } };
+    const waiting = await tick({ ...options, now: date('2026-10-23T18:01:00Z') });
+    assert.equal(waiting.state, 'waiting'); assert.equal(waiting.finishedAt, null);
+    assert.equal(readScheduleRun({ file: f.status }).projects.length, 2);
+    assert.equal((await tick({ ...options, now: date('2026-10-23T18:02:00Z'), preview: true })).dueAt, waiting.scheduledAt);
+    const done = await tick({ ...options, now: date('2026-10-23T18:02:00Z') });
+    assert.deepEqual(calls, [[], ['vastForest']]);
+    assert.equal(done.state, 'success'); assert.equal(done.scheduledAt, waiting.scheduledAt);
+    assert.equal(done.projects.length, 2);
+    assert.equal((await tick({ ...options, now: date('2026-10-23T18:03:00Z') })).state, 'not_due');
+    fs.writeFileSync(f.status, JSON.stringify(waiting));
+    const disabled = saveSchedule({ ...defaultSchedule, enabled: false }, saved.revision, { file: f.file, now: date('2026-10-23T18:03:00Z') });
+    assert.equal((await tick({ ...options, now: date('2026-10-23T18:04:00Z') })).state, 'disabled');
+    saveSchedule({ ...defaultSchedule, time: '05:00' }, disabled.revision, { file: f.file, now: date('2026-10-23T18:04:00Z') });
+    assert.equal((await tick({ ...options, now: date('2026-10-23T18:05:00Z') })).state, 'not_due');
+    assert.equal(calls.length, 2);
+  } finally { f.cleanup(); }
+});

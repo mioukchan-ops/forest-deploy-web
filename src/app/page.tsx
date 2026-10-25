@@ -12,9 +12,10 @@ import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
 import { useScrollList } from "@/components/use-scroll-list";
 import { CardJobProgress, type CardJob } from "@/components/card-job-progress";
 import { DashboardServices } from "@/components/dashboard-services";
+import { isActiveDeployment } from "@/lib/deploy-job-list";
 import "../styles/dashboard.css";
 
-type Project = { id: string; name?: string; stack?: string; configured?: boolean; status?: string };
+type Project = { id: string; name?: string; stack?: string; configured?: boolean; sourceAvailable?: boolean; status?: string };
 type Batch = BatchStatus;
 
 function label(value: unknown, fallback = "확인되지 않음") {
@@ -74,6 +75,24 @@ export default function DashboardPage() {
       if (controller.signal.aborted || inFlight || document.hidden || !navigator.onLine) return;
       inFlight = true;
       try {
+        const result = await query<Batch>("/api/batch", { signal: controller.signal, fresh: true });
+        if (!controller.signal.aborted) { setBatch(result); setBatchError(""); }
+      } catch { if (!controller.signal.aborted) setBatchError("문제 생성 배치 상태를 불러오지 못했습니다."); }
+      finally { inFlight = false; if (!controller.signal.aborted) timer = setTimeout(poll, 15000); }
+    };
+    const resume = () => { if (timer) clearTimeout(timer); void poll(); };
+    timer = setTimeout(poll, 15000);
+    document.addEventListener("visibilitychange", resume); window.addEventListener("online", resume);
+    return () => { controller.abort(); if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined, inFlight = false;
+    const poll = async () => {
+      if (controller.signal.aborted || inFlight || document.hidden || !navigator.onLine) return;
+      inFlight = true;
+      try {
         const result = await query<{ jobs: typeof jobs }>("/api/deploy/status", { signal: controller.signal, fresh: true });
         if (!controller.signal.aborted) { setJobs(result.jobs); setJobsError(""); setNow(Date.now()); }
       } catch { if (!controller.signal.aborted) setJobsError("배포 상태 조회가 지연되고 있습니다. 마지막 확인 결과를 표시합니다."); }
@@ -82,7 +101,7 @@ export default function DashboardPage() {
     const resume = () => { if (timer) clearTimeout(timer); void poll(); };
     void poll(); document.addEventListener("visibilitychange", resume); window.addEventListener("online", resume);
     return () => { controller.abort(); if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
-  }, []);
+  }, [serviceRefresh]);
 
   const configured = projects.filter((project) => project.configured).length;
   const visibleProjects = projects.slice(0, visibleCount);
@@ -111,7 +130,7 @@ export default function DashboardPage() {
 
       <section className="dong-card-grid deploy-dashboard__summary" aria-label="프로젝트 요약">
         <article className="erp-card deploy-metric deploy-dashboard__stat"><span>발견한 프로젝트</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "" : projects.length}</strong></article>
-        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>배포 설정 완료</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "" : configured}</strong></article>
+        <article className="erp-card deploy-metric deploy-dashboard__stat"><span>배포 대상 등록됨</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "" : configured}</strong></article>
         <article className="erp-card deploy-metric deploy-dashboard__stat"><span>설정 필요</span><strong data-align={projectsError ? "left" : "right"}>{projectsError ? "" : needsSetup}</strong></article>
       </section>
 
@@ -123,20 +142,23 @@ export default function DashboardPage() {
           {jobsError && <p role="alert" className="deploy-dashboard__error">{jobsError}</p>}
           {projectsError ? <p role="alert" className="deploy-dashboard__error">{projectsError}</p> : loading && !projects.length ? <p>불러오는 중…</p> : projects.length ? (
             <><ul className="dong-card-grid deploy-dashboard__project-list">
-              {visibleProjects.map((project) => <li className="erp-card dong-query-card deploy-dashboard__project-card" key={project.id}>
+              {visibleProjects.map((project) => {
+                const projectJobs = jobs.filter(job => job.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+                const latestJob = projectJobs.find(job => isActiveDeployment(job.status)) ?? projectJobs[0];
+                return <li className="erp-card dong-query-card deploy-dashboard__project-card" key={project.id}>
                 <header className="deploy-dashboard__project-heading"><h3 className="project-card-title"><Server aria-hidden="true" /><span>{label(project.name, project.id)}</span></h3></header>
                 <dl className="deploy-key-values deploy-dashboard__project-details">
                   <div><dt>종류</dt><dd>{label(project.stack, "유형 미확인")}</dd></div>
-                  <div><dt>배포 설정</dt><dd><span className={project.configured ? "deploy-dashboard__badge" : "deploy-dashboard__badge deploy-dashboard__badge--warning"}>{project.configured ? "배포 설정됨" : "설정 필요"}</span></dd></div>
+                  <div><dt>배포 대상</dt><dd><span className={project.configured && project.sourceAvailable !== false ? "deploy-dashboard__badge" : "deploy-dashboard__badge deploy-dashboard__badge--warning"}>{project.sourceAvailable === false ? "개발 PC 연결 확인 필요" : project.configured ? "등록됨" : "등록 필요"}</span></dd></div>
                 </dl>
-                <ProjectDevelopmentStatus projectId={project.id} configured={Boolean(project.configured)}>
+                <ProjectDevelopmentStatus projectId={project.id} configured={Boolean(project.configured)} sourceAvailable={project.sourceAvailable} refreshKey={serviceRefresh}>
                   <section className="deploy-dashboard__request-card" aria-label={`${label(project.name, project.id)} 배포 요청 상태`}>
-                    <header><h4>배포 요청 상태</h4></header>
-                    <div className="deploy-dashboard__request-body"><CardJobProgress job={jobs.filter(job => job.projectId === project.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]} label={`${label(project.name, project.id)} 배포`} now={now} unavailable={Boolean(jobsError)} /></div>
-                    <footer><Link href="/history" prefetch={false} className="button secondary"><History size={16} aria-hidden="true" /><span>배포 기록 보기</span></Link></footer>
+                    <header><h4>{latestJob ? `${latestJob.target === "dev" ? "개발" : "운영"} 배포 ${isActiveDeployment(latestJob.status) ? "진행 상태" : "마지막 결과"}` : "배포 상태"}</h4></header>
+                    <div className="deploy-dashboard__request-body"><CardJobProgress job={latestJob} label={`${label(project.name, project.id)} ${latestJob?.target === "dev" ? "개발" : "운영"} 배포`} now={now} unavailable={Boolean(jobsError)} /></div>
+                    <footer><Link href={`/history?project=${encodeURIComponent(project.id)}`} prefetch={false} className="button secondary"><History size={16} aria-hidden="true" /><span>배포 기록 보기</span></Link></footer>
                   </section>
                 </ProjectDevelopmentStatus>
-              </li>)}
+              </li>;})}
             </ul>
             <div ref={projectEndRef} className="scroll-card-list__end" aria-hidden="true" /></>
           ) : <p>발견한 프로젝트가 없습니다.</p>}

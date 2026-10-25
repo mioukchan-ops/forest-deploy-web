@@ -8,7 +8,7 @@ import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
 import { useScrollList } from "@/components/use-scroll-list";
 import { useInteraction } from "@/shared/components/interaction-provider";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { clearQueries, query } from "@/lib/query-repository";
 import { ManualBackupAction, useManualBackups } from "@/components/manual-backup-action";
 import type { BackupSchedule as Schedule, ScheduleRecord, ScheduleRunSummary } from "@/lib/backup-schedule";
@@ -18,7 +18,7 @@ type Backup = {
   projectId: string;
   hasDatabase: boolean;
   hasSource: boolean;
-  state: "waiting" | "running" | "success" | "failed" | "unconfigured" | "unavailable";
+  state: "waiting" | "running" | "success" | "failed" | "not_run" | "unconfigured" | "unavailable";
   lastSuccessAt: string | null;
   sizeBytes: number | null;
   sha256: string | null;
@@ -34,7 +34,7 @@ const weekdays = ["일요일", "월요일", "화요일", "수요일", "목요일
 
 const stateLabel: Record<Backup["state"], string> = {
   waiting: "다른 백업 완료 대기", running: "백업 진행 중", success: "최근 백업 성공", failed: "최근 백업 실패",
-  unconfigured: "미설정", unavailable: "상태 확인 필요",
+  not_run: "백업 기록 없음", unconfigured: "미설정", unavailable: "상태 확인 필요",
 };
 const dateLabel = (value: string | null) => value && Number.isFinite(Date.parse(value))
   ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "기록 없음";
@@ -49,15 +49,19 @@ export default function BackupsPage() {
   const [loading, setLoading] = useState(false);
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [savedSchedule, setSavedSchedule] = useState<ScheduleResponse | null>(null);
+  const savedScheduleRef = useRef(savedSchedule); savedScheduleRef.current = savedSchedule;
   const [scheduleLoading, setScheduleLoading] = useState(true);
   const [scheduleSaving, setScheduleSaving] = useState(false);
   const [scheduleError, setScheduleError] = useState("");
   const [scheduleNotice, setScheduleNotice] = useState("");
   const manual = useManualBackups(() => void refresh());
-  const refreshSchedule = useCallback(async () => {
-    setScheduleLoading(true); setScheduleError("");
+  const refreshSchedule = useCallback(async (quiet = false) => {
+    if (!quiet) setScheduleLoading(true); setScheduleError("");
     try { const data = await query<ScheduleResponse>("/api/backups/schedule", { fresh: true });
-      setSchedule(data.schedule); setSavedSchedule(data); }
+      if (quiet && savedScheduleRef.current && data.revision !== savedScheduleRef.current.revision) {
+        setScheduleError("다른 곳에서 백업 일정이 변경되었습니다. 작성 중인 내용을 확인한 뒤 새로고침하세요."); return;
+      }
+      if (!quiet) setSchedule(data.schedule); setSavedSchedule(data); }
     catch (cause) { setScheduleError(cause instanceof Error ? cause.message : "예약 일정을 읽지 못했습니다."); }
     finally { setScheduleLoading(false); }
   }, []);
@@ -75,8 +79,8 @@ export default function BackupsPage() {
     finally { setScheduleSaving(false); }
   }
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const refresh = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     setError("");
     try {
       const data = await query<{ backups?: Backup[] }>("/api/backups", { fresh: true });
@@ -86,6 +90,20 @@ export default function BackupsPage() {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let disposed = false, running = false, timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      if (running || disposed) return;
+      running = true;
+      if (!document.hidden && navigator.onLine) await Promise.allSettled([refresh(true), refreshSchedule(true)]);
+      running = false;
+      if (!disposed) timer = setTimeout(poll, 15_000);
+    };
+    const resume = () => { clearTimeout(timer); if (!disposed) void poll(); };
+    timer = setTimeout(poll, 15_000);
+    document.addEventListener("visibilitychange", resume); window.addEventListener("online", resume);
+    return () => { disposed = true; clearTimeout(timer); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
+  }, [refresh, refreshSchedule]);
 
   async function refreshAll() {
     await Promise.allSettled([refresh(), refreshSchedule(), manual.refreshJobs()]);
@@ -114,8 +132,10 @@ export default function BackupsPage() {
           {schedule.frequency === "monthly" && <label className="erp-field"><span>날짜</span><select value={schedule.dayOfMonth} disabled={scheduleSaving} onChange={event => setSchedule(current => current && { ...current, dayOfMonth: Number(event.target.value) })}>{Array.from({ length: 31 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}일</option>)}</select></label>}
         </div>
         <p className="deploy-backups__hint deploy-backups__schedule-help">{schedule.enabled ? "설정한 일정에 따라 실행합니다." : "정기 실행을 중지합니다."}</p>
+        {(savedSchedule?.lastRun?.state === "failed" || savedSchedule?.lastRun?.projects?.some(item => item.state === "failed")) &&
+          <p className="deploy-backups__hint">실패한 프로젝트는 원인을 확인한 뒤 아래 백업 버튼으로 다시 실행하세요. 다른 작업 때문에 대기 중인 프로젝트만 자동으로 재시도하며, 다음 정기 일정에는 전체 프로젝트를 다시 백업합니다.</p>}
         {schedule.frequency === "monthly" && <p className="deploy-backups__hint">선택한 날짜가 없는 달에는 그 달의 마지막 날에 실행합니다.</p>}
-        <div className="deploy-backups__saved"><h3>저장된 일정</h3><dl className="deploy-key-values"><div><dt>다음 예정</dt><dd>{savedSchedule?.nextRunAt ? dateLabel(savedSchedule.nextRunAt) : "예정 없음"}</dd></div>{savedSchedule?.updatedAt && <div><dt>마지막 설정 변경</dt><dd>{dateLabel(savedSchedule.updatedAt)}</dd></div>}{savedSchedule?.lastRun && <><div><dt>마지막 정기 실행</dt><dd>{dateLabel(savedSchedule.lastRun.startedAt)}</dd></div><div><dt>실행 결과</dt><dd>{savedSchedule.lastRun.state === "running" ? "실행 중" : savedSchedule.lastRun.state === "success" ? "성공" : "실패"}{savedSchedule.lastRun.failureCode ? ` · ${savedSchedule.lastRun.failureCode}` : ""}</dd></div></>}</dl></div>
+        <div className="deploy-backups__saved"><h3>저장된 일정</h3><dl className="deploy-key-values"><div><dt>다음 예정</dt><dd>{savedSchedule?.nextRunAt ? dateLabel(savedSchedule.nextRunAt) : "예정 없음"}</dd></div>{savedSchedule?.updatedAt && <div><dt>마지막 설정 변경</dt><dd>{dateLabel(savedSchedule.updatedAt)}</dd></div>}{savedSchedule?.lastRun && <><div><dt>마지막 정기 실행</dt><dd>{dateLabel(savedSchedule.lastRun.startedAt)}</dd></div><div><dt>실행 결과</dt><dd>{savedSchedule.lastRun.state === "waiting" ? "다른 작업 완료 후 재시도 대기" : savedSchedule.lastRun.state === "running" ? "실행 중" : savedSchedule.lastRun.state === "success" ? "성공" : "실패"}{savedSchedule.lastRun.failureCode ? ` · ${savedSchedule.lastRun.failureCode}` : ""}</dd></div></>}</dl></div>
         <div className="deploy-backups__schedule-actions"><Button variant="primary" disabled={scheduleSaving || !savedSchedule || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(schedule.time) || JSON.stringify(schedule) === JSON.stringify(savedSchedule.schedule)} onClick={() => void saveSchedule()}>{scheduleSaving ? "저장 중" : "일정 저장"}</Button></div>
       </> : <p role="status">예약 일정을 표시할 수 없습니다.</p>}
       {scheduleError && <p className="deploy-backups__error" role="alert">{scheduleError}</p>}

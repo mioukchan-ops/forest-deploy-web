@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerHooks } from "node:module";
 registerHooks({ resolve(specifier, context, nextResolve) {
-  return nextResolve(["./backup-selection", "./runtime-path"].includes(specifier) ? specifier + ".ts" : specifier, context);
+  return nextResolve(["./backup-selection", "./runtime-path", "./database-control", "./admin-auth"].includes(specifier) ? specifier + ".ts" : specifier, context);
 } });
 const { readBackupStatuses } = await import("../src/lib/backup-status.ts");
 import { writeBackupStatus } from "../tools/file-backup.mjs";
@@ -15,6 +15,8 @@ test("only verified metadata fields are returned; missing projects remain unconf
   const previous = process.env.FOREST_DATABASE_BACKUP_STATUS_DIR;
   const previousFiles = process.env.FOREST_FILE_BACKUP_STATUS_DIR;
   const previousProjects = process.env.FOREST_RUNTIME_MAP;
+  const previousConfig = process.env.FOREST_DATABASE_BACKUP_CONFIG_FILE;
+  process.env.FOREST_DATABASE_BACKUP_CONFIG_FILE = join(directory, "database-config.json");
   process.env.FOREST_DATABASE_BACKUP_STATUS_DIR = directory;
   process.env.FOREST_FILE_BACKUP_STATUS_DIR = directory;
   process.env.FOREST_RUNTIME_MAP = join(directory, "projects.json");
@@ -43,6 +45,10 @@ test("only verified metadata fields are returned; missing projects remain unconf
     assert.equal(statuses.find((item) => item.projectId === "edu-ai-admin-web")?.hasSource, true);
     assert.equal(statuses.find((item) => item.projectId === "edu-ai-admin-web")?.hasDatabase, false);
     assert.equal(statuses.find((item) => item.projectId === "dongMng-web")?.state, "unconfigured");
+    await writeFile(join(directory, "database-config.json"), JSON.stringify({ version: 1, scope: "production", adapter: "wsl-docker",
+      distribution: "ForestLocalOps", expectedImage: "supabase/postgres:17.6.1.136",
+      projects: [{ id: "dongMng-web", profile: "dongMng", container: "forest-local-production-dongmng-db" }] }));
+    assert.equal((await readBackupStatuses()).find(item => item.projectId === "dongMng-web")?.state, "not_run");
     assert.equal(statuses.find((item) => item.projectId === "vastForest")?.source.status, "verified");
     assert.equal(statuses.find((item) => item.projectId === "vastForest")?.source.localVerified, true);
     assert.equal(statuses.find((item) => item.projectId === "dongMng-web")?.source.status, "not_run");
@@ -66,6 +72,8 @@ test("only verified metadata fields are returned; missing projects remain unconf
     await writeFile(join(directory, "edu-ai.json"), JSON.stringify({ version: 1, projectId: "edu-ai", state: "success" }));
     assert.equal((await readBackupStatuses()).find((item) => item.projectId === "edu-ai")?.state, "unavailable");
   } finally {
+    if (previousConfig === undefined) delete process.env.FOREST_DATABASE_BACKUP_CONFIG_FILE;
+    else process.env.FOREST_DATABASE_BACKUP_CONFIG_FILE = previousConfig;
     if (previous === undefined) delete process.env.FOREST_DATABASE_BACKUP_STATUS_DIR;
     else process.env.FOREST_DATABASE_BACKUP_STATUS_DIR = previous;
     if (previousFiles === undefined) delete process.env.FOREST_FILE_BACKUP_STATUS_DIR;

@@ -5,3 +5,5 @@
 .deploy-operations__search{margin-bottom:.75rem}
 .deploy-operations__count{margin:0 0 .75rem}
 .deploy-operations__search .search-actions{margin-inline-start:auto}
+.deploy-history-card{display:flex;flex-direction:column;min-width:0}.deploy-history-card header h2{margin:0 0 14px}.deploy-history-card .deploy-key-values{flex:1;margin:0;padding:16px 18px}.deploy-history-card__actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;border-top:1px solid var(--color-border);padding:14px 18px;margin-top:auto}
+.deploy-history-card .deploy-key-values dt{flex-shrink:0;white-space:nowrap}

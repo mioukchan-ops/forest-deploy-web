@@ -3,6 +3,8 @@ type Entry = { promise: Promise<unknown>; controller: AbortController; expires: 
 type Options = { fresh?: boolean; signal?: AbortSignal };
 const entries = new Map<string, Entry>();
 const reusable = new Set(["/api/projects", "/api/batch", "/api/backups", "/api/deploy/status"]);
+// Administrator verification (up to 10s) precedes the development SSH read (up to 15s).
+const remoteStatusPaths = new Set(["/api/service-overview", "/api/databases", "/api/servers"]);
 
 export class QueryError extends Error {
   readonly status: number;
@@ -36,7 +38,7 @@ export function query<T>(url: string, { fresh = false, signal }: Options = {}): 
   entries.set(url, entry);
   entry.promise = (async () => {
     try {
-      const response = await fetch(url, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(url.split("?")[0] === "/api/service-overview" ? 20_000 : 10_000)]) });
+      const response = await fetch(url, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(remoteStatusPaths.has(url.split("?")[0]) ? 30_000 : 10_000)]) });
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) clearQueries();
         throw new QueryError(response.status);

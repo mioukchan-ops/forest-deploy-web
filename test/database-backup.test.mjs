@@ -136,6 +136,14 @@ test('all mode runs the explicit production allowlist sequentially', async (t) =
   assert.deepEqual(events, ['--format=custom', '--list']);
 });
 
+test('scheduled retry skips completed projects without invoking their dump command', async (t) => {
+  const { config } = setup(t);
+  let commands = 0;
+  const results = await backupAll(config, { skipProjectIds: ['edu_ai'], execute: async () => { commands++; } });
+  assert.deepEqual(results, []);
+  assert.equal(commands, 0);
+});
+
 test('all mode continues after a project cannot start', async (t) => {
   const { config, backupRoot } = setup(t);
   fs.mkdirSync(path.join(backupRoot, 'vastForest', 'DB'), { recursive: true });

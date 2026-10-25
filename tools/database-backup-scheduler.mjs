@@ -10,6 +10,10 @@ const scheduleFile = process.env.FOREST_BACKUP_SCHEDULE_FILE || 'C:/ForestDeploy
 const statusFile = process.env.FOREST_BACKUP_SCHEDULE_STATE || 'C:/ForestDeploy/state/database-backups/schedule-run.json';
 const databaseConfig = 'C:/ForestDeploy/config/database-backup.json';
 const safeCode = error => /^[A-Z_]+$/.test(error?.message ?? '') ? error.message : 'SCHEDULE_RUN_FAILED';
+const pendingRun = (schedule, previous) => schedule.schedule.enabled && previous?.state === 'waiting' &&
+  previous.scheduleRevision === schedule.revision && previous.projects?.some(item => item.state === 'waiting');
+const dueAtFor = (schedule, previous, now) => pendingRun(schedule, previous) ? previous.scheduledAt :
+  dueSchedule(schedule.schedule, schedule.updatedAt, previous?.scheduledAt ?? null, now);
 function writeStatus(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temporary = `${file}.${process.pid}.tmp`;
@@ -22,7 +26,7 @@ export async function tick({ now = new Date(), schedulePath = scheduleFile, stat
   let schedule = readSchedule({ file: schedulePath, now });
   let previous = readScheduleRun({ file: statusPath });
   if (preview) return { state: 'preview', schedule, lastRun: previous,
-    dueAt: dueSchedule(schedule.schedule, schedule.updatedAt, previous?.scheduledAt ?? null, now) };
+    dueAt: dueAtFor(schedule, previous, now) };
   if (schedule.revision === 'initial') {
     try { schedule = saveSchedule(defaultSchedule, 'initial', { file: schedulePath, now }); }
     catch (error) { if (error.message !== 'SCHEDULE_CONFLICT') throw error; schedule = readSchedule({ file: schedulePath, now }); }
@@ -41,7 +45,7 @@ export async function tick({ now = new Date(), schedulePath = scheduleFile, stat
       previous = readScheduleRun({ file: statusPath });
     } finally { repair.release(); }
   }
-  const dueAt = dueSchedule(schedule.schedule, schedule.updatedAt, previous?.scheduledAt ?? null, now);
+  const dueAt = dueAtFor(schedule, previous, now);
   if (!dueAt) return { state: schedule.schedule.enabled ? 'not_due' : 'disabled', nextRunAt: schedule.nextRunAt };
   let lock;
   try { lock = acquireScheduleLock(lockFile); }
@@ -49,18 +53,23 @@ export async function tick({ now = new Date(), schedulePath = scheduleFile, stat
   try {
     schedule = readSchedule({ file: schedulePath, now });
     const latest = readScheduleRun({ file: statusPath });
-    const confirmed = dueSchedule(schedule.schedule, schedule.updatedAt, latest?.scheduledAt ?? null, now);
+    const confirmed = dueAtFor(schedule, latest, now);
     if (!confirmed) return { state: 'not_due', nextRunAt: schedule.nextRunAt };
+    const completed = pendingRun(schedule, latest) ? latest.projects.filter(item => item.state !== 'waiting') : [];
     const base = { version: 1, scheduledAt: confirmed, scheduleRevision: schedule.revision,
-      startedAt: now.toISOString(), finishedAt: null, state: 'running', failureCode: null };
+      startedAt: pendingRun(schedule, latest) ? latest.startedAt : now.toISOString(), finishedAt: null, state: 'running', failureCode: null,
+      projects: completed };
     writeStatus(statusPath, base);
     try {
-      const results = await runBackupAll(loadConfig(), { trigger: 'scheduled' });
-      const failed = !Array.isArray(results) || results.some(item => item.state !== 'success');
-      const result = { ...base, state: failed ? 'failed' : 'success', finishedAt: new Date().toISOString(),
-        failureCode: failed ? 'SCHEDULE_BACKUP_FAILED' : null,
-        projects: Array.isArray(results) ? results.map(item => ({ projectId: item.projectId, state: item.state,
-          failureCode: item.failureCode ?? null })) : [] };
+      const results = await runBackupAll(loadConfig(), { trigger: 'scheduled', skipProjectIds: completed.map(item => item.projectId) });
+      const projects = [...completed, ...(Array.isArray(results) ? results.map(item => ({ projectId: item.projectId,
+        state: item.state, failureCode: item.failureCode ?? null })) : [])];
+      const waiting = projects.some(item => item.state === 'waiting');
+      const failed = !Array.isArray(results) || projects.some(item => item.state === 'failed');
+      const result = { ...base, state: waiting ? 'waiting' : failed ? 'failed' : 'success',
+        finishedAt: waiting ? null : new Date().toISOString(),
+        failureCode: waiting ? projects.find(item => item.state === 'waiting')?.failureCode ?? 'DB_OPERATION_BUSY' : failed ? 'SCHEDULE_BACKUP_FAILED' : null,
+        projects };
       writeStatus(statusPath, result);
       return result;
     } catch (error) {

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { deploymentDatabases } from "./backup-selection";
 import { operatingPath } from "./runtime-path";
+import { registeredDatabases } from "./database-control";
 
 const databaseIds = new Set(Object.values(deploymentDatabases).filter((id): id is string => id !== null));
 const defaultDir = operatingPath("ForestDeploy", "state", "database-backups");
@@ -22,7 +23,7 @@ type BackupSummary = {
   projectId: string;
   hasDatabase: boolean;
   hasSource: boolean;
-  state: BackupState | "unconfigured" | "unavailable";
+  state: BackupState | "not_run" | "unconfigured" | "unavailable";
   startedAt: string | null;
   finishedAt: string | null;
   lastSuccessAt: string | null;
@@ -45,6 +46,8 @@ const failure = (value: unknown): string | null =>
 export async function readBackupStatuses(): Promise<BackupSummary[]> {
   const dir = process.env.FOREST_DATABASE_BACKUP_STATUS_DIR || defaultDir;
   const fileDir = process.env.FOREST_FILE_BACKUP_STATUS_DIR || defaultFileDir;
+  const configuredIds = new Set((await registeredDatabases(process.env.FOREST_DATABASE_BACKUP_CONFIG_FILE ||
+    operatingPath("ForestDeploy", "config", "database-backup.json")).catch(() => [])).map(row => row.id));
   const projectIds = new Set<string>(databaseIds);
   try {
     const configured = JSON.parse((await readFile(process.env.FOREST_RUNTIME_MAP || defaultProjectsFile, "utf8")).replace(/^\uFEFF/, "")) as unknown;
@@ -90,7 +93,8 @@ export async function readBackupStatuses(): Promise<BackupSummary[]> {
         releaseId: typeof raw.releaseId === "string" && /^[A-Za-z0-9_.-]{1,100}$/.test(raw.releaseId) ? raw.releaseId : null,
       };
     } catch (error) {
-      return { ...empty, state: (error as NodeJS.ErrnoException).code === "ENOENT" ? "unconfigured" as const : "unavailable" as const };
+      return { ...empty, state: (error as NodeJS.ErrnoException).code === "ENOENT" ?
+        configuredIds.has(projectId) ? "not_run" as const : "unconfigured" as const : "unavailable" as const };
     }
   }));
 }

@@ -1,6 +1,6 @@
 "use client";
-import { FolderArchive, RefreshCw, Server } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Copy, FolderArchive, RefreshCw, Server } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EnvironmentSwitch } from "@/shared/components/environment-switch";
 import { DialogScrollCue } from "@/shared/components/dialog-scroll-cue";
 import { useScrollList } from "@/components/use-scroll-list";
@@ -9,9 +9,10 @@ import { CardSortControls } from "@/shared/components/card-sort-controls";
 import { compareRecordSortChain } from "@/shared/domain/record-sort";
 import { query } from "@/lib/query-repository";
 import { ManualBackupAction, useManualBackups } from "@/components/manual-backup-action";
+import { useInteraction } from "@/shared/components/interaction-provider";
 import "@/styles/files.css";
 
-type Archive = { backupId?: string; archiveKind?: "original-source" | "deployed-runtime"; release: string; date: string; createdAt?: string; bytes: number; sha256: string };
+type Archive = { backupId?: string; archiveKind?: "original-source" | "deployed-runtime"; release: string; date: string; createdAt?: string; bytes: number; sha256: string; fileLocation?: string };
 type Source = { status: "verified" | "failed" | "not_configured" | "not_run" | "unavailable";
   lastBackupAt: string | null; release: string | null; sha256: string | null; bytes: number | null;
   storageLocation: "operating-local" | null; localVerified: boolean | null; reasonCode: string | null };
@@ -31,26 +32,58 @@ function devBackupReason(items: ReturnType<typeof useManualBackups>["unavailable
 }
 
 export default function FilesPage() {
+  const { notify } = useInteraction();
   const [target, setTarget] = useState<"dev" | "prod">("prod");
   const [sort, setSort] = useState<string[]>([]);
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const manual = useManualBackups(() => void refresh(), target);
-  useEffect(() => {
-    let active = true;
-    setLoading(true); setError(""); setListing(null);
-    query<Listing>(`/api/files?target=${target}`, { fresh: true })
-      .then(value => { if (active) setListing(value); })
-      .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "소스 백업 목록을 읽지 못했습니다."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+  const targetRef = useRef(target); targetRef.current = target;
+  const readVersion = useRef(0);
+  const refresh = useCallback(async (force = true, quiet = false) => {
+    const version = ++readVersion.current;
+    if (!quiet) setLoading(true);
+    try {
+      const result = await query<Listing>(`/api/files?target=${target}${force ? "&refresh=1" : ""}`, { fresh: true });
+      if (targetRef.current === target && version === readVersion.current) { setListing(result); setError(""); return true; }
+      return false;
+    } catch (cause) {
+      if (targetRef.current === target && version === readVersion.current) setError(cause instanceof Error ? cause.message : "소스 백업 목록을 읽지 못했습니다.");
+      return false;
+    } finally { if (targetRef.current === target && version === readVersion.current) setLoading(false); }
   }, [target]);
-  async function refresh() {
-    setLoading(true); setError("");
-    try { setListing(await query<Listing>(`/api/files?target=${target}&refresh=1`, { fresh: true })); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "소스 백업 목록을 읽지 못했습니다."); }
-    finally { setLoading(false); }
+  const manual = useManualBackups(() => void refresh(true, true), target);
+  useEffect(() => {
+    let disposed = false, running = false, timer: ReturnType<typeof setTimeout>;
+    let fingerprint: string | null = null;
+    setLoading(true); setListing(null); setError("");
+    const poll = async () => {
+      if (disposed || running) return;
+      running = true;
+      if (!document.hidden && navigator.onLine) {
+        try {
+          // Poll small status records; scan archives only after a completed backup/deployment changes them.
+          const marker = target === "prod"
+            ? JSON.stringify((await query<{ backups: { projectId: string; source: Source }[] }>("/api/backups")).backups.map(row => [row.projectId, row.source]))
+            : JSON.stringify((await query<{ jobs: { id: string; target: string; status: string }[] }>("/api/deploy/status")).jobs
+              .filter(job => job.target === "dev" && ["deployed", "failed", "cancelled", "blocked_configuration"].includes(job.status)).map(job => [job.id, job.status]));
+          if (!disposed && (fingerprint === null || marker !== fingerprint)) {
+            if (await refresh(false, true)) fingerprint = marker;
+          }
+        } catch {
+          if (!disposed) { if (fingerprint === null) await refresh(false, true); setError("백업 변경 상태를 확인하지 못했습니다. 새로고침으로 보관 파일을 다시 확인하세요."); }
+        }
+      }
+      running = false;
+      if (!disposed) timer = setTimeout(poll, 15_000);
+    };
+    const resume = () => { clearTimeout(timer); void poll(); };
+    void poll(); document.addEventListener("visibilitychange", resume); window.addEventListener("online", resume);
+    return () => { disposed = true; clearTimeout(timer); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
+  }, [refresh, target]);
+  async function copyLocation(location: string) {
+    try { await navigator.clipboard.writeText(location); notify("백업 파일 위치를 복사했습니다.", "success"); }
+    catch { notify("위치를 복사하지 못했습니다. 표시된 파일 위치를 직접 선택해 복사하세요.", "error"); }
   }
   async function refreshAll() {
     await Promise.allSettled([refresh(), manual.refreshJobs()]);
@@ -83,10 +116,10 @@ export default function FilesPage() {
             <div><dt>마지막 백업</dt><dd>{dateLabel(row.source.lastBackupAt)}</dd></div>
             <div><dt>{target === "dev" ? "백업 식별자" : "배포 버전"}</dt><dd>{row.source.release ?? "기록 없음"}</dd></div>
             <div><dt>크기</dt><dd data-align={row.source.bytes === null ? "left" : "right"}>{sizeLabel(row.source.bytes)}</dd></div>
-            {row.source.reasonCode && <div><dt>상태 코드</dt><dd>{row.source.reasonCode}</dd></div>}
+            {row.source.reasonCode && <div><dt>상태 안내</dt><dd>{row.source.reasonCode === "BACKUP_ARCHIVE_MISSING" ? "최근 백업 파일을 찾을 수 없습니다. 보관 위치를 확인하거나 다시 백업하세요." : row.source.reasonCode}</dd></div>}
           </dl>
           <details className="deploy-files__archives"><summary>보관 기록 {row.archives.length}건</summary>
-            {row.archives.length ? <ul>{row.archives.map((item, index) => <li key={item.backupId ?? `${item.date}-${item.release}-${index}`}><span>{target === "dev" ? item.archiveKind === "original-source" ? "원본 소스" : "배포 파일" : "배포 파일"} · {item.createdAt ? dateLabel(item.createdAt) : item.date} · {item.release}</span><span>{sizeLabel(item.bytes)}</span></li>)}</ul>
+            {row.archives.length ? <ul>{row.archives.map((item, index) => <li key={item.backupId ?? `${item.date}-${item.release}-${index}`}><span>{target === "dev" ? item.archiveKind === "original-source" ? "원본 소스" : "배포 파일" : "배포 파일"} · {item.createdAt ? dateLabel(item.createdAt) : item.date} · {item.release}</span><span>{sizeLabel(item.bytes)}</span>{item.fileLocation && <div className="deploy-files__archive-location"><code>{item.fileLocation}</code><Button variant="secondary" icon={Copy} onClick={() => void copyLocation(item.fileLocation!)}>파일 위치 복사</Button></div>}</li>)}</ul>
               : <p>보관된 백업 기록이 없습니다.</p>}
           </details>
           <ManualBackupAction kind="source" target={target} projectId={row.projectId}
