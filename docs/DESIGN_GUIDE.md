@@ -281,3 +281,11 @@ Replica 분석은 `replica/recon.md`, 연결표는 `replica/design/components.md
 - 소스 실행의 실제 애니메이션/터치 기기 에뮬레이션에서 7크기(1440×1000, 390×844, 375×667, 320×568, 844×390, 667×375, 390×450) 검사 PASS. 320×568 폼 하단 552px, 375×667 하단 651px, 숲/카드 간격 16px. 입력·키보드 초점 이동 후 버튼 hit test로 가려짐 없음을 확인했다. 낮은 가로 화면은 내부 스크롤로 접근한다.
 - 원시 결과/스크린샷/운영 회귀 검사: `C:/ForestDeploy/staging/login-spacing-20261026/`. Browser 플러그인이 없어 기존 Playwright/Chrome 사용. 물리 기기 및 실제 휴대폰 키보드 미검증(낮은 높이 모의 검사만 수행). 공통 원본·인증·DB는 변경하지 않았다.
 
+## 2026-10-27 하단 중앙 스크롤 표시
+
+- 사용자 요청에 따라 큰숲 홈페이지의 `src/shared/components/scroll-mouse-hint.tsx`, `src/styles/common/scroll/page-scroll-controls.css`, `homepage/navigation/public-floating-scroll.css`를 읽기 전용으로 참고했다. 해당 프로젝트 파일은 수정하거나 자동 동기화하지 않았다.
+- 배포 웹의 `src/shared/components/page-scroll-guide.tsx`에서 기존 손가락 SVG를 마우스 테두리/휠로 교체했다. 기존 위치 측정, 아래 내용이 있을 때만 표시, 화면 낭독기 문구와 입력 통과 동작을 유지한다.
+- `src/styles/common/scroll/page-scroll-controls.css`에 동일한 40×44 표시 영역, 20×30 마우스, 2×5 휠, 2초 주기/6px 이동 애니메이션을 적용했다. 더 이상 사용하지 않는 손가락/옛 휠 스타일을 제거했다. 색상은 `scroll-tooltip-tokens.css`에서 홈페이지와 같은 현재 테마 강조색과 어두운 마우스 배경으로 관리한다.
+- 소스 브라우저 6크기(PC 1440×1000, 태블릿 820×1180/1180×820, 휴대폰 390×844/844×390/320×568)에서 하단 중앙 정렬, 크기/애니메이션, 맨 아래 숨김/맨 위 재표시, 스크롤 없는 화면 숨김, 동작 줄이기 설정을 검증했다. 기존 위/아래 버튼 동작 PASS. 업무 쓰기 0건, JavaScript 오류 0건. 합성 관리자/기록을 사용한 격리 실행이며 실제 DB 이관은 하지 않았다.
+- Browser 플러그인이 없어 기존 Playwright/Chrome을 사용했다. 물리 기기 검증은 하지 않았다. 원시 결과/운영 빌드/설치본 재검증: `C:/ForestDeploy/staging/scroll-hint-20261027/`.
+

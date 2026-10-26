@@ -5,6 +5,9 @@
  * 실패·수정 주의: 브랜드 모양은 공통 SVG, 색상은 각 웹의 현재 테마를 사용한다.
  */
 :root {
+  --scroll-mouse-wheel: var(--color-accent-readable);
+  --scroll-mouse-outline: var(--color-accent-readable);
+  --scroll-mouse-body: #171a1ded;
   --scroll-to-top-size: 38px;
   --scroll-controls-logo-size: 40px;
   --scroll-controls-width: max(
