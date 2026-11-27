@@ -6,6 +6,8 @@ $root='C:\ForestServer'
 $work='D:\ForestFiles\ForestDeploy\source'
 $candidate='C:\ForestDeploy\staging\release-integration'
 $state='C:\ForestDeploy\state\release-integration'
+$hiddenLauncher='C:\ForestDevelopment\editor-setup\run-hidden.js'
+if(-not(Test-Path -LiteralPath $hiddenLauncher -PathType Leaf)){throw 'HIDDEN_LAUNCHER_MISSING'}
 trap {
  New-Item -ItemType Directory -Path $state -Force | Out-Null
  [pscustomobject]@{installed=$false;code=if($_.Exception.Message -match '^[A-Z_]+$'){$_.Exception.Message}else{'INSTALL_FAILED'};line=$_.InvocationInfo.ScriptLineNumber} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $state 'install-error.json') -Encoding UTF8
@@ -73,7 +75,7 @@ $trigger=New-ScheduledTaskTrigger -AtLogOn -User $identity
 $trigger.Delay='PT1M'
 $disabled=New-ScheduledTaskSettingsSet -Disable -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
 Register-ScheduledTask -TaskName $entry.task -Action $webAction -Principal $webPrincipal -Trigger $trigger -Settings $disabled | Out-Null
-$workerAction=New-ScheduledTaskAction -Execute 'C:\ForestServer\runtime\node-v24.21.0-win-x64\node.exe' -Argument 'C:\ForestDeploy\tools\build-worker.mjs' -WorkingDirectory 'C:\ForestDeploy\tools'
+$workerAction=New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\wscript.exe" -Argument ('//B //NoLogo //E:JScript "'+$hiddenLauncher+'" "C:\ForestServer\runtime\node-v24.21.0-win-x64\node.exe" "C:\ForestDeploy\tools\build-worker.mjs"') -WorkingDirectory 'C:\ForestDeploy\tools'
 $workerPrincipal=New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Highest
 Register-ScheduledTask -TaskName 'Forest-DeployWorker' -Action $workerAction -Principal $workerPrincipal -Trigger $trigger -Settings $disabled | Out-Null
 $mutex=New-Object Threading.Mutex($false,'Global\ForestReleaseDeployment')

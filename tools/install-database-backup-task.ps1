@@ -24,6 +24,7 @@ function Require-LocalFile([string]$Value, [string]$Label) {
 $config = Require-LocalFile $ConfigPath 'CONFIG'
 $tool = Require-LocalFile $ToolPath 'TOOL'
 $node = Require-LocalFile $NodePath 'NODE'
+$hiddenLauncher = Require-LocalFile 'C:\ForestDevelopment\editor-setup\run-hidden.js' 'HIDDEN_LAUNCHER'
 $safe = Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($safe.scope -ne 'production') { throw 'PRODUCTION_SCOPE_REQUIRED' }
 $expectedBackupRoot = 'D:\' + [string][char]0xC6B4 + [char]0xC601 + ' ' + [char]0xBC31 + [char]0xC5C5
@@ -39,7 +40,7 @@ if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) { throw
 # Password-logon tasks can access local D: backups while the user is signed out.
 # The action carries only local file paths; the password is supplied to Task Scheduler, never to Node argv.
 $arguments = '"' + $tool + '" --config "' + $config + '" --all --trigger scheduled'
-$action = New-ScheduledTaskAction -Execute $node -Argument $arguments
+$action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\wscript.exe" -Argument ('//B //NoLogo //E:JScript "' + $hiddenLauncher + '" "' + $node + '" ' + $arguments)
 $trigger = New-ScheduledTaskTrigger -Daily -At '03:00'
 $settings = New-ScheduledTaskSettingsSet -Hidden -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 8)
 $account = [Security.Principal.WindowsIdentity]::GetCurrent().Name

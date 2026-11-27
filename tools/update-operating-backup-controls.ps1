@@ -7,6 +7,8 @@ $source = 'D:\ForestFiles\ForestDeploy\source'
 $target = 'C:\ForestDeploy'
 $server = 'C:\ForestServer'
 $node = Join-Path $server 'runtime\node-v24.21.0-win-x64\node.exe'
+$hiddenLauncher = 'C:\ForestDevelopment\editor-setup\run-hidden.js'
+if (-not (Test-Path -LiteralPath $hiddenLauncher -PathType Leaf)) { throw 'HIDDEN_LAUNCHER_MISSING' }
 $stage = Join-Path $server 'scripts\deploy-release.ps1'
 $buildRuntime = Join-Path $target 'tools\build-runtime.mjs'
 $taskName = 'Forest-Production-DatabaseBackup'
@@ -98,7 +100,7 @@ if ($task.Actions.Count -ne 1 -or $task.Triggers.Count -ne 1 -or
 Assert-Idle
 $newTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
 if ($newTrigger.Repetition.Interval -ne 'PT1M' -or $newTrigger.Repetition.Duration) { throw 'MINUTE_TRIGGER_INVALID' }
-$newAction = New-ScheduledTaskAction -Execute $node -Argument '"C:\ForestDeploy\tools\database-backup-scheduler.mjs" --check' -WorkingDirectory (Join-Path $target 'tools')
+$newAction = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\wscript.exe" -Argument ('//B //NoLogo //E:JScript "' + $hiddenLauncher + '" "' + $node + '" "C:\ForestDeploy\tools\database-backup-scheduler.mjs" --check') -WorkingDirectory (Join-Path $target 'tools')
 $plan = [ordered]@{apply=[bool]$Apply;source=$source;target=$target;sourceHashes=$sourceHashes;existingHashes=$targetHashes;
   stageBeforeHash=$stageBeforeHash;stagePatchParser='PASS';buildRuntimeBeforeHash=$buildBeforeHash;buildPatchParser='PASS';backupTaskState=[string]$task.State;
   backupTaskPrincipal=$task.Principal.UserId;backupTaskRunLevel=[string]$task.Principal.RunLevel;
