@@ -22,7 +22,7 @@ test('manual original source backup works without a deployed current release and
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'forest-manual-dev-backup-'));
   const sourceRoot = path.join(temp, 'source'), storeRoot = path.join(temp, 'backups'), snapshotRoot = path.join(temp, 'snapshots');
   const projectId = 'vastForest-erp', jobId = '22222222-2222-4222-8222-222222222222';
-  const now = new Date('2026-10-24T06:00:00Z');
+  const now = new Date();
   let released = 0;
   const acquire = () => ({ release() { released++; } });
   try {

@@ -7,7 +7,8 @@ import { spawnSync } from 'node:child_process';
 import { pushDevelopmentGit, synchronizeProductionGit, verifyProductionGit } from '../tools/production-git-sync.mjs';
 import { receiveProductionGit } from '../tools/production-git-receiver.mjs';
 
-const git = 'git.exe';
+const operatingGit = 'C:/ForestServer/runtime/mingit/cmd/git.exe';
+const git = process.platform === 'win32' && fs.existsSync(operatingGit) ? operatingGit : 'git';
 function command(args, cwd, env = {}) {
   const result = spawnSync(git, args, { cwd, encoding: 'utf8', windowsHide: true, env: { ...process.env, ...env } });
   assert.equal(result.status, 0, result.stderr);
