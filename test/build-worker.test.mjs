@@ -44,7 +44,12 @@ test("legacy memory-wait jobs advance and interrupted jobs retain their failure 
     fs.writeFileSync(path.join(root, "jobs", `${id}.json`), JSON.stringify(job));
     fs.writeFileSync(path.join(root, "config.json"), JSON.stringify({ projects: [{ id: job.projectId,
       source: job.source, targets: { prod: { enabled: true } }, publicEnv: {} }] }));
-    await assert.rejects(processNext(), /BUILD_ROOT_INVALID/);
+    if (fs.existsSync('C:/ForestServer/runtime/mingit/cmd/git.exe') && fs.existsSync('C:/ForestDeploy/tools/build-runtime.mjs')) {
+      await assert.rejects(processNext(), /BUILD_ROOT_INVALID/);
+    } else {
+      // Development PCs do not carry the operating worker's build adapter.
+      assert.equal((await processNext()).status, 'blocked_configuration');
+    }
     assert.equal(fs.existsSync(path.join(root, "worker.lock")), false);
     fs.writeFileSync(path.join(root, "jobs", `${id}.json`), JSON.stringify({ ...job, status: "building" }));
     fs.writeFileSync(path.join(root, "worker.lock"), JSON.stringify({ pid: 2147483647, startedAt: "2026-10-23T00:00:00.000Z" }));
@@ -111,4 +116,18 @@ test('automatic commit rejects production and survives interruption with its vis
     assert.equal(job.status,'failed');assert.equal(job.progressPercent,5);assert.equal(job.progressStage,'committing');
     assert.equal(job.reasonCode,'WORKER_INTERRUPTED');
   } finally { fs.rmSync(fixtureRoot,{recursive:true,force:true}); }
+});
+
+test('interrupted Git synchronization is marked failed and requires consistency review', () => {
+  const id = randomUUID(), file = path.join(root, 'jobs', `${id}.json`);
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ id, projectId: 'sample', target: 'prod', status: 'syncing', consistencyStatus: 'review-required' }));
+    assert.equal(repairStaleWorker().interrupted, 1);
+    const job = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(job.status, 'failed');
+    assert.equal(job.reasonCode, 'WORKER_INTERRUPTED');
+    assert.equal(job.consistencyStatus, 'review-required');
+    assert.match(job.message, /버전이 다를 수/);
+  } finally { fs.rmSync(fixtureRoot, { recursive: true, force: true }); }
 });

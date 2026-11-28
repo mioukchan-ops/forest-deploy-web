@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { listDeployJobs } from '../src/lib/deploy-job-list.ts';
+import { deploymentStatusLabel, isActiveDeployment, listDeployJobs } from '../src/lib/deploy-job-list.ts';
 
 const names = { dong: '동관리', forest: 'Forest' };
 const labels = { queued: '접수됨', failed: '실패', deployed: '배포 완료' };
@@ -9,6 +9,11 @@ const progress = job => job.status === 'deployed' ? 100 : Math.max(0, Math.min(9
 const list = (jobs, target = 'all', selected = []) => listDeployJobs(jobs, target, selected, names, statusLabel, progress);
 const ids = jobs => jobs.map(job => job.id);
 const job = (id, createdAt, extra = {}) => ({ id, createdAt, status: 'queued', projectId: 'dong', target: 'prod', progressPercent: 0, ...extra });
+
+test('Git synchronization is displayed as an active deployment', () => {
+  assert.equal(isActiveDeployment('syncing'), true);
+  assert.equal(deploymentStatusLabel('syncing'), 'Git 및 운영 소스 동기화 중');
+});
 
 test('KST date boundary and same-day time use separate visible keys', () => {
   const jobs = [job('b', '2026-10-24T14:59:59Z'), job('a', '2026-10-24T15:00:00Z'), job('c', '2026-10-24T15:01:00Z')];

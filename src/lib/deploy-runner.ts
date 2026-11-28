@@ -20,7 +20,7 @@ export type DeployJob = {
   requestSource: "web" | "ai";
   backupSelection?: BackupSelection;
   retryOf?: string;
-  status: "queued" | "waiting_memory" | "committing" | "building" | "built" | "packaging" | "backing_up" | "staging" | "activating" | "deployed" | "rolled_back" | "blocked_configuration" | "failed" | "cancelled";
+  status: "queued" | "waiting_memory" | "committing" | "syncing" | "building" | "built" | "packaging" | "backing_up" | "staging" | "activating" | "deployed" | "rolled_back" | "blocked_configuration" | "failed" | "cancelled";
   progressPercent?: number;
   progressStage?: string;
   estimatedDurationSeconds?: number | null;
@@ -107,7 +107,7 @@ export async function enqueueJob(input: unknown, projects: Project[], root = que
       try { previous = JSON.parse(readFileSync(path.join(root, "jobs", name), "utf8")); }
       catch { return { code: "QUEUE_BUSY" }; }
       if ((valid.autoCommit || previous.autoCommit) && previous.projectId === job.projectId &&
-        ["queued", "waiting_memory", "committing", "building", "packaging", "backing_up", "staging", "activating"].includes(previous.status))
+        ["queued", "waiting_memory", "committing", "syncing", "building", "packaging", "backing_up", "staging", "activating"].includes(previous.status))
         return { code: "DEPLOYMENT_ALREADY_ACTIVE" };
     }
     writeFileSync(path.join(root, "jobs", `${job.id}.json`), JSON.stringify(job), { flag: "wx" });
@@ -133,7 +133,7 @@ export async function listJobs(limit = 25, root = queueRoot(), options: { includ
     const key = `${job.projectId}:${job.target}`;
     const latest = !latestProjects.has(key);
     latestProjects.add(key);
-    const active = ["queued", "waiting_memory", "committing", "building", "packaging", "backing_up", "staging", "activating"].includes(job.status);
+    const active = ["queued", "waiting_memory", "committing", "syncing", "building", "packaging", "backing_up", "staging", "activating"].includes(job.status);
     return index < limit || latest || active;
   }) : jobs.slice(0, limit);
   return selected.map(job => ({ ...job, ...estimateForJob(job, jobs) }));

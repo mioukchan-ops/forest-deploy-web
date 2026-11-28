@@ -15,7 +15,7 @@ type ProjectStatus = {
   targets: { dev: Target; prod: Target };
 };
 const targetLabels: Record<State, string> = {
-  changed: "변경 작업 있음", pending: "배포 대기", same: "마지막 성공 버전과 동일", clean: "변경 없음", unknown: "확인 필요",
+  changed: "변경 작업 있음", pending: "배포 대기", same: "마지막 성공 기록과 동일 · 현재 실행본 미확인", clean: "변경 없음", unknown: "확인 필요",
 };
 
 export function ProjectDevelopmentStatus({ projectId, configured, sourceAvailable = true, refreshKey = 0, children }: { projectId: string; configured: boolean; sourceAvailable?: boolean; refreshKey?: number; children?: ReactNode }) {

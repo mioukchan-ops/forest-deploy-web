@@ -10,6 +10,8 @@ import { fetchDevelopmentPublicEnv, prepareDevelopmentRelease, reuseVerifiedDeve
 import { progressForJob } from "../src/lib/deploy-progress.ts";
 import { reserveOperation } from "./database-operation-gate.mjs";
 import { commitDevelopmentChanges, requireProject } from "../src/lib/git-changes.ts";
+import { synchronizeProductionGit, verifyProductionGit } from "./production-git-sync.mjs";
+import { verifyActiveRelease } from "./verify-active-release.mjs";
 
 const queueRoot = process.env.FOREST_DEPLOY_QUEUE_ROOT ?? "C:/ForestDeploy/queue";
 const buildsRoot = process.env.FOREST_DEPLOY_BUILDS_ROOT ?? "D:/ForestFiles/ForestDeploy/builds";
@@ -18,6 +20,31 @@ const git = "C:/ForestServer/runtime/mingit/cmd/git.exe";
 const buildModule = "C:/ForestDeploy/tools/build-runtime.mjs";
 const jobPattern = /^[0-9a-f-]{36}\.json$/;
 const reasonText = {
+  GIT_SYNC_CONFIG_REQUIRED: "Git 저장소와 운영 소스 동기화 설정이 없어 배포를 중단했습니다.",
+  GIT_SYNC_DEVELOPMENT_FAILED: "개발 PC의 Git 푸시 확인에 실패해 배포를 중단했습니다.",
+  GIT_SYNC_REMOTE_UNAVAILABLE: "Git 원격 저장소를 확인할 수 없어 배포를 중단했습니다.",
+  GIT_SYNC_REMOTE_MISMATCH: "Git 원격 버전이 배포 버전과 달라 배포를 중단했습니다.",
+  GIT_SYNC_DIRTY: "개발 또는 운영 소스에 커밋되지 않은 변경이 있어 배포를 중단했습니다.",
+  GIT_SYNC_REVISION_MISMATCH: "개발 또는 운영 소스 버전이 배포 버전과 다릅니다.",
+  GIT_SYNC_NON_FAST_FORWARD: "운영 소스에 다른 이력이 있어 자동 동기화를 중단했습니다.",
+  GIT_SYNC_COMMAND_FAILED: "Git 저장소 상태를 읽지 못해 배포를 중단했습니다.",
+  GIT_SYNC_ROOT_INVALID: "등록된 소스 경로가 Git 저장소 루트와 다릅니다.",
+  GIT_SYNC_BRANCH_INVALID: "현재 브랜치가 배포에 등록된 브랜치와 다릅니다.",
+  GIT_SYNC_UPSTREAM_INVALID: "Git 추적 브랜치 설정이 배포 설정과 다릅니다.",
+  GIT_SYNC_REMOTE_INVALID: "Git 원격 저장소가 승인된 저장소와 다릅니다.",
+  GIT_SYNC_PUSH_FAILED: "개발 PC에서 Git 푸시에 실패했습니다. 권한 또는 원격 변경을 확인해 주세요.",
+  GIT_SYNC_FETCH_FAILED: "운영 PC가 Git에서 버전을 내려받지 못했습니다. 읽기 권한을 확인해 주세요.",
+  GIT_SYNC_CHECKOUT_CHANGED: "동기화 중 운영 소스 버전이 변경되어 배포를 중단했습니다.",
+  GIT_SYNC_CHECKOUT_FAILED: "운영 소스의 Git 버전 전환에 실패했습니다.",
+  GIT_SYNC_DEVELOPMENT_HOST_INVALID: "Git 동기화 수신기가 승인된 개발 PC에서 실행되지 않았습니다.",
+  GIT_SYNC_INPUT_INVALID: "Git 동기화 요청의 프로젝트 또는 커밋이 올바르지 않습니다.",
+  ACTIVE_RELEASE_INVALID: "활성 배포의 식별 정보가 올바르지 않습니다.",
+  ACTIVE_RELEASE_MISMATCH: "운영 서비스의 활성 배포 기록이 요청한 버전과 다릅니다.",
+  ACTIVE_ARCHIVE_MISMATCH: "운영 배포 압축 파일의 검증값이 다릅니다.",
+  ACTIVE_BUILD_MISMATCH: "운영 빌드 번호가 요청한 빌드와 다릅니다.",
+  ACTIVE_FILE_MISMATCH: "운영 실행 파일이 검증한 빌드 파일과 다릅니다.",
+  ACTIVE_HEALTH_INVALID: "운영 서비스의 확인 주소가 올바르지 않습니다.",
+  ACTIVE_HEALTH_FAILED: "운영 서비스의 응답을 확인하지 못했습니다.",
   GIT_COMMAND_FAILED: "개발 소스의 Git 처리에 실패했습니다. 공유 폴더 연결과 저장소 상태를 확인해 주세요.",
   SNAPSHOT_CHANGED: "자동 커밋 중 개발 파일이 변경되어 중단했습니다. 저장을 마친 후 다시 배포해 주세요.",
   GIT_INDEX_BUSY: "개발 저장소에서 다른 Git 작업이 실행 중입니다. 완료 후 다시 배포해 주세요.",
@@ -110,10 +137,11 @@ function update(file, job, status, code, extra = {}) {
   Object.assign(next, progressForJob(next));
   delete next.availableMemoryGiB;
   delete next.requiredMemoryGiB;
-  if ((status === "committing" || status === "building" || job.operation === "rollback" && status === "activating") && !next.startedAt) next.startedAt = next.updatedAt;
+  if ((status === "syncing" || status === "committing" || status === "building" || job.operation === "rollback" && status === "activating") && !next.startedAt) next.startedAt = next.updatedAt;
   if (["built", "deployed", "rolled_back", "blocked_configuration", "failed"].includes(status)) next.finishedAt = next.updatedAt;
   if (code) { next.reasonCode = code; next.message = reasonText[code] ?? reasonText.BUILD_FAILED; }
   else { delete next.reasonCode; delete next.message; }
+  if (code && next.consistencyStatus === 'review-required') next.message += ' Git 소스와 운영 실행본의 버전이 다를 수 있으므로 확인이 필요합니다.';
   const temporary = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temporary, JSON.stringify(next));
   fs.renameSync(temporary, file);
@@ -195,7 +223,7 @@ export async function processNext() {
           job = update(file, job, 'activating');
           executeRelease('Rollback', job.release, path.join(root, `${job.id}.log`));
           update(path.join(jobsFolder, `${previous.id}.json`), previous, 'rolled_back');
-          update(file, job, 'rolled_back');
+          update(file, job, 'rolled_back', undefined, { consistencyStatus: 'review-required' });
           return { status: 'rolled_back', id: job.id };
         }
         if (job.operation && job.operation !== 'deploy') throw Error('JOB_INVALID');
@@ -216,6 +244,10 @@ export async function processNext() {
         fs.mkdirSync(work, { recursive: false });
         const developmentEnv = job.target === "dev" ? fetchDevelopmentPublicEnv(job.projectId) : null;
         job = await prepareJobRevision(job, project, (current, status, extra) => update(file, current, status, undefined, extra));
+        if (job.target === "prod" && project.targets.prod.activate === true) {
+          job = update(file, job, "syncing", undefined, { consistencyStatus: 'review-required' });
+          synchronizeProductionGit(git, project, job.revision);
+        }
         job = update(file, job, "building");
         let result = null;
         if (job.target === "dev" && job.retryOf && /^[0-9a-f-]{36}$/.test(job.retryOf)) {
@@ -251,11 +283,16 @@ export async function processNext() {
             if (priorOperationToken === undefined) delete process.env.FOREST_DEPLOY_OPERATION_TOKEN;
             else process.env.FOREST_DEPLOY_OPERATION_TOKEN = priorOperationToken;
           }
+          verifyProductionGit(git, project, job.revision);
           job = update(file, job, "staging");
           executeRelease('Stage', release, path.join(work, 'release.log'));
+          verifyProductionGit(git, project, job.revision);
           job = update(file, job, "activating");
           executeRelease('Activate', release, path.join(work, 'release.log'));
-          update(file, job, "deployed");
+          verifyProductionGit(git, project, job.revision);
+          const verification = await verifyActiveRelease(job, output);
+          verifyProductionGit(git, project, job.revision);
+          update(file, job, "deployed", undefined, { consistencyStatus: 'source-and-runtime-verified', verification });
           return { status: "deployed", id: job.id };
         }
         if (job.target === "dev") {
@@ -299,7 +336,7 @@ export function repairStaleWorker() {
     if (fs.existsSync(jobsFolder)) for (const name of fs.readdirSync(jobsFolder).filter((value) => jobPattern.test(value))) {
       const file = path.join(jobsFolder, name);
       const job = JSON.parse(fs.readFileSync(file, "utf8"));
-      if (["committing", "building", "packaging", "backing_up", "staging", "activating"].includes(job.status)) { update(file, job, "failed", "WORKER_INTERRUPTED"); interrupted++; }
+      if (["syncing", "committing", "building", "packaging", "backing_up", "staging", "activating"].includes(job.status)) { update(file, job, "failed", "WORKER_INTERRUPTED"); interrupted++; }
     }
     return { status: "repaired", interrupted };
   } finally { fs.closeSync(fd); fs.unlinkSync(lock); }

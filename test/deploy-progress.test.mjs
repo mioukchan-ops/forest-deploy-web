@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { estimateForJob, progressForJob } from "../src/lib/deploy-progress.ts";
 
 test("deployment progress follows completed stage transitions and preserves failure", () => {
-  const stages = ["queued", "waiting_memory", "building", "packaging", "backing_up", "staging", "activating", "deployed"];
+  const stages = ["queued", "waiting_memory", "syncing", "building", "packaging", "backing_up", "staging", "activating", "deployed"];
   const percentages = stages.map(status => progressForJob({ status }).progressPercent);
-  assert.deepEqual(percentages, [0, 5, 10, 65, 75, 85, 95, 100]);
+  assert.deepEqual(percentages, [0, 5, 7, 10, 65, 75, 85, 95, 100]);
   assert.equal(progressForJob({ status: "built" }).progressPercent, 70);
   assert.deepEqual(progressForJob({ status: "failed", progressPercent: 85, progressStage: "staging" }),
     { progressPercent: 85, progressStage: "staging" });
