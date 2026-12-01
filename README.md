@@ -26,7 +26,7 @@
 
 `tools/database-backup.mjs`는 **운영 DB만** 명시적으로 등록해 백업하는 실행기입니다. 예제는 `tools/database-backup.config.example.json`에 있으며 비밀값은 없습니다. 현재 운영 설정은 `ForestLocalOps` WSL의 고정된 PostgreSQL 컨테이너 4개를 로컬 `postgres` 계정으로 읽습니다. 실행 전 운영 프로필, 컨테이너, DB 이름과 이미지를 확인합니다. 개발 DB 설정은 `scope: "production"` 검사에서 거부합니다.
 
-백업은 운영 PC `D:/운영 백업/<projectId>/DB/<YYYY-MM-DD>/<KST timestamp>-<고유값>.dump`에 PostgreSQL custom 형식으로 저장하고, `pg_restore --list`와 SHA-256 검사가 성공하면 완료로 기록합니다. `pg_restore --list`는 백업 목록의 읽기 검사이며 실제 복원 성공을 증명하지는 않습니다. 새 백업 성공 후 같은 프로젝트에서 프로그램이 만든 증거 파일이 일치하는 오래된 사본만 정리해 한국 시간 기준 오늘 포함 최근 7일을 남깁니다. 정리 문제가 있으면 백업 성공과 별도로 `retentionWarning`을 기록합니다.
+백업은 운영 PC `D:/운영 백업/<projectId>/DB/<YYYY-MM-DD>/<KST timestamp>-<고유값>.dump`에 PostgreSQL custom 형식으로 저장하고, `pg_restore --list`와 SHA-256 검사가 성공하면 완료로 기록합니다. `pg_restore --list`는 백업 목록의 읽기 검사이며 실제 복원 성공을 증명하지는 않습니다. 새 백업 성공 후 같은 프로젝트에서 프로그램이 만든 증거 파일이 일치하는 오래된 사본만 정리해 한국 시간 기준 오늘 포함 최근 7일을 남깁니다. 오래된 폴더에 출처를 확인할 수 없는 파일이 남거나 정리에 실패하면 백업 성공과 별도로 `retentionWarning`을 기록하고 파일은 보존합니다.
 
 화면용 상태는 `C:/ForestDeploy/state/database-backups/<projectId>.json`에 비밀값 없이 기록합니다. 대상 ID는 `dongMng-web`, `edu-ai`, `vastForest`, `vastForest-erp`이고, `edu-ai`는 여러 Edu 웹이 공유하는 DB를 뜻합니다. `--all --trigger scheduled`는 등록된 DB를 차례대로 처리하며, AI 수동 실행은 `--project <id> --trigger manual`로 기록합니다. 전역 잠금으로 다른 DB 백업과 겹치지 않으며, 오래 대기하면 `DB_BACKUP_BUSY`를 반환합니다. 배포 직전 호출은 `backup(config, projectId, { trigger: 'deployment', releaseId })`로 같은 검사와 기록을 사용합니다.
 

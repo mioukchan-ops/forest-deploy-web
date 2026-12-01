@@ -152,6 +152,7 @@ async function retainSevenDays(dbRoot, projectId, today) {
       } catch { reviewRequired = true; /* Keep older data when ownership or integrity cannot be proven. */ }
     }
     if (fs.readdirSync(dayDir).length === 0) fs.rmdirSync(dayDir);
+    else reviewRequired = true;
   }
   return reviewRequired;
 }

@@ -101,6 +101,7 @@ test('verified custom archive writes safe status and deletes only proven copies 
   fs.writeFileSync(unowned, 'manual backup');
   const second = await backup(config, 'edu_ai', { execute: fakeRun(), now: () => new Date('2026-10-08T03:00:00Z') });
   assert.equal(second.state, 'success');
+  assert.equal(second.retentionWarning, 'RETENTION_REVIEW_REQUIRED');
   assert.deepEqual(fs.readdirSync(oldDay), ['keep-me.dump']);
   assert.equal(JSON.parse(fs.readFileSync(path.join(statusRoot, 'edu_ai.json'), 'utf8')).lastSuccessAt, second.lastSuccessAt);
 });
