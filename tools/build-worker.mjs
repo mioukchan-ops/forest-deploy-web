@@ -161,6 +161,13 @@ function command(exe, args, cwd) {
   return result.stdout.trim();
 }
 
+export function resolveBuildRepository(project, target) {
+  if (target !== "prod" || project.targets?.prod?.activate !== true) return project.source;
+  const checkout = project.targets.prod.gitSync?.checkouts?.[0];
+  if (typeof checkout !== "string" || !path.isAbsolute(checkout)) throw Error("GIT_SYNC_CONFIG_REQUIRED");
+  return checkout;
+}
+
 function approvedProject(job) {
   if (!fs.existsSync(configFile)) throw Error("WORKER_CONFIG_MISSING");
   const config = JSON.parse(fs.readFileSync(configFile, "utf8").replace(/^\uFEFF/, ""));
@@ -257,7 +264,8 @@ export async function processNext() {
           result = reuseVerifiedDevelopmentBuild(job, previous, developmentEnv.digest, output);
         }
         if (!result) {
-          command(git, ["clone", "--no-checkout", "--", project.source, source], work);
+          const buildRepository = resolveBuildRepository(project, job.target);
+          command(git, ["clone", "--no-checkout", "--", buildRepository, source], work);
           command(git, ["-C", source, "cat-file", "-e", `${job.revision}^{commit}`], work);
           command(git, ["-C", source, "checkout", "--detach", job.revision], work);
           if (command(git, ["-C", source, "rev-parse", "HEAD"], work).toLowerCase() !== job.revision)

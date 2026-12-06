@@ -10,7 +10,7 @@ process.env.FOREST_DEPLOY_QUEUE_ROOT = root;
 process.env.FOREST_DEPLOY_WORKER_CONFIG = path.join(root, "config.json");
 // Stop before any checkout/build while proving legacy memory-wait jobs advance.
 process.env.FOREST_DEPLOY_BUILDS_ROOT = path.join(root, "not-an-approved-build-root");
-const { processNext, repairStaleWorker, approvedSource, assertBuildRoot, buildPublicEnvironment, prepareJobRevision } = await import("../tools/build-worker.mjs");
+const { processNext, repairStaleWorker, approvedSource, assertBuildRoot, buildPublicEnvironment, prepareJobRevision, resolveBuildRepository } = await import("../tools/build-worker.mjs");
 
 test("accepts only the mapped project's own source share and fixed D build root", () => {
   assert.notEqual(path.dirname(root), path.resolve("C:/ForestDeploy"), "fixture operation gate must never use production state");
@@ -22,6 +22,16 @@ test("accepts only the mapped project's own source share and fixed D build root"
   assert.equal(assertBuildRoot("D:/ForestFiles/ForestDeploy/builds"), path.resolve("D:/ForestFiles/ForestDeploy/builds"));
   assert.throws(() => assertBuildRoot("C:/ForestDeploy/builds"), /BUILD_ROOT_INVALID/);
   assert.throws(() => assertBuildRoot("D:/ForestFiles/ForestDeploy/builds/other"), /BUILD_ROOT_INVALID/);
+});
+
+test("production builds clone only from the synchronized local checkout", () => {
+  const source = "\\\\192.168.0.2\\ForestSource-edu-ai-student-web";
+  const checkout = "D:/ForestGit/edu-ai-student-web";
+  const project = { source, targets: { prod: { activate: true, gitSync: { checkouts: [checkout] } } } };
+  assert.equal(resolveBuildRepository(project, "prod"), checkout);
+  assert.equal(resolveBuildRepository(project, "dev"), source);
+  assert.equal(resolveBuildRepository({ source, targets: { prod: { activate: false } } }, "prod"), source);
+  assert.throws(() => resolveBuildRepository({ source, targets: { prod: { activate: true, gitSync: { checkouts: [] } } } }, "prod"), /GIT_SYNC_CONFIG_REQUIRED/);
 });
 
 test("development builds use receiver settings and never fall back to production public env", () => {
