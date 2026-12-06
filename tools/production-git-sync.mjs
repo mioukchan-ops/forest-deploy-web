@@ -38,7 +38,7 @@ function configFor(project) {
   return { ...config, identity: identity(config.repository) };
 }
 
-function inspect(git, root, config, expected, requireExpected) {
+function inspect(git, root, config, expected, requireExpected, { checkWorkingTree = true } = {}) {
   const run = (args, code) => invoke(git, root, args, code);
   const top = run(['rev-parse', '--show-toplevel']);
   if (path.resolve(top).toLowerCase() !== path.resolve(root).toLowerCase()) throw Error('GIT_SYNC_ROOT_INVALID');
@@ -51,7 +51,7 @@ function inspect(git, root, config, expected, requireExpected) {
     const urls = run(args, 'GIT_SYNC_REMOTE_INVALID').split(/\r?\n/);
     if (urls.length !== 1 || identity(urls[0]) !== config.identity) throw Error('GIT_SYNC_REMOTE_INVALID');
   }
-  if (run(['status', '--porcelain=v1', '--untracked-files=normal'])) throw Error('GIT_SYNC_DIRTY');
+  if (checkWorkingTree && run(['status', '--porcelain=v1', '--untracked-files=normal'])) throw Error('GIT_SYNC_DIRTY');
   const head = run(['rev-parse', 'HEAD']);
   if (!/^[a-f0-9]{40}$/.test(head) || requireExpected && head !== expected) throw Error('GIT_SYNC_REVISION_MISMATCH');
   return { remote, head };
@@ -92,9 +92,11 @@ function requestDevelopmentPush(projectId, revision) {
 export function synchronizeProductionGit(git, project, revision, push = requestDevelopmentPush) {
   const config = configFor(project);
   if (!/^[a-f0-9]{40}$/.test(revision ?? '')) throw Error('GIT_SYNC_REVISION_MISMATCH');
-  inspect(git, project.source, config, revision, true);
+  // Production builds from this exact immutable SHA in its local checkout; a full SMB worktree scan can time out.
+  inspect(git, project.source, config, revision, true, { checkWorkingTree: false });
   const checkouts = config.checkouts.map(root => ({ root, ...inspect(git, root, config, revision, false) }));
-  push(project.id, revision);
+  const before = remoteHead(git, checkouts[0].root, checkouts[0].remote, config.branch);
+  if (before !== revision) push(project.id, revision);
   if (remoteHead(git, checkouts[0].root, checkouts[0].remote, config.branch) !== revision) throw Error('GIT_SYNC_REMOTE_MISMATCH');
   // Recheck every destination before touching any checkout; never discard local files.
   for (const item of checkouts) {
@@ -114,7 +116,7 @@ export function synchronizeProductionGit(git, project, revision, push = requestD
 // Check again immediately before activation; a moving upstream must stop the release.
 export function verifyProductionGit(git, project, revision) {
   const config = configFor(project);
-  inspect(git, project.source, config, revision, true);
+  inspect(git, project.source, config, revision, true, { checkWorkingTree: false });
   const checkouts = config.checkouts.map(root => ({ root, ...inspect(git, root, config, revision, true) }));
   if (remoteHead(git, checkouts[0].root, checkouts[0].remote, config.branch) !== revision) throw Error('GIT_SYNC_REMOTE_MISMATCH');
 }

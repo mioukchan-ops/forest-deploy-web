@@ -43,6 +43,13 @@ test('real Git push and fast-forward use only registered repository, preserve di
     assert.equal(command(['rev-parse', 'HEAD'], first), revision);
     assert.equal(command(['rev-parse', 'HEAD'], second), revision);
     verifyProductionGit(git, project, revision);
+    // Already-pushed immutable releases do not depend on a responsive SMB source worktree.
+    const pendingSourceFile = path.join(source, 'not-part-of-release.txt');
+    fs.writeFileSync(pendingSourceFile, 'local-only\n');
+    synchronizeProductionGit(git, project, revision, () => assert.fail('must not push an already-pushed revision'));
+    verifyProductionGit(git, project, revision);
+    assert.equal(fs.readFileSync(pendingSourceFile, 'utf8'), 'local-only\n');
+    fs.unlinkSync(pendingSourceFile);
     fs.writeFileSync(path.join(first, 'a.txt'), 'uncommitted\n');
     assert.throws(() => synchronizeProductionGit(git, project, revision, () => assert.fail('must not push')), /GIT_SYNC_DIRTY/);
     assert.equal(fs.readFileSync(path.join(first, 'a.txt'), 'utf8'), 'uncommitted\n');
